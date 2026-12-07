@@ -15,8 +15,8 @@ export function readThai(text,status){
 const modeNames={spell:"ซ่อมคำ",blocks:"ต่อชิ้นคำ",pause:"หยุดอ่านให้ถูกช่วง"};
 export function initReading({entries,getMask,onCorrect,getStats,getSize,setSize,nextId}){
  const byId=new Map(entries.map(e=>[e.id,e])),dialog=$("reading"),root=$("reading-body"),feedback=$("reading-feedback");
- let entry=null,mode="spell",selected=null,blocks=[],revealed=false;
- function reset(){selected=null;blocks=[];revealed=false;feedback.textContent="";feedback.className="";stopReadingAudio()}
+ let entry=null,mode="spell",selected=null,blocks=[],revealed=false,modelVisible=true;
+ function reset(){selected=null;blocks=[];revealed=false;modelVisible=true;feedback.textContent="";feedback.className="";stopReadingAudio()}
  function renderProgress(){let s=getStats();$("word-progress").textContent=s.tasks+" / "+(entries.length*3)+" กิจกรรม · "+s.words+" / "+entries.length+" ตรานักอ่าน";$("word-meter").max=entries.length*3;$("word-meter").value=s.tasks;const mask=entry?getMask(entry.id):0;$("read-station-progress").textContent=entry?MODES.filter((_,i)=>mask&(1<<i)).length+" / 3 กิจกรรม":"เลือกคำจากสถานี";for(let i=0;i<MODES.length;i++){let b=$("read-mode-"+MODES[i]);b.setAttribute("aria-pressed",String(mode===MODES[i]));b.textContent=(mask&(1<<i)?"✓ ":"")+modeNames[MODES[i]]}}
  function selectMode(m){if(!MODES.includes(m))return;mode=m;reset();render()}
  function render(){
@@ -34,7 +34,7 @@ export function initReading({entries,getMask,onCorrect,getStats,getSize,setSize,
    task.append(actions,btn("🔊 ฟังคำ",()=>readThai(entry.word,feedback)));
   }
   if(mode==="blocks"){
-   task.append(el("h3","ต่อชิ้นคำให้เหมือนป้าย"),el("p",entry.word,"word-model"));
+   task.append(el("h3","ต่อชิ้นคำให้เหมือนป้าย"),el("p",modelVisible?entry.word:entry.meaning,modelVisible?"word-model":"word-clue"),btn(modelVisible?"ซ่อนป้าย · ลองจำคำ":"ดูป้ายอีกครั้ง",()=>{modelVisible=!modelVisible;render()}));
    task.append(el("p","เลือกชิ้นคำตามลำดับ ไม่ต้องใส่ช่องว่าง"));
    let assembled=el("div",blocks.length?blocks.map(i=>entry.chunks[i]).join(""):"…","assembled-word");assembled.setAttribute("aria-live","polite");task.append(assembled);
    let options=el("div",null,"word-options word-tiles");
@@ -52,7 +52,7 @@ export function initReading({entries,getMask,onCorrect,getStats,getSize,setSize,
    task.append(options,btn("🔊 ฟังประโยค",()=>readThai(entry.clauses.join(" "),feedback)));
   }
   if(revealed){
-   const h=el("div",null,"reading-example");h.append(el("strong",mode==="pause"?"ลองอ่านเป็น 2 ช่วง":"ป้ายคำต้นแบบ"),el("p",mode==="pause"?entry.clauses.join(" │ "):entry.word,"word-model"),el("p",mode==="pause"?"เมื่อเปลี่ยนช่วงความคิด เราอาจเว้นวรรคตามความเหมาะสม ไม่ต้องแยกทุกคำ":entry.funny));task.append(h);
+   const h=el("div",null,"reading-example");h.append(el("strong",mode==="pause"?"ลองอ่านเป็น 2 ช่วง":"ป้ายคำต้นแบบ"),el("p",mode==="pause"?entry.clauses.join(" │ "):entry.word,"word-model"),el("p",mode==="pause"?"เมื่อเปลี่ยนช่วงความคิด เราอาจเว้นวรรคตามความเหมาะสม ไม่ต้องแยกทุกคำ":entry.funny));if(mode!=="pause")h.append(el("p",entry.spellingTip,"spelling-tip"));task.append(h);
   }
   $("read-next").hidden=!(getMask(entry.id)&(1<<MODES.indexOf(mode)));
  }
