@@ -4,28 +4,33 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#172b36"><meta name="description" content="เกมผจญภัยเรียนรู้ ป.4 แบบออฟไลน์เมื่อเปิดโหลดแล้ว ไม่ต้องมีบัญชี">
 <title>ARSHAVIN WORLD · บ้านเรียนอาชวิน</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="อาชวิน WORLD">
 <link rel="stylesheet" href="world.css">
 </head>
 <body>
 <header class="top"><div class="brand"><span class="logo" aria-hidden="true">✦</span><div><b>ARSHAVIN WORLD</b><small>บ้านเรียนอาชวิน · GRADE 4</small></div></div><a href="../index.html" class="back">← บทเรียนเดิม</a></header>
 <main>
-<div class="intro"><div><p class="overline">THE FIVE REALMS</p><h1>เมืองแห่งนักสำรวจ</h1><p>เดินทางไปหาเพื่อนในห้าอาณาจักร แก้ปัญหา สะสมวัตถุดิบ และสร้างเมืองของตัวเอง</p></div><div class="progress"><b id="completion">0 / 52</b><span>สถานีที่ฟื้นฟูแล้ว</span><progress id="progress" value="0" max="52"></progress></div></div>
-<section class="reading-camp" aria-labelledby="reading-camp-title">
-<div><h2 id="reading-camp-title">🤖 ช่างคำจอมป่วน</h2><p>ช่วยหุ่นซ่อมป้าย · ต่อชิ้นคำ · ฝึกหยุดอ่าน</p><p id="word-progress" class="word-progress" aria-live="polite">0 / 156 กิจกรรม</p><progress id="word-meter" value="0" max="156" aria-label="ความคืบหน้าฝึกอ่าน"></progress></div>
-<div class="reading-camp-actions"><button id="word-camp" class="primary">ไปโรงฝึกคำ</button><label for="text-size">ขนาดตัวอักษร</label><select id="text-size"><option value="24">ใหญ่ 24</option><option value="28">ใหญ่มาก 28</option><option value="32">ใหญ่พิเศษ 32</option></select></div>
-</section>
-<div class="game-shell"><section class="screen" aria-label="โลกเกม">
+<div class="intro" id="world-intro"><div><p class="overline">THE FIVE REALMS</p><h1>เมืองแห่งนักสำรวจ</h1><p>เดินทางไปหาเพื่อนในห้าอาณาจักร แก้ปัญหา สะสมวัตถุดิบ และสร้างเมืองของตัวเอง</p></div><div class="progress"><b id="completion">0 / 52</b><span>สถานีที่ฟื้นฟูแล้ว</span><progress id="progress" value="0" max="52"></progress></div></div>
+<nav class="quickbar" aria-label="ทางลัดเกม"><button id="next-quest" class="primary">▶ เล่นต่อ</button><button id="quick-reading">🤖 ฝึกคำ</button><button id="quick-journal">📖 ภารกิจ</button><button id="quick-settings">⚙ ตัวอักษร</button></nav>
+<div class="game-shell"><section class="screen" id="game-screen" aria-label="โลกเกม">
 <div class="hud"><span id="region">กำลังโหลดโลก...</span><span id="inventory">ไม้ 0 · หิน 0 · คริสตัล 0</span></div>
 <canvas id="world" width="864" height="480" tabindex="0" aria-label="แผนที่พิกเซล ใช้ลูกศรหรือ WASD เดิน E คุยหรือเก็บของ B สร้าง; ใช้สมุดเควสเพื่อเลือกสถานีโดยตรงได้"></canvas>
 <div class="nearby" id="nearby" role="status" aria-live="polite">กำลังโหลด...</div>
 <div class="toolbar">
 <div class="dpad" aria-label="เดิน"><button data-walk="0,-1" aria-label="ขึ้น">▲</button><div><button data-walk="-1,0" aria-label="ซ้าย">◀</button><button data-walk="0,1" aria-label="ลง">▼</button><button data-walk="1,0" aria-label="ขวา">▶</button></div></div>
-<div class="actions"><button id="interact" class="primary">E · คุย / เก็บ</button><button id="build">B · สร้าง</button><select id="material" aria-label="สิ่งที่จะสร้าง"><option value="wood">ไม้ · 1</option><option value="stone">หิน · 1</option><option value="shelter">บ้าน · 3 ไม้ + 2 หิน</option></select><button id="remove">รื้อ</button></div>
+<div class="actions"><button id="interact" class="primary">คุย / เก็บ</button><button id="build">สร้าง</button><select id="material" aria-label="สิ่งที่จะสร้าง"><option value="wood">ไม้ · 1</option><option value="stone">หิน · 1</option><option value="shelter">บ้าน · 3 ไม้ + 2 หิน</option></select><button id="remove">รื้อ</button></div>
 </div>
-<p class="help">WASD / ลูกศร เดิน · E สำรวจหรือเก็บวัตถุดิบ · B สร้างด้านหน้า · ใช้เมาส์/สัมผัสแตะช่องใกล้ตัวเพื่อเดิน หรือเลือกสถานีในสมุดเควส</p>
+<p class="help">แตะจุดหมายเพื่อเดิน · กดลูกศรค้างเพื่อเดินต่อ · แตะสถานีเพื่อเริ่มภารกิจ · ใช้ปุ่มเก็บและสร้างด้านหน้า</p>
 </section>
-<aside class="journal"><h2>สมุดนักสำรวจ <small>Quest journal</small></h2><nav id="biomes" aria-label="อาณาจักร"></nav><div id="journal-list" aria-label="รายการภารกิจ"></div><button id="camp" class="wide">⌂ กลับจุดเริ่มต้น</button><p id="save-status" class="muted" role="status">ความคืบหน้าจะบันทึกในอุปกรณ์นี้ ไม่ต้องมีบัญชี</p></aside>
+<aside class="journal" id="journal"><h2>สมุดนักสำรวจ <small>Quest journal</small></h2><nav id="biomes" aria-label="อาณาจักร"></nav><div id="journal-list" aria-label="รายการภารกิจ"></div><button id="camp" class="wide">⌂ กลับจุดเริ่มต้น</button><p id="save-status" class="muted" role="status">ความคืบหน้าจะบันทึกในอุปกรณ์นี้ ไม่ต้องมีบัญชี</p></aside>
 </div>
+<section class="reading-camp" id="reading-camp" aria-labelledby="reading-camp-title">
+<div><h2 id="reading-camp-title">🤖 ช่างคำจอมป่วน</h2><p>ช่วยหุ่นซ่อมป้าย · ต่อชิ้นคำ · ฝึกหยุดอ่าน</p><p id="word-progress" class="word-progress" aria-live="polite">0 / 156 กิจกรรม</p><progress id="word-meter" value="0" max="156" aria-label="ความคืบหน้าฝึกอ่าน"></progress></div>
+<div class="reading-camp-actions"><button id="word-camp" class="primary">ไปโรงฝึกคำ</button><label for="text-size">ขนาดตัวอักษร</label><select id="text-size"><option value="24">ใหญ่ 24</option><option value="28">ใหญ่มาก 28</option><option value="32">ใหญ่พิเศษ 32</option></select></div>
+</section>
+<section class="tablet-info"><h2>เล่นบนแท็บเล็ต</h2><p id="offline-status" role="status">กำลังเตรียมเล่นออฟไลน์…</p><button id="install-world" hidden>เพิ่มเกมที่หน้าจอหลัก</button><p class="notice">Android: เมนู ⋮ → เพิ่มลงหน้าจอหลัก / ติดตั้งแอป · iPad: Safari → แชร์ → เพิ่มไปยังหน้าจอโฮม</p><p class="notice">เกมบันทึกในเครื่องนี้ หากล้างข้อมูลเว็บหรือเปลี่ยนเครื่อง ความคืบหน้าอาจหาย</p></section>
 <section class="guide"><div><h2>1. สำรวจ</h2><p>หาเพื่อนและวัตถุดิบในโลก ห้าดินแดนมีปัญหาที่แตกต่างกัน</p></div><div><h2>2. ทดลอง</h2><p>ลองกลไกต่าง ๆ ดูผลทันที ปรับใหม่ได้ ไม่มีการเสียชีวิตหรือนับถอยหลัง</p></div><div><h2>3. สร้าง</h2><p>ฟื้นฟูสถานี รับคริสตัลและวัตถุดิบ ใช้สร้างบ้านหรือออกแบบเมือง</p></div></section>
 </main>
 <dialog id="quest" aria-labelledby="quest-title"><header class="quest-head"><div><p id="quest-tag" class="overline"></p><h2 id="quest-title"></h2></div><button id="close-quest" aria-label="ปิดภารกิจ">✕</button></header><div class="reading-support"><button id="read-mission" type="button">🔊 ฟังโจทย์</button><button id="quest-word" type="button">🤖 ฝึกคำของด่านนี้</button></div><p id="audio-status" class="audio-status" role="status"></p><div id="quest-content"></div><div class="quest-footer"><button id="hint" class="quiet">💡 ใบ้หลักการ</button><button id="reset-mission">เริ่มทดลองใหม่</button><button id="submit-mission" class="primary">ทดสอบผลงาน</button></div><p id="quest-feedback" role="status" aria-live="polite"></p><a id="lesson-link" target="_blank" rel="noopener">อ่านบทเรียนเดิม / Original lesson ↗</a></dialog>
