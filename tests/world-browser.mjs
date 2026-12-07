@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {createServer} from "node:http";
+import {resolve,extname,sep} from "node:path";
+import {fileURLToPath} from "node:url";
+import {chromium} from "playwright";
+import {solve} from "../world/rules.mjs";
+const root=fileURLToPath(new URL("../",import.meta.url));
+const quests=JSON.parse(await readFile(resolve(root,"world/quests.json"),"utf8")).quests;
+const types={".html":"text/html;charset=utf-8",".css":"text/css",".mjs":"text/javascript",".js":"text/javascript",".json":"application/json"};
+const server=createServer(async(req,res)=>{try{let url=new URL(req.url,"http://localhost");let p=resolve(root,"."+decodeURIComponent(url.pathname)+(url.pathname.endsWith("/")?"index.html":""));if(!p.startsWith(root.endsWith(sep)?root:root+sep))throw Error();res.setHeader("Content-Type",types[extname(p)]||"application/octet-stream");res.end(await readFile(p))}catch{res.statusCode=404;res.end("Not found")}});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const url="http://127.0.0.1:"+server.address().port+"/world/index.html";
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:1280,height:820}}),errors=[];
+ page.on("pageerror",e=>errors.push(e.message));await page.goto(url);
+ await page.waitForFunction(()=>!!window.ArshavinGame);
+ const act=a=>page.evaluate(a=>window.ArshavinGame.act(a),a);
+ let initial=await page.evaluate(()=>window.ArshavinGame.observe());
+ assert.equal(initial.completed.length,0);
+ await page.locator("canvas").focus();await page.keyboard.press("ArrowRight");
+ assert.equal((await page.evaluate(()=>window.ArshavinGame.observe())).position.x,5);
+ await act({type:"camp"});
+ let built=await act({type:"build",material:"wood"});assert.equal(Object.keys(built.buildings).length,1);assert.equal(built.inventory.wood,initial.inventory.wood-1);
+ let removed=await act({type:"remove"});assert.equal(Object.keys(removed.buildings).length,0);assert.equal(removed.inventory.wood,initial.inventory.wood);
+ await page.getByRole("button",{name:/HB-01/}).click();await page.getByRole("button",{name:"20:30",exact:true}).click();await page.getByRole("button",{name:"ทดสอบผลงาน",exact:true}).click();
+ assert.match(await page.locator("#quest-feedback").textContent(),/สำเร็จ/);
+ await page.locator("#close-quest").click();await page.waitForFunction(()=>!window.ArshavinGame.observe().quest);
+ for(const q of quests){
+   await act({type:"travel",id:q.id});
+   await act({type:"submit"});assert.equal((await page.evaluate(()=>window.ArshavinGame.observe())).quest.result.done,false);
+   let solved=solve(q);
+   if(q.mode==="sort")for(let i=0;i<solved.assign.length;i++)await act({type:"quest",action:{type:"assign",index:i,bin:solved.assign[i]}});
+   else if(q.mode==="tune")await act({type:"quest",action:{type:"choose",index:solved.value}});
+   else for(const i of solved.picks)await act({type:"quest",action:{type:"choose",index:i}});
+   let s=await act({type:"submit"});assert.ok(s.completed.includes(q.id),q.id);assert.equal(s.quest.result.done,true,q.id);
+   let repeated=await act({type:"submit"});assert.deepEqual(repeated.inventory,s.inventory);
+   await act({type:"close"});await page.waitForFunction(()=>!window.ArshavinGame.observe().quest);
+ }
+ assert.equal((await page.evaluate(()=>window.ArshavinGame.observe())).completed.length,52);
+ await page.reload();await page.waitForFunction(()=>!!window.ArshavinGame);assert.equal((await page.evaluate(()=>window.ArshavinGame.observe())).completed.length,52);
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(50);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"mobile horizontal overflow");
+ await page.locator("#camp").click();await page.locator('[data-walk="1,0"]').click();
+ assert.equal((await page.evaluate(()=>window.ArshavinGame.observe())).position.x,5);
+ assert.deepEqual(errors,[]);
+ console.log("Browser: keyboard, touch controls, build/remove, UI tune, all 52 missions via shared actions, replay, persistence, mobile overflow PASS");
+}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
