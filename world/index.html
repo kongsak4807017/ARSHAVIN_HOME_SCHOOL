@@ -10,6 +10,10 @@
 <header class="top"><div class="brand"><span class="logo" aria-hidden="true">✦</span><div><b>ARSHAVIN WORLD</b><small>บ้านเรียนอาชวิน · GRADE 4</small></div></div><a href="../index.html" class="back">← บทเรียนเดิม</a></header>
 <main>
 <div class="intro"><div><p class="overline">THE FIVE REALMS</p><h1>เมืองแห่งนักสำรวจ</h1><p>เดินทางไปหาเพื่อนในห้าอาณาจักร แก้ปัญหา สะสมวัตถุดิบ และสร้างเมืองของตัวเอง</p></div><div class="progress"><b id="completion">0 / 52</b><span>สถานีที่ฟื้นฟูแล้ว</span><progress id="progress" value="0" max="52"></progress></div></div>
+<section class="reading-camp" aria-labelledby="reading-camp-title">
+<div><h2 id="reading-camp-title">🤖 ช่างคำจอมป่วน</h2><p>ช่วยหุ่นซ่อมป้าย · ต่อชิ้นคำ · ฝึกหยุดอ่าน</p><p id="word-progress" class="word-progress" aria-live="polite">0 / 156 กิจกรรม</p><progress id="word-meter" value="0" max="156" aria-label="ความคืบหน้าฝึกอ่าน"></progress></div>
+<div class="reading-camp-actions"><button id="word-camp" class="primary">ไปโรงฝึกคำ</button><label for="text-size">ขนาดตัวอักษร</label><select id="text-size"><option value="24">ใหญ่ 24</option><option value="28">ใหญ่มาก 28</option><option value="32">ใหญ่พิเศษ 32</option></select></div>
+</section>
 <div class="game-shell"><section class="screen" aria-label="โลกเกม">
 <div class="hud"><span id="region">กำลังโหลดโลก...</span><span id="inventory">ไม้ 0 · หิน 0 · คริสตัล 0</span></div>
 <canvas id="world" width="864" height="480" tabindex="0" aria-label="แผนที่พิกเซล ใช้ลูกศรหรือ WASD เดิน E คุยหรือเก็บของ B สร้าง; ใช้สมุดเควสเพื่อเลือกสถานีโดยตรงได้"></canvas>
@@ -24,7 +28,15 @@
 </div>
 <section class="guide"><div><h2>1. สำรวจ</h2><p>หาเพื่อนและวัตถุดิบในโลก ห้าดินแดนมีปัญหาที่แตกต่างกัน</p></div><div><h2>2. ทดลอง</h2><p>ลองกลไกต่าง ๆ ดูผลทันที ปรับใหม่ได้ ไม่มีการเสียชีวิตหรือนับถอยหลัง</p></div><div><h2>3. สร้าง</h2><p>ฟื้นฟูสถานี รับคริสตัลและวัตถุดิบ ใช้สร้างบ้านหรือออกแบบเมือง</p></div></section>
 </main>
-<dialog id="quest" aria-labelledby="quest-title"><header class="quest-head"><div><p id="quest-tag" class="overline"></p><h2 id="quest-title"></h2></div><button id="close-quest" aria-label="ปิดภารกิจ">✕</button></header><div id="quest-content"></div><div class="quest-footer"><button id="hint" class="quiet">💡 ใบ้หลักการ</button><button id="reset-mission">เริ่มทดลองใหม่</button><button id="submit-mission" class="primary">ทดสอบผลงาน</button></div><p id="quest-feedback" role="status" aria-live="polite"></p><a id="lesson-link" target="_blank" rel="noopener">อ่านบทเรียนเดิม / Original lesson ↗</a></dialog>
+<dialog id="quest" aria-labelledby="quest-title"><header class="quest-head"><div><p id="quest-tag" class="overline"></p><h2 id="quest-title"></h2></div><button id="close-quest" aria-label="ปิดภารกิจ">✕</button></header><div class="reading-support"><button id="read-mission" type="button">🔊 ฟังโจทย์</button><button id="quest-word" type="button">🤖 ฝึกคำของด่านนี้</button></div><p id="audio-status" class="audio-status" role="status"></p><div id="quest-content"></div><div class="quest-footer"><button id="hint" class="quiet">💡 ใบ้หลักการ</button><button id="reset-mission">เริ่มทดลองใหม่</button><button id="submit-mission" class="primary">ทดสอบผลงาน</button></div><p id="quest-feedback" role="status" aria-live="polite"></p><a id="lesson-link" target="_blank" rel="noopener">อ่านบทเรียนเดิม / Original lesson ↗</a></dialog>
+<dialog id="reading" aria-labelledby="read-title">
+<header class="quest-head"><div><p id="read-tag" class="overline"></p><h2 id="read-title">โรงฝึกคำ</h2><p id="read-station-progress" class="read-station-progress"></p></div><button id="read-close" aria-label="ปิดโรงฝึกคำ">✕</button></header>
+<nav class="read-modes" aria-label="ชนิดกิจกรรม"><button id="read-mode-spell">ซ่อมคำ</button><button id="read-mode-blocks">ต่อชิ้นคำ</button><button id="read-mode-pause">หยุดอ่าน</button></nav>
+<div id="reading-body"></div>
+<div class="quest-footer read-footer"><button id="read-example" class="quiet">💡 ดูตัวอย่าง</button><button id="read-reset">ลองใหม่</button><button id="read-check" class="primary">ตรวจป้าย</button><button id="read-next" class="primary" hidden>ไปต่อ →</button></div>
+<p id="reading-feedback" role="status" aria-live="polite"></p>
+<p class="notice">อ่านช้า ๆ ได้ ไม่จับเวลา · ฝึกอ่านกับผู้ใหญ่ได้ · ไม่เสียแต้มเมื่อลองผิด</p>
+</dialog>
 <noscript><p>เกมต้องเปิด JavaScript สามารถใช้ <a href="../index.html">บทเรียนเดิม</a> ได้โดยไม่ต้องเล่นเกม</p></noscript>
 <script type="module" src="game.mjs"></script>
 </body>
