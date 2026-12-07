@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "ARSHAVIN WORLD · บ้านเรียนอาชวิน",
+  "short_name": "อาชวิน WORLD",
+  "lang": "th",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#172b36",
+  "background_color": "#f5f1dd",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

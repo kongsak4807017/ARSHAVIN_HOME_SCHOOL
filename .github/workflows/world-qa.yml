@@ -1,0 +1,25 @@
+name: Arshavin World QA
+on:
+  pull_request:
+    paths: ['world/**', 'tests/world*.mjs', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
+  push:
+    branches: ['feature/arshavin-world-game-anything', 'main']
+    paths: ['world/**', 'tests/world*.mjs', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
+permissions:
+  contents: read
+jobs:
+  rules-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node --test tests/world.test.mjs
+      - run: node --check world/game.mjs && node --check world/sw.js
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/world-browser.mjs
+      - run: node tests/world-tablet.mjs
