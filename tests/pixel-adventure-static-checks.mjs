@@ -32,7 +32,9 @@ for (const token of ['.pixel-world','.biome-filter','.lesson-grid','image-render
 }
 assert.ok(css.includes('minmax(min(100%, 15rem), 1fr)'), 'lesson grid must survive narrow layouts and 200% zoom');
 assert.ok(css.includes('outline:4px solid'), 'visible focus styling must remain');
-assert.ok(sw.includes("const CACHE='arshavin-grade4-v56'"), 'offline cache must be version 56 for corrected PDF and font resources');
+const cacheVersion=Number(sw.match(/const CACHE='arshavin-grade4-v(\d+)'/)?.[1]);
+assert.ok(cacheVersion>=56, 'offline cache must be at least version 56 for corrected PDF and font resources');
+assert.ok(sw.includes("key.startsWith('arshavin-grade4-')"), 'school cache cleanup must not delete separate game cache');
 assert.ok(sw.includes("'./assets/js/pixel-adventure-home.js'"), 'offline cache must include homepage controller');
 
 console.log('Pixel Adventure School static checks passed.');
