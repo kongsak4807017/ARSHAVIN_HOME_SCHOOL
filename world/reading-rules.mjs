@@ -6,7 +6,12 @@ export function readingChoices(entry,mode){
  // The task explicitly asks where to pause before the second thought. Offer
  // whole written chunks from either side, not invalid combining-mark splits.
  const [a,b]=entry.clauses;
- return [a+" │ "+b,a+b+" │","│ "+a+b];
+ // Make wrong choices interrupt one thought, at a grapheme boundary.
+ const clusters=t=>typeof Intl.Segmenter==="function"?[...new Intl.Segmenter("th",{granularity:"grapheme"}).segment(t)].map(x=>x.segment):Array.from(t);
+ const left=clusters(a),right=clusters(b);
+ const i=Math.max(1,Math.min(left.length-1,Math.floor(left.length*.60)));
+ const j=Math.max(1,Math.min(right.length-1,Math.floor(right.length*.45)));
+ return [a+" │ "+b,left.slice(0,i).join("")+" │ "+left.slice(i).join("")+b,a+right.slice(0,j).join("")+" │ "+right.slice(j).join("")];
 }
 export function readingCorrect(entry,mode,response){
  if(mode==="blocks")return Array.isArray(response)&&response.length===entry.chunks.length&&new Set(response).size===response.length&&response.every(i=>Number.isInteger(i)&&i>=0&&i<entry.chunks.length)&&response.map(i=>entry.chunks[i]).join("")===entry.word;
