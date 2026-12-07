@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const cv=$("world"), ctx=cv.getContext("2d",{alpha:false});
 const W=130,H=38,T=24;
 let VW=cv.width/T,VH=cv.height/T;
-function viewport(){const small=window.innerWidth<=560;cv.width=small?480:864;cv.height=small?360:480;cv.style.aspectRatio=cv.width+"/"+cv.height;VW=cv.width/T;VH=cv.height/T}
+function viewport(){const w=window.innerWidth,h=window.innerHeight,portrait=h>w;cv.width=w<=560?480:portrait&&w<=1100?624:864;cv.height=w<=560?360:portrait&&w<=1100?480:480;cv.style.aspectRatio=cv.width+"/"+cv.height;VW=cv.width/T;VH=cv.height/T}
 viewport();
 const zones=[
  {id:"HB",name:"หุบเขาร่างกาย",en:"Body Valley",ground:"#9ebd76",fleck:"#88ad68",path:"#d9c39a",roof:"#ca776e",tree:"#39785c",accent:"#b76361"},
@@ -31,7 +31,7 @@ const zoneAt=x=>Math.max(0,Math.min(4,Math.floor(x/26)));
 function hash(x,y){return (Math.imul(x+31,73856093)^Math.imul(y+19,19349663))>>>0}
 function path(x,y){let lx=x%26;return y===18||([6,14,22,30].includes(y)&&lx>=4&&lx<=22)||([5,13,21].includes(lx)&&y>=5&&y<=31)}
 function rawResource(x,y){if(!inside(x,y)||path(x,y)||stationTiles.has(key(x,y))||x<3||y<2||y>=H-2)return null;let h=hash(x,y)%100;return h<8?"wood":h<14?"stone":null}
-function defaultWorld(){return {x:4,y:18,facing:[1,0],inventory:{wood:8,stone:5,crystal:0},done:[],depleted:{},built:{},attempts:{},literacy:{},textSize:24}}
+function defaultWorld(){return {x:4,y:18,facing:[1,0],inventory:{wood:8,stone:5,crystal:0},done:[],depleted:{},built:{},attempts:{},literacy:{},textSize:28}}
 const count=n=>Number.isFinite(n)?Math.max(0,Math.min(9999,Math.floor(n))):0;
 const validKey=k=>{if(!/^\d+,\d+$/.test(k))return false;const [x,y]=k.split(",").map(Number);return inside(x,y)};
 let storage=true;
@@ -98,15 +98,15 @@ function draw(){
 function refresh(){const z=zones[zoneAt(world.x)];$("region").textContent=z.name+" · "+z.en;$("inventory").textContent="ไม้ "+world.inventory.wood+" · หิน "+world.inventory.stone+" · คริสตัล "+world.inventory.crystal;$("completion").textContent=world.done.length+" / "+quests.length;$("progress").value=world.done.length;let s=nearStation(),r=resource(...front());let text=message|| (s?"ใกล้ "+s.title+" · "+s.id+(done(s.id)?" ✓ เล่นซ้ำได้":" · กด E เพื่อเริ่มภารกิจ"):r?"ด้านหน้ามี"+(r==="wood"?"ต้นไม้":"ก้อนหิน")+" · กด E เก็บวัตถุดิบ":"เดินสำรวจหรือตามทางไปยังสถานีต่าง ๆ");if($("nearby").textContent!==text)$("nearby").textContent=text;draw()}
 function after(msg=""){message=msg;save();refresh()}
 function walk(dx,dy){if(active||readingOpen()||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return;world.facing=[dx,dy];let x=world.x+dx,y=world.y+dy;if(free(x,y)){world.x=x;world.y=y;let z=zoneAt(x);if(z!==selectedZone){selectedZone=z;renderJournal()}after()}else after("ทางข้างหน้ามีสิ่งกีดขวาง ลองเก็บหรือรื้อถ้าทำได้")}
-function interact(){if(active||readingOpen())return;const s=nearStation();if(s){openQuest(s.id);return}let [x,y]=front(),r=resource(x,y);if(r){world.depleted[key(x,y)]=true;world.inventory[r]=count(world.inventory[r]+2);after("ได้รับ "+(r==="wood"?"ไม้":"หิน")+" 2 ชิ้น")}else after("ยังไม่มีสิ่งให้สำรวจด้านหน้า เดินเข้าใกล้สถานีหรือต้นไม้")}
-function build(type=$("material").value){if(active||readingOpen()||!Object.hasOwn(recipes,type))return;let [x,y]=front(),k=key(x,y),r=recipes[type];if(!free(x,y)||stationTiles.has(k)||k===key(4,18)){after("ช่องนี้สร้างไม่ได้ ลองหาพื้นที่ว่าง");return}if(Object.keys(r).some(i=>world.inventory[i]<r[i])){after("วัตถุดิบไม่พอ ลองเก็บเพิ่มหรือฟื้นฟูสถานี");return}Object.keys(r).forEach(i=>world.inventory[i]-=r[i]);world.built[k]=type;after("สร้างสำเร็จ!")}
-function remove(){if(active||readingOpen())return;let k=key(...front()),type=world.built[k];if(!type){after("ไม่มีสิ่งที่เราสร้างอยู่ด้านหน้า");return}delete world.built[k];Object.keys(recipes[type]).forEach(i=>world.inventory[i]=count(world.inventory[i]+recipes[type][i]));after("รื้อแล้ว ได้วัตถุดิบคืน")}
-function travel(id){if(active||readingOpen())return;let s=stationMap.get(id);if(!s)return;let p=[[s.x,s.y+1],[s.x-1,s.y],[s.x+1,s.y],[s.x,s.y-1]].find(([x,y])=>free(x,y))||[s.x,s.y];world.x=p[0];world.y=p[1];world.facing=[0,-1];selectedZone=s.z;renderJournal();after();openQuest(id)}
-function camp(){if(active||readingOpen())return;world.x=4;world.y=18;world.facing=[1,0];selectedZone=0;renderJournal();after("กลับค่ายเริ่มต้นแล้ว")}
+function interact(){if(active||readingOpen())return;stopMotion();const s=nearStation();if(s){openQuest(s.id);return}let [x,y]=front(),r=resource(x,y);if(r){world.depleted[key(x,y)]=true;world.inventory[r]=count(world.inventory[r]+2);after("ได้รับ "+(r==="wood"?"ไม้":"หิน")+" 2 ชิ้น")}else after("ยังไม่มีสิ่งให้สำรวจด้านหน้า เดินเข้าใกล้สถานีหรือต้นไม้")}
+function build(type=$("material").value){stopMotion();if(active||readingOpen()||!Object.hasOwn(recipes,type))return;let [x,y]=front(),k=key(x,y),r=recipes[type];if(!free(x,y)||stationTiles.has(k)||k===key(4,18)){after("ช่องนี้สร้างไม่ได้ ลองหาพื้นที่ว่าง");return}if(Object.keys(r).some(i=>world.inventory[i]<r[i])){after("วัตถุดิบไม่พอ ลองเก็บเพิ่มหรือฟื้นฟูสถานี");return}Object.keys(r).forEach(i=>world.inventory[i]-=r[i]);world.built[k]=type;after("สร้างสำเร็จ!")}
+function remove(){if(active||readingOpen())return;stopMotion();let k=key(...front()),type=world.built[k];if(!type){after("ไม่มีสิ่งที่เราสร้างอยู่ด้านหน้า");return}delete world.built[k];Object.keys(recipes[type]).forEach(i=>world.inventory[i]=count(world.inventory[i]+recipes[type][i]));after("รื้อแล้ว ได้วัตถุดิบคืน")}
+function travel(id){if(active||readingOpen())return;stopMotion();let s=stationMap.get(id);if(!s)return;let p=[[s.x,s.y+1],[s.x-1,s.y],[s.x+1,s.y],[s.x,s.y-1]].find(([x,y])=>free(x,y))||[s.x,s.y];world.x=p[0];world.y=p[1];world.facing=[0,-1];selectedZone=s.z;renderJournal();after();openQuest(id)}
+function camp(){if(active||readingOpen())return;stopMotion();world.x=4;world.y=18;world.facing=[1,0];selectedZone=0;renderJournal();after("กลับค่ายเริ่มต้นแล้ว")}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=String(text);if(cls)e.className=cls;return e}
 function btn(text,fn,{pressed,disabled=false,focus}={}){const b=el("button",text);b.type="button";b.disabled=disabled;if(pressed!==undefined)b.setAttribute("aria-pressed",String(pressed));if(focus)b.dataset.focus=focus;b.addEventListener("click",fn);return b}
 function renderJournal(){let nav=$("biomes"),list=$("journal-list");nav.replaceChildren();zones.forEach((z,i)=>nav.append(btn(z.id+" · "+stations.filter(s=>s.z===i&&done(s.id)).length,()=>{selectedZone=i;renderJournal()},{pressed:i===selectedZone})));list.replaceChildren();for(let s of stations.filter(s=>s.z===selectedZone)){let b=btn("",()=>travel(s.id));b.className="quest-row";b.append(el("span",done(s.id)?"✓":"◇","mark"));let content=el("span",s.title);content.append(el("small",s.id+" · "+s.en));b.append(content);list.append(b)}}
-function openQuest(id){if(active||readingOpen())return;active=stationMap.get(id);if(!active)return;mission=fresh(active);hint=false;sortIndex=0;$("audio-status").textContent="";$("quest-title").textContent=active.title;$("quest-tag").textContent=active.id+" · "+active.en;$("lesson-link").href=active.source;$("quest-feedback").textContent="";$("quest-feedback").className="";renderQuest();$("quest").showModal()}
+function openQuest(id){if(active||readingOpen())return;stopMotion();active=stationMap.get(id);if(!active)return;mission=fresh(active);hint=false;sortIndex=0;$("audio-status").textContent="";$("quest-title").textContent=active.title;$("quest-tag").textContent=active.id+" · "+active.en;$("lesson-link").href=active.source;$("quest-feedback").textContent="";$("quest-feedback").className="";renderQuest();$("quest").showModal()}
 function closeQuest(){if($("quest").open)$("quest").close()}
 $("quest").addEventListener("close",()=>{active=null;mission=null;hint=false;message="";stopReadingAudio();refresh();cv.focus({preventScroll:true})});
 function apply(a){if(!active||readingOpen())return;mission=transition(active,mission,a);if(a.type==="reset")sortIndex=0;$("quest-feedback").textContent="";$("quest-feedback").className="";renderQuest()}
@@ -135,15 +135,89 @@ $("read-mission").onclick=()=>{if(active)readThai((readingMap.get(active.id)?.br
 $("quest-word").onclick=()=>{if(active)readingUI.open(active.id)};
 $("hint").onclick=()=>{hint=!hint;renderQuest()};$("reset-mission").onclick=()=>apply({type:"reset"});$("submit-mission").onclick=submit;$("close-quest").onclick=closeQuest;
 $("interact").onclick=interact;$("build").onclick=()=>build();$("remove").onclick=remove;$("camp").onclick=camp;
-document.querySelectorAll("[data-walk]").forEach(b=>{const [dx,dy]=b.dataset.walk.split(",").map(Number);b.onclick=()=>walk(dx,dy)});
-window.addEventListener("keydown",e=>{if(active||readingOpen()||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|BUTTON|TEXTAREA|A)$/.test(e.target?.tagName||""))return;let k=e.key.toLowerCase(),dirs={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};if(dirs[k]){e.preventDefault();walk(...dirs[k])}else if(k==="e"){e.preventDefault();if(!e.repeat)interact()}else if(k==="b"){e.preventDefault();if(!e.repeat)build()}});
-cv.addEventListener("pointerdown",e=>{if(active||readingOpen())return;const r=cv.getBoundingClientRect(),x=camX+Math.floor((e.clientX-r.left)/r.width*cv.width/T),y=camY+Math.floor((e.clientY-r.top)/r.height*cv.height/T);if(!inside(x,y))return;let dx=x-world.x,dy=y-world.y;if(Math.abs(dx)+Math.abs(dy)===1)walk(dx,dy);else if(stationTiles.has(key(x,y))&&Math.abs(dx)+Math.abs(dy)<=2)openQuest(stationTiles.get(key(x,y)).id);else if(!dx&&!dy)interact();else after("แตะช่องติดตัวเพื่อเดิน หรือเลือกภารกิจจากสมุดนักสำรวจ")});
+// Tablet control: tap/hold arrow, or tap a reachable map tile to walk there.
+// Timers are always cancelled on modal, visibility loss, new input or pointer release.
+let motionTimer=null,holdPointer=null,route=[];
+function stopMotion(){if(motionTimer!==null){clearTimeout(motionTimer);motionTimer=null}holdPointer=null;route=[]}
+function blockedMotion(){return !!active||readingOpen()||document.hidden}
+document.querySelectorAll("[data-walk]").forEach(b=>{
+ const [dx,dy]=b.dataset.walk.split(",").map(Number);
+ b.addEventListener("pointerdown",e=>{
+   if(e.button!==0||blockedMotion())return;
+   e.preventDefault();stopMotion();holdPointer=e.pointerId;
+   try{b.setPointerCapture(e.pointerId)}catch{}
+   walk(dx,dy);
+   function repeat(){if(holdPointer!==e.pointerId||blockedMotion()){stopMotion();return}walk(dx,dy);motionTimer=setTimeout(repeat,125)}
+   motionTimer=setTimeout(repeat,280);
+ });
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(type,e=>{if(holdPointer===e.pointerId)stopMotion()});
+ b.addEventListener("click",e=>{if(e.detail===0){stopMotion();walk(dx,dy)}});
+});
+window.addEventListener("blur",stopMotion);document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMotion()});
+function routeTo(tx,ty){
+ const from=key(world.x,world.y),goal=key(tx,ty);if(from===goal)return [];
+ let queue=[[world.x,world.y]],parents=new Map([[from,null]]);
+ for(let i=0;i<queue.length&&i<W*H;i++){
+   const [x,y]=queue[i];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=x+dx,ny=y+dy,k=key(nx,ny);
+    if(parents.has(k)||!free(nx,ny))continue;
+    parents.set(k,{prev:key(x,y),dx,dy});queue.push([nx,ny]);
+    if(k===goal){let steps=[],at=k;while(at!==from){let p=parents.get(at);steps.push([p.dx,p.dy]);at=p.prev}return steps.reverse()}
+   }
+ }return null;
+}
+function tapWorld(x,y){
+ stopMotion();if(blockedMotion())return;
+ if(x===world.x&&y===world.y){interact();return}
+ const station=stationTiles.get(key(x,y));
+ if(station&&Math.abs(x-world.x)+Math.abs(y-world.y)<=2){openQuest(station.id);return}
+ const adjacent=!!station||!free(x,y);
+ const targets=adjacent?[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(p=>free(...p)):[[x,y]];
+ let best=null,dest=null;for(const p of targets){const steps=routeTo(...p);if(steps&&(!best||steps.length<best.length)){best=steps;dest=p}}
+ if(!best||best.length>90){after("ไปทางนั้นยังไม่ได้ ลองเดินอ้อม");return}
+ route=best;
+ function finish(){motionTimer=null;if(adjacent){world.facing=[x-dest[0],y-dest[1]];after()}if(station)openQuest(station.id)}
+ function step(){
+   if(blockedMotion()){stopMotion();return}
+   if(!route.length){finish();return}
+   const [dx,dy]=route.shift(),px=world.x,py=world.y;walk(dx,dy);
+   if(px===world.x&&py===world.y){stopMotion();return}
+   if(!route.length)finish();else motionTimer=setTimeout(step,120);
+ }
+ step();
+}
+window.addEventListener("keydown",e=>{if(active||readingOpen()||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|BUTTON|TEXTAREA|A)$/.test(e.target?.tagName||""))return;let k=e.key.toLowerCase(),dirs={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};if(dirs[k]){e.preventDefault();stopMotion();walk(...dirs[k])}else if(k==="e"){e.preventDefault();if(!e.repeat)interact()}else if(k==="b"){e.preventDefault();if(!e.repeat)build()}});
+cv.addEventListener("pointerdown",e=>{
+ if(blockedMotion()||e.button!==0)return;
+ const r=cv.getBoundingClientRect(),x=camX+Math.floor((e.clientX-r.left)/r.width*cv.width/T),y=camY+Math.floor((e.clientY-r.top)/r.height*cv.height/T);
+ if(inside(x,y))tapWorld(x,y);
+});
 function observe(){return JSON.parse(JSON.stringify({position:{x:world.x,y:world.y},inventory:world.inventory,completed:world.done,buildings:world.built,attempts:world.attempts,literacy:world.literacy,textSize:world.textSize,quest:active?{id:active.id,state:mission,result:evaluate(active,mission)}:null}))}
 // Offline harness: exactly the same transitions as UI. No network, accounts, or personal data.
 window.ArshavinGame=Object.freeze({observe,act(a){if(!a||typeof a!=="object")return observe();switch(a.type){case "walk":walk(a.dx,a.dy);break;case "interact":interact();break;case "build":build(a.material);break;case "remove":remove();break;case "travel":travel(a.id);break;case "camp":camp();break;case "quest":apply(a.action);break;case "submit":submit();break;case "close":closeQuest();break}return observe()}});
 readingUI=initReading({entries:readEntries,getMask:id=>world.literacy[id]||0,getStats:()=>readingStats(world.literacy),getSize:()=>world.textSize,setSize:n=>{applyTextSize(n);save()},nextId:()=>readEntries.find(e=>(world.literacy[e.id]||0)!==7)?.id||readEntries[0].id,onCorrect:(id,mode)=>{
  if(!readingMap.has(id))return {earned:false,changed:false};let result=markReading(world.literacy,id,mode);world.literacy=result.progress;if(result.earned)world.inventory.wood=count(world.inventory.wood+2);after(result.earned?"ได้ตรานักอ่านและไม้ 2 ชิ้น!":"");return result;
 }});
-window.addEventListener("resize",()=>{const before=cv.width;const desired=window.innerWidth<=560?480:864;if(before!==desired){viewport();draw()}});
+$("next-quest").onclick=()=>{const q=quests.find(q=>!world.done.includes(q.id))||quests[0];if(q)travel(q.id)};
+$("quick-reading").onclick=()=>{stopMotion();$("word-camp").click()};
+$("word-camp").addEventListener("click",stopMotion);
+$("quick-journal").onclick=()=>{stopMotion();$("journal").scrollIntoView({block:"start",behavior:"instant"})};
+$("quick-settings").onclick=()=>{stopMotion();$("reading-camp").scrollIntoView({block:"start",behavior:"instant"});$("text-size").focus({preventScroll:true})};
+window.addEventListener("resize",()=>{stopMotion();viewport();draw()});
 renderJournal();refresh();save();
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{});
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install-world").hidden=false});
+$("install-world").onclick=async()=>{if(!installPrompt)return;const p=installPrompt;installPrompt=null;$("install-world").hidden=true;try{await p.prompt()}catch{}};
+window.addEventListener("appinstalled",()=>{$("install-world").hidden=true;installPrompt=null});
+async function prepareOffline(){
+ if(!("serviceWorker" in navigator)||!window.isSecureContext){$("offline-status").textContent="เล่นออนไลน์ได้ · เครื่องนี้ยังไม่รองรับการบันทึกเกมออฟไลน์";return}
+ try{
+  const reg=await navigator.serviceWorker.register("./sw.js",{scope:"./"});
+  const report=async()=>{let cache=await caches.open("arshavin-world-v3");let files=await Promise.all(["index.html","game.mjs","quests.json","reading.json","world.css"].map(p=>cache.match(new URL(p,location.href).href)));if(files.every(Boolean))$("offline-status").textContent="พร้อมเล่นออฟไลน์แล้ว · เปิดเกมนี้ได้แม้ไม่มีอินเทอร์เน็ต"};
+  await report();
+  const worker=reg.installing||reg.waiting;if(worker)worker.addEventListener("statechange",()=>{if(worker.state==="activated")report().catch(()=>{})});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>report().catch(()=>{}));
+ }catch{$("offline-status").textContent="ยังเตรียมออฟไลน์ไม่สำเร็จ · เล่นออนไลน์ต่อได้"}
+}
+prepareOffline();
+
