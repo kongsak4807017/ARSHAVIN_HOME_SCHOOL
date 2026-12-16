@@ -1,10 +1,10 @@
 name: Arshavin World QA
 on:
   pull_request:
-    paths: ['world/**', 'tests/world*.mjs', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
+    paths: ['world/**', 'wordcraft/**', 'tests/world*.mjs', 'tests/biome*.mjs', 'tests/wordcraft*.mjs', 'assets/css/biome-home.css', 'assets/js/biome-preview.js', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
   push:
     branches: ['feature/arshavin-world-game-anything', 'main']
-    paths: ['world/**', 'tests/world*.mjs', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
+    paths: ['world/**', 'wordcraft/**', 'tests/world*.mjs', 'tests/biome*.mjs', 'tests/wordcraft*.mjs', 'assets/css/biome-home.css', 'assets/js/biome-preview.js', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
 permissions:
   contents: read
 jobs:
@@ -18,8 +18,18 @@ jobs:
           node-version: '22'
           cache: npm
       - run: node --test tests/world.test.mjs
+      - run: node --test tests/biome-assets.test.mjs
       - run: node --check world/game.mjs && node --check world/sw.js
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: node tests/world-browser.mjs
       - run: node tests/world-tablet.mjs
+      - run: node tests/wordcraft-browser.mjs
+      - name: Save biome and tablet screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biome-release-screenshots
+          path: qa/biome-release/*.png
+          if-no-files-found: ignore
+          retention-days: 7

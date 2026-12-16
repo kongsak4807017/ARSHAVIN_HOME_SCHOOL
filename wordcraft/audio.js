@@ -1,0 +1,814 @@
+/*
+ * Wordcraft Audio — bundled whole-word MP3 speech and self-contained SFX.
+ * Call unlock() directly from a tap/click before playing anything.
+ * Exact text/language matches in WORDCRAFT_SPEECH use same-origin game assets.
+ * Other text uses an actually listed Thai or English browser/OS voice; a missing
+ * voice is never replaced with another language. There is no runtime external
+ * TTS request or microphone. Device speech may itself use the OS voice service.
+ * Playback completion does not assess a child's listening or pronunciation.
+ *
+ * speak() always resolves: true on playback completion; false on cancellation,
+ * timeout, unavailable voice, mute, or error. onSpeechEnd(completed) runs for the
+ * current request only; replacing a request silently settles the old Promise.
+ */
+(function (global) {
+  'use strict';
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const note = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+  const SILENCE = 0.0001;
+  const MP3_DATA_PREFIX = 'data:audio/mpeg;base64,';
+  const MAX_MP3_BYTES = 512 * 1024;
+  // Ten milliseconds of silent, 8-bit PCM. Reusing the primed media element
+  // lets iOS continue playing word clips after the original Start tap.
+  const MEDIA_SILENCE = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+
+  class WordcraftAudio {
+    constructor(options = {}) {
+      this.onStatus = typeof options.onStatus === 'function' ? options.onStatus : function () {};
+      this.onSpeechEnd = typeof options.onSpeechEnd === 'function' ? options.onSpeechEnd : function () {};
+      this.muted = false;
+      this.music = true;
+      this.volume = 0.68;
+      this.studyMode = false;
+      this.ctx = null;
+      this._master = null;
+      this._sfxBus = null;
+      this._musicBus = null;
+      this._compressor = null;
+      this._noiseBuffer = null;
+      this._unlocked = false;
+      this._disposed = false;
+      this._activeVoices = new Set();
+      this._maxVoices = 32;
+      this._lastSfx = Object.create(null);
+      this._musicTimer = null;
+      this._musicStep = 0;
+      this._speech = global.speechSynthesis || null;
+      this._speaking = false;
+      this._speechJob = null;
+      this._speechSerial = 0;
+      this._voices = [];
+      this._languageVoices = { th: null, en: null };
+      this._recordings = Object.create(null);
+      this._recordedLanguages = { th: false, en: false };
+      this._recordingManifest = null;
+      this._recordedAudio = null;
+      this._recordingPrimed = false;
+      this._recordingPrimePromise = null;
+      this._voiceHandler = () => {
+        this.refreshVoices();
+        const job = this._speechJob;
+        if (job && job.kind === 'native' && !job.started) this._tryStartSpeech(job);
+      };
+      this._previousVoiceHandler = null;
+      this._propertyVoiceHandler = null;
+      this._visibilityHandler = () => {
+        if (global.document && global.document.hidden) this.stopSpeech();
+        this._updateMix();
+      };
+      this._pageHideHandler = () => this.stopSpeech();
+
+      if (this._speech) {
+        if (typeof this._speech.addEventListener === 'function') {
+          this._speech.addEventListener('voiceschanged', this._voiceHandler);
+        } else {
+          this._previousVoiceHandler = this._speech.onvoiceschanged;
+          this._propertyVoiceHandler = (event) => {
+            if (typeof this._previousVoiceHandler === 'function') {
+              try { this._previousVoiceHandler.call(this._speech, event); } catch (_) { /* host callback */ }
+            }
+            this._voiceHandler();
+          };
+          this._speech.onvoiceschanged = this._propertyVoiceHandler;
+        }
+      }
+      if (global.document && typeof global.document.addEventListener === 'function') {
+        global.document.addEventListener('visibilitychange', this._visibilityHandler);
+      }
+      if (typeof global.addEventListener === 'function') {
+        global.addEventListener('pagehide', this._pageHideHandler);
+      }
+      this.refreshVoices();
+    }
+
+    _status(message) {
+      try { this.onStatus(message); } catch (_) { /* UI callbacks must not break audio. */ }
+    }
+
+    async unlock() {
+      if (this._disposed) return false;
+      // This method is the only permission gate. It must be called by a gesture.
+      this._unlocked = true;
+      this.refreshVoices();
+      this._primeRecordingPlayback();
+      if (!this.ctx) {
+        const Context = global.AudioContext || global.webkitAudioContext;
+        if (!Context) {
+          this._status('เครื่องนี้ไม่รองรับเสียงเอฟเฟกต์ แต่ยังเล่นและฝึกอ่านได้');
+          return false;
+        }
+        try {
+          try { this.ctx = new Context({ latencyHint: 'interactive' }); }
+          catch (_) { this.ctx = new Context(); }
+          const ctx = this.ctx;
+          this._master = ctx.createGain();
+          this._sfxBus = ctx.createGain();
+          this._musicBus = ctx.createGain();
+          this._compressor = ctx.createDynamicsCompressor();
+          this._compressor.threshold.value = -10;
+          this._compressor.knee.value = 12;
+          this._compressor.ratio.value = 5;
+          this._compressor.attack.value = 0.004;
+          this._compressor.release.value = 0.16;
+          this._sfxBus.connect(this._compressor);
+          this._musicBus.connect(this._compressor);
+          this._compressor.connect(this._master);
+          this._master.connect(ctx.destination);
+          this._master.gain.value = this.muted ? 0 : this.volume;
+          this._sfxBus.gain.value = 1;
+          this._musicBus.gain.value = 0;
+          this._noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+          const noise = this._noiseBuffer.getChannelData(0);
+          for (let i = 0; i < noise.length; i += 1) noise[i] = Math.random() * 2 - 1;
+          // A silent frame helps older iOS implementations unlock the output.
+          const silence = ctx.createBufferSource();
+          silence.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+          silence.connect(this._master);
+          silence.onended = () => { try { silence.disconnect(); } catch (_) {} };
+          silence.start();
+        } catch (_) {
+          if (this.ctx) {
+            try { const closed = this.ctx.close(); if (closed && closed.catch) closed.catch(() => {}); } catch (_) {}
+          }
+          this.ctx = null;
+          this._status('เปิดเสียงเอฟเฟกต์ไม่ได้ ลองแตะปุ่มเสียงอีกครั้งได้ครับ');
+          return false;
+        }
+      }
+      try {
+        if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') await this.ctx.resume();
+        if (this._disposed || !this.ctx) return false;
+        this._updateMix();
+        this._startMusicClock();
+        if (this.ctx.state !== 'running') {
+          this._status('แตะปุ่มเสียงอีกครั้งเพื่อเปิดเสียงของเกม');
+          return false;
+        }
+        return true;
+      } catch (_) {
+        this._status('ยังเปิดเสียงไม่ได้ ลองแตะปุ่มเสียงอีกครั้ง');
+        return false;
+      }
+    }
+
+    _canSound() {
+      return !this._disposed && this._unlocked && !this.muted && this.ctx &&
+        this.ctx.state === 'running' && !(global.document && global.document.hidden);
+    }
+
+    _connectVoice(source, envelope, filter, pan, bus, stopAt) {
+      const ctx = this.ctx;
+      if (!ctx || this._activeVoices.size >= this._maxVoices) return false;
+      let panner = null;
+      try {
+        if (filter) { source.connect(filter); filter.connect(envelope); }
+        else source.connect(envelope);
+        const destination = bus === 'music' ? this._musicBus : this._sfxBus;
+        if (typeof ctx.createStereoPanner === 'function' && pan) {
+          panner = ctx.createStereoPanner();
+          panner.pan.value = clamp(pan, -0.6, 0.6);
+          envelope.connect(panner);
+          panner.connect(destination);
+        } else envelope.connect(destination);
+        const entry = { source, envelope, filter, panner, bus };
+        this._activeVoices.add(entry);
+        source.onended = () => {
+          this._activeVoices.delete(entry);
+          for (const node of [source, envelope, filter, panner]) {
+            if (node) { try { node.disconnect(); } catch (_) {} }
+          }
+        };
+        source.stop(stopAt);
+        return true;
+      } catch (_) {
+        for (const node of [source, envelope, filter, panner]) {
+          if (node) { try { node.disconnect(); } catch (_) {} }
+        }
+        return false;
+      }
+    }
+
+    _tone(frequency, offset, duration, options = {}) {
+      if (!this._canSound() || this._activeVoices.size >= this._maxVoices) return false;
+      const ctx = this.ctx;
+      const at = ctx.currentTime + Math.max(0, offset || 0);
+      const length = Math.max(0.025, duration || 0.1);
+      const volume = clamp(options.volume === undefined ? 0.075 : options.volume, 0.001, 0.22);
+      const attack = Math.min(length * 0.35, options.attack || 0.006);
+      const oscillator = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      oscillator.type = options.type || 'sine';
+      oscillator.frequency.setValueAtTime(Math.max(20, frequency), at);
+      if (options.to) oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, options.to), at + length);
+      if (options.detune) oscillator.detune.value = options.detune;
+      envelope.gain.setValueAtTime(SILENCE, at);
+      envelope.gain.exponentialRampToValueAtTime(volume, at + attack);
+      envelope.gain.exponentialRampToValueAtTime(SILENCE, at + length);
+      try {
+        oscillator.start(at);
+        return this._connectVoice(oscillator, envelope, null, options.pan || 0, options.bus || 'sfx', at + length + 0.025);
+      } catch (_) {
+        try { oscillator.disconnect(); envelope.disconnect(); } catch (_) {}
+        return false;
+      }
+    }
+
+    _noise(offset, duration, options = {}) {
+      if (!this._canSound() || !this._noiseBuffer || this._activeVoices.size >= this._maxVoices) return false;
+      const ctx = this.ctx;
+      const at = ctx.currentTime + Math.max(0, offset || 0);
+      const length = Math.max(0.025, duration || 0.1);
+      const source = ctx.createBufferSource();
+      const envelope = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      source.buffer = this._noiseBuffer;
+      source.loop = true;
+      filter.type = options.filter || 'lowpass';
+      filter.frequency.setValueAtTime(options.frequency || 1200, at);
+      filter.Q.value = options.q || 0.6;
+      if (options.to) filter.frequency.exponentialRampToValueAtTime(Math.max(40, options.to), at + length);
+      envelope.gain.setValueAtTime(SILENCE, at);
+      envelope.gain.exponentialRampToValueAtTime(options.volume || 0.055, at + Math.min(0.012, length * 0.2));
+      envelope.gain.exponentialRampToValueAtTime(SILENCE, at + length);
+      try {
+        source.start(at, Math.random() * 0.7);
+        return this._connectVoice(source, envelope, filter, options.pan || 0, options.bus || 'sfx', at + length + 0.025);
+      } catch (_) {
+        try { source.disconnect(); filter.disconnect(); envelope.disconnect(); } catch (_) {}
+        return false;
+      }
+    }
+
+    sfx(name) {
+      if (!this._canSound()) return false;
+      const aliases = { success: 'correct', error: 'wrong', collect: 'coin', attack: 'cast', click: 'tap', chest: 'open' };
+      name = aliases[name] || name || 'tap';
+      const now = this.ctx.currentTime;
+      const gap = { step: 0.17, boss: 0.6, level: 0.55, craft: 0.25, correct: 0.1, hit: 0.04 }[name] || 0.025;
+      if (this._lastSfx[name] !== undefined && now - this._lastSfx[name] < gap) return false;
+      this._lastSfx[name] = now;
+      const tone = (hz, time, length, config) => this._tone(hz, time, length, config);
+      const noise = (time, length, config) => this._noise(time, length, config);
+      const arp = (notes, speed, length, volume, start = 0) => notes.forEach((midi, i) => {
+        tone(note(midi), start + speed * i, length, { volume, type: 'triangle', pan: (i % 3 - 1) * 0.12 });
+      });
+      switch (name) {
+        case 'pick':
+          tone(520, 0, 0.11, { to: 880, volume: 0.065, type: 'triangle' });
+          tone(1320, 0.035, 0.09, { volume: 0.035 });
+          break;
+        case 'wrong':
+          tone(330, 0, 0.16, { to: 294, volume: 0.06 });
+          tone(262, 0.13, 0.23, { volume: 0.05 });
+          break;
+        case 'correct':
+          arp([72, 76, 79, 84], 0.065, 0.2, 0.073);
+          tone(note(91), 0.21, 0.24, { volume: 0.025 });
+          break;
+        case 'cast':
+          noise(0, 0.27, { filter: 'bandpass', frequency: 380, to: 4500, volume: 0.065, q: 0.9 });
+          tone(210, 0.015, 0.25, { to: 1046, volume: 0.08, type: 'triangle' });
+          tone(1568, 0.18, 0.22, { volume: 0.04 });
+          break;
+        case 'hit':
+          noise(0, 0.085, { frequency: 1800, to: 500, volume: 0.075 });
+          tone(155, 0, 0.13, { to: 58, volume: 0.12 });
+          tone(540, 0.015, 0.065, { volume: 0.035, type: 'triangle' });
+          break;
+        case 'defeat':
+          noise(0, 0.15, { frequency: 1400, to: 3200, volume: 0.065 });
+          arp([67, 72, 76, 79], 0.07, 0.24, 0.075);
+          tone(note(84), 0.25, 0.3, { volume: 0.045 });
+          break;
+        case 'craft':
+          [0, 0.1, 0.2].forEach((time, i) => {
+            tone(740 + i * 100, time, 0.1, { volume: 0.07, type: 'triangle' });
+            tone(1480 + i * 160, time, 0.07, { volume: 0.025 });
+            noise(time, 0.045, { filter: 'highpass', frequency: 1900, volume: 0.025 });
+          });
+          arp([72, 76, 79, 84], 0.05, 0.35, 0.065, 0.32);
+          break;
+        case 'coin':
+          tone(1046.5, 0, 0.09, { volume: 0.07, type: 'triangle' });
+          tone(1568, 0.075, 0.23, { volume: 0.065 });
+          tone(2093, 0.085, 0.13, { volume: 0.018 });
+          break;
+        case 'level':
+          arp([60, 64, 67, 72, 76, 79, 84], 0.09, 0.31, 0.08);
+          [72, 76, 79].forEach((midi, i) => tone(note(midi), 0.65, 0.65, { volume: 0.042, pan: (i - 1) * 0.25 }));
+          noise(0.58, 0.36, { filter: 'highpass', frequency: 3200, volume: 0.025 });
+          break;
+        case 'portal':
+          tone(196, 0, 0.7, { to: 784, type: 'triangle', volume: 0.065, attack: 0.08, pan: -0.2 });
+          tone(294, 0.06, 0.74, { to: 1174.7, volume: 0.05, attack: 0.12, pan: 0.2 });
+          noise(0.1, 0.54, { filter: 'bandpass', frequency: 420, to: 4200, volume: 0.045 });
+          arp([79, 84, 88], 0.075, 0.35, 0.05, 0.5);
+          break;
+        case 'build':
+          noise(0, 0.09, { frequency: 1000, to: 500, volume: 0.075 });
+          tone(155, 0, 0.13, { to: 80, volume: 0.09, type: 'triangle' });
+          tone(523.25, 0.065, 0.13, { volume: 0.04 });
+          break;
+        case 'open':
+          tone(392, 0, 0.16, { to: 587, volume: 0.065, type: 'triangle' });
+          tone(880, 0.085, 0.22, { volume: 0.055 });
+          break;
+        case 'step':
+          noise(0, 0.055, { frequency: 650, volume: 0.026, pan: Math.random() < 0.5 ? -0.15 : 0.15 });
+          tone(105, 0, 0.065, { to: 70, volume: 0.022 });
+          break;
+        case 'boss':
+          tone(73.42, 0, 0.6, { volume: 0.085, attack: 0.035 });
+          tone(110, 0.04, 0.5, { volume: 0.055, type: 'triangle' });
+          arp([57, 62, 66, 69], 0.15, 0.3, 0.055, 0.2);
+          break;
+        case 'tap':
+        default:
+          tone(680, 0, 0.07, { to: 510, volume: 0.048 });
+          tone(190, 0, 0.04, { volume: 0.018, type: 'triangle' });
+          break;
+      }
+      return true;
+    }
+
+    _startMusicClock() {
+      if (this._musicTimer !== null || this._disposed || !this._unlocked || !this.ctx) return;
+      const tick = () => {
+        this._musicTimer = null;
+        if (this._disposed) return;
+        if (this.music && this._canSound() && !this.studyMode && !this._speaking) {
+          const melody = [72, null, 76, 79, 74, null, 67, 72, 76, null, 81, 79, 74, null, 76, 72];
+          const step = this._musicStep % melody.length;
+          const midi = melody[step];
+          if (midi !== null) {
+            this._tone(note(midi), 0, 1.6, { bus: 'music', volume: 0.062, attack: 0.08, pan: step % 2 ? 0.18 : -0.18 });
+            this._tone(note(midi + 12), 0.045, 1.25, { bus: 'music', volume: 0.013, attack: 0.07, pan: step % 2 ? -0.25 : 0.25 });
+          }
+          if (step % 4 === 0) {
+            const bass = [48, 53, 48, 55][Math.floor(step / 4)];
+            this._tone(note(bass), 0, 3.4, { bus: 'music', volume: 0.08, attack: 0.18 });
+            this._tone(note(bass + 7), 0.08, 2.8, { bus: 'music', volume: 0.025, attack: 0.16 });
+          }
+          this._musicStep += 1;
+        }
+        this._musicTimer = global.setTimeout(tick, 1850);
+      };
+      this._musicTimer = global.setTimeout(tick, 650);
+    }
+
+    _setGain(param, target, seconds) {
+      if (!param || !this.ctx || this.ctx.state === 'closed') return;
+      const now = this.ctx.currentTime;
+      try {
+        if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
+        else { param.cancelScheduledValues(now); param.setValueAtTime(param.value, now); }
+        param.setTargetAtTime(target, now, seconds || 0.035);
+      } catch (_) { try { param.value = target; } catch (_) {} }
+    }
+
+    _updateMix() {
+      if (!this.ctx) return;
+      const hidden = global.document && global.document.hidden;
+      this._setGain(this._master && this._master.gain, this.muted || hidden ? 0 : this.volume, 0.035);
+      this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0.3 : 1, 0.045);
+      const ambient = this.music && !this.studyMode && !this._speaking && !hidden ? 0.3 : 0;
+      this._setGain(this._musicBus && this._musicBus.gain, ambient, 0.09);
+    }
+
+    _normalizeRecordingSource(value, language) {
+      if (typeof value !== 'string') return null;
+      const pathMatch = /^speech\/(th|en)-[a-z0-9_-]+\.mp3$/.exec(value);
+      if (pathMatch) return pathMatch[1] === language ? value : null;
+      // The standalone export embeds the same trusted game clips. Accept only
+      // an MP3 MIME with strict base64; never generic data:, HTML, or a URL.
+      if (!value.startsWith(MP3_DATA_PREFIX)) return null;
+      const payload = value.slice(MP3_DATA_PREFIX.length);
+      if (!payload.length || payload.length % 4 !== 0 || payload.length > 4 * Math.ceil(MAX_MP3_BYTES / 3) ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(payload)) return null;
+      const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
+      const bytes = payload.length / 4 * 3 - padding;
+      if (bytes < 1 || bytes > MAX_MP3_BYTES) return null;
+      // Reject noncanonical unused bits in the final padded base64 group.
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      if (padding === 2 && alphabet.indexOf(payload[payload.length - 3]) % 16 !== 0) return null;
+      if (padding === 1 && alphabet.indexOf(payload[payload.length - 2]) % 4 !== 0) return null;
+      return value;
+    }
+
+    _refreshRecordings() {
+      const source = global.WORDCRAFT_SPEECH;
+      if (source === this._recordingManifest) return;
+      this._recordingManifest = source;
+      this._recordings = Object.create(null);
+      this._recordedLanguages = { th: false, en: false };
+      if (!source || typeof source !== 'object' || Array.isArray(source)) return;
+      for (const [key, value] of Object.entries(source)) {
+        const match = /^(th|en)\|(.+)$/u.exec(key);
+        if (!match) continue;
+        const recording = this._normalizeRecordingSource(value, match[1]);
+        if (!recording) continue;
+        const text = match[2].trim().normalize('NFC');
+        if (!text) continue;
+        this._recordings[match[1] + '|' + text] = recording;
+        this._recordedLanguages[match[1]] = true;
+      }
+    }
+
+    _supportsNativeSpeech() {
+      return !!this._speech && typeof global.SpeechSynthesisUtterance === 'function';
+    }
+
+    _supportsRecordedSpeech() {
+      return typeof global.Audio === 'function';
+    }
+
+    _recordingFor(text, language) {
+      this._refreshRecordings();
+      return this._recordings[language + '|' + text] || null;
+    }
+
+    _ensureRecordedAudio() {
+      if (!this._recordedAudio && this._supportsRecordedSpeech()) {
+        try {
+          this._recordedAudio = new global.Audio();
+          this._recordedAudio.preload = 'auto';
+          this._recordedAudio.playsInline = true;
+          if (this._recordedAudio.setAttribute) this._recordedAudio.setAttribute('playsinline', '');
+        } catch (_) { this._recordedAudio = null; }
+      }
+      return this._recordedAudio;
+    }
+
+    _primeRecordingPlayback() {
+      if (this._disposed || this.muted || this._speechJob || this._recordingPrimed || this._recordingPrimePromise ||
+          !(this._recordedLanguages.th || this._recordedLanguages.en)) return;
+      const media = this._ensureRecordedAudio();
+      if (!media) return;
+      try {
+        media.src = MEDIA_SILENCE;
+        media.volume = 0;
+        const playback = media.play();
+        this._recordingPrimePromise = Promise.resolve(playback).then(() => {
+          if (this._disposed) return;
+          this._recordingPrimed = true;
+          // A word may have replaced the silent clip before play() settled.
+          // Never pause that newer job or reset its playback position here.
+          if (!this._speechJob && media.src === MEDIA_SILENCE) {
+            media.pause();
+            try { media.currentTime = 0; } catch (_) {}
+          }
+        }, () => { /* A later explicit Listen tap can still unlock playback. */ })
+          .then(() => { this._recordingPrimePromise = null; });
+      } catch (_) { this._recordingPrimePromise = null; }
+    }
+
+    refreshVoices() {
+      if (this._disposed) return this.voiceStatus();
+      this._refreshRecordings();
+      try { this._voices = this._speech ? Array.from(this._speech.getVoices() || []) : []; }
+      catch (_) { this._voices = []; }
+      const languageOf = (voice) => String(voice.lang || '').toLowerCase().replace(/_/g, '-');
+      for (const language of ['th', 'en']) {
+        const matches = this._voices.filter((voice) => languageOf(voice).split('-')[0] === language);
+        const rank = (voice) => {
+          const tag = languageOf(voice);
+          return (voice.localService ? 8 : 0) + (tag === (language === 'th' ? 'th-th' : 'en-us') ? 4 : 0) + (voice.default ? 1 : 0);
+        };
+        matches.sort((a, b) => rank(b) - rank(a));
+        this._languageVoices[language] = matches[0] || null;
+      }
+      return this.voiceStatus();
+    }
+
+    voiceStatus() {
+      const active = !this._disposed;
+      if (active) this._refreshRecordings();
+      const native = active && this._supportsNativeSpeech();
+      const media = active && this._supportsRecordedSpeech();
+      const device = { th: native && !!this._languageVoices.th, en: native && !!this._languageVoices.en };
+      const recorded = { th: media && this._recordedLanguages.th, en: media && this._recordedLanguages.en };
+      return {
+        th: device.th || recorded.th,
+        en: device.en || recorded.en,
+        supported: native || (media && (recorded.th || recorded.en)),
+        device,
+        recorded
+      };
+    }
+
+    canSpeak(text, lang = 'th') {
+      if (this._disposed) return false;
+      const language = String(lang || 'th').toLowerCase().replace(/_/g, '-').split('-')[0];
+      const phrase = String(text === undefined || text === null ? '' : text).trim().normalize('NFC');
+      if (!phrase || (language !== 'th' && language !== 'en')) return false;
+      this.refreshVoices();
+      return !!(this._supportsRecordedSpeech() && this._recordingFor(phrase, language)) ||
+        !!(this._supportsNativeSpeech() && this._languageVoices[language]);
+    }
+
+    _missingTextMessage(language) {
+      const label = language === 'th' ? 'ภาษาไทย' : 'ภาษาอังกฤษ';
+      return 'ยังไม่มีเสียงสำหรับข้อความนี้ ลองอ่านจากตัวอย่าง หรือเปิดเสียงอ่าน' + label + 'ในอุปกรณ์';
+    }
+
+    speak(text, lang = 'th', slow = false) {
+      // Settle old work before cancel(): some engines synchronously fire error.
+      this._cancelSpeech(false);
+      const language = String(lang || 'th').toLowerCase().replace(/_/g, '-').split('-')[0];
+      const phrase = String(text === undefined || text === null ? '' : text).trim().normalize('NFC');
+      if (this._disposed || !phrase) return Promise.resolve(false);
+      if (!this._unlocked) {
+        this._status('แตะเริ่มเกมหรือปุ่มเสียงก่อน แล้วกดฟังอีกครั้ง');
+        return Promise.resolve(false);
+      }
+      if (this.muted || this.volume <= 0) {
+        this._status('เปิดเสียงก่อนกดฟังคำ หรือเลือกโหมดช่วยอ่าน');
+        return Promise.resolve(false);
+      }
+      if (language !== 'th' && language !== 'en') {
+        this._status('เกมนี้มีเสียงอ่านภาษาไทยและภาษาอังกฤษเท่านั้น');
+        return Promise.resolve(false);
+      }
+      this.refreshVoices();
+      const recording = this._recordingFor(phrase, language);
+      if (recording && this._supportsRecordedSpeech()) return this._speakRecorded(phrase, language, slow, recording);
+      if (!this._supportsNativeSpeech()) {
+        this._status(this._missingTextMessage(language));
+        return Promise.resolve(false);
+      }
+      return new Promise((resolve) => {
+        const job = {
+          kind: 'native',
+          serial: ++this._speechSerial,
+          resolve,
+          text: phrase,
+          lang: language,
+          slow: !!slow,
+          started: false,
+          settled: false,
+          utterance: null,
+          voiceWaitTimer: null,
+          watchdog: null,
+          voiceDeadline: Date.now() + 1400
+        };
+        this._speechJob = job;
+        this._speaking = true;
+        this._updateMix();
+        this._tryStartSpeech(job);
+      });
+    }
+
+    _speakRecorded(phrase, language, slow, recording) {
+      const media = this._ensureRecordedAudio();
+      if (!media) {
+        this._status('เปิดเสียงคำนี้ไม่ได้ ลองกดฟังอีกครั้ง หรืออ่านจากตัวอย่าง');
+        return Promise.resolve(false);
+      }
+      return new Promise((resolve) => {
+        const job = {
+          kind: 'recorded', serial: ++this._speechSerial, resolve,
+          text: phrase, lang: language, slow: !!slow, started: false,
+          settled: false, utterance: null, media, voiceWaitTimer: null, watchdog: null
+        };
+        this._speechJob = job;
+        this._speaking = true;
+        this._updateMix();
+        const current = () => !job.settled && this._speechJob === job && !this._disposed;
+        const timedOut = () => {
+          if (!current()) return;
+          this._cancelSpeech(true);
+          this._status('เสียงคำนี้ไม่ตอบสนอง ลองกดฟังอีกครั้ง หรืออ่านจากตัวอย่าง');
+        };
+        const armWatchdog = () => {
+          if (!current()) return;
+          if (job.watchdog !== null) global.clearTimeout(job.watchdog);
+          const duration = Number.isFinite(media.duration) ? media.duration : 0;
+          const timeout = clamp(duration / (job.slow ? 0.78 : 1) * 1000 + 3500, 8000, 45000);
+          job.watchdog = global.setTimeout(timedOut, timeout);
+        };
+        const failed = error => {
+          if (!current()) return;
+          this._finishSpeech(job, false, true);
+          this._status(error && error.name === 'NotAllowedError'
+            ? 'แตะปุ่มลำโพงอีกครั้งเพื่อเปิดเสียงคำนี้'
+            : 'เปิดเสียงคำนี้ไม่ได้ ลองกดฟังอีกครั้ง หรืออ่านจากตัวอย่าง');
+        };
+        try {
+          media.pause();
+          media.src = recording;
+          media.volume = this.volume;
+          media.muted = false;
+          media.playbackRate = job.slow ? 0.78 : 1;
+          media.preservesPitch = true;
+          if ('webkitPreservesPitch' in media) media.webkitPreservesPitch = true;
+          if ('mozPreservesPitch' in media) media.mozPreservesPitch = true;
+          try { media.currentTime = 0; } catch (_) {}
+          media.onloadedmetadata = armWatchdog;
+          media.onplaying = () => {
+            if (!current()) return;
+            job.started = true;
+            this._recordingPrimed = true;
+            armWatchdog();
+          };
+          media.onended = () => { if (current()) this._finishSpeech(job, true, true); };
+          media.onerror = () => failed(media.error);
+          armWatchdog();
+          const playback = media.play();
+          if (playback && typeof playback.catch === 'function') playback.catch(failed);
+          // A resolved play() Promise confirms playback started, not completion.
+          // Only the current media element's ended event may resolve true.
+        } catch (error) { failed(error); }
+      });
+    }
+
+    _tryStartSpeech(job) {
+      if (!job || job.kind !== 'native' || job.settled || job.started || this._speechJob !== job || this._disposed) return;
+      if (job.voiceWaitTimer !== null) {
+        global.clearTimeout(job.voiceWaitTimer);
+        job.voiceWaitTimer = null;
+      }
+      this.refreshVoices();
+      const voice = this._languageVoices[job.lang];
+      if (!voice) {
+        if (Date.now() < job.voiceDeadline) {
+          job.voiceWaitTimer = global.setTimeout(() => this._tryStartSpeech(job), 160);
+          return;
+        }
+        this._status(this._missingTextMessage(job.lang));
+        this._finishSpeech(job, false, true);
+        return;
+      }
+      const utterance = new global.SpeechSynthesisUtterance(job.text);
+      job.utterance = utterance;
+      job.started = true;
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.rate = job.slow ? (job.lang === 'th' ? 0.72 : 0.7) : (job.lang === 'th' ? 0.9 : 0.9);
+      utterance.pitch = 1.03;
+      utterance.volume = this.volume;
+      const playTimeout = clamp(4000 + Array.from(job.text).length * 220 / utterance.rate, 8000, 45000);
+      const timedOut = () => {
+        if (this._speechJob !== job || job.settled) return;
+        this._cancelSpeech(true);
+        this._status('เสียงอ่านไม่ตอบสนอง ลองกดฟังอีกครั้ง หรือใช้โหมดช่วยอ่าน');
+      };
+      utterance.onstart = () => {
+        if (job.settled || this._speechJob !== job) return;
+        if (job.watchdog !== null) global.clearTimeout(job.watchdog);
+        job.watchdog = global.setTimeout(timedOut, playTimeout);
+      };
+      utterance.onend = () => this._finishSpeech(job, true, true);
+      utterance.onerror = (event) => {
+        if (job.settled || this._speechJob !== job) return;
+        this._finishSpeech(job, false, true);
+        if (!event || (event.error !== 'interrupted' && event.error !== 'canceled')) {
+          this._status('อ่านเสียงไม่ได้ในครั้งนี้ ลองกดฟังอีกครั้ง หรือเลือกโหมดช่วยอ่าน');
+        }
+      };
+      job.watchdog = global.setTimeout(timedOut, 8000);
+      try {
+        if (this._speech.paused && typeof this._speech.resume === 'function') this._speech.resume();
+        this._speech.speak(utterance);
+      } catch (_) {
+        this._finishSpeech(job, false, true);
+        this._status('เปิดเสียงอ่านไม่ได้ เลือกโหมดช่วยอ่านเพื่อเล่นต่อได้');
+      }
+    }
+
+    _finishSpeech(job, completed, notify) {
+      if (!job || job.settled) return;
+      job.settled = true;
+      if (job.voiceWaitTimer !== null) global.clearTimeout(job.voiceWaitTimer);
+      if (job.watchdog !== null) global.clearTimeout(job.watchdog);
+      if (job.utterance) {
+        job.utterance.onstart = null;
+        job.utterance.onend = null;
+        job.utterance.onerror = null;
+      }
+      const current = this._speechJob === job;
+      if (current && job.media) {
+        const media = job.media;
+        media.onloadedmetadata = null;
+        media.onplaying = null;
+        media.onended = null;
+        media.onerror = null;
+        try { media.pause(); } catch (_) {}
+        try { media.currentTime = 0; } catch (_) {}
+        // Keep the unlocked element, but release the previous clip and request.
+        try { media.removeAttribute('src'); media.load(); } catch (_) {}
+      }
+      if (current) {
+        this._speechJob = null;
+        this._speaking = false;
+        this._updateMix();
+      }
+      job.resolve(!!completed);
+      if (current && notify) {
+        try { this.onSpeechEnd(!!completed); } catch (_) {}
+      }
+    }
+
+    _cancelSpeech(notify) {
+      const job = this._speechJob;
+      if (job) {
+        this._finishSpeech(job, false, false);
+        try { if (job.kind === 'native' && this._speech) this._speech.cancel(); } catch (_) {}
+        // A UI callback may immediately request another utterance. Notify only
+        // after cancellation so that the new utterance cannot be cancelled here.
+        if (notify) {
+          try { this.onSpeechEnd(false); } catch (_) {}
+        }
+      }
+    }
+
+    stopSpeech() {
+      this._cancelSpeech(true);
+      if (!this._speechJob && this._recordedAudio) {
+        try { this._recordedAudio.pause(); } catch (_) {}
+      }
+    }
+
+    setMuted(value) {
+      this.muted = !!value;
+      if (this.muted) this.stopSpeech();
+      this._updateMix();
+    }
+
+    setMusic(value) {
+      this.music = !!value;
+      this._updateMix();
+      if (this.music) this._startMusicClock();
+    }
+
+    setVolume(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return;
+      this.volume = clamp(number, 0, 1);
+      if (this.volume === 0) this.stopSpeech();
+      if (this._speechJob && this._speechJob.media) this._speechJob.media.volume = this.volume;
+      this._updateMix();
+    }
+
+    setStudyMode(value) {
+      this.studyMode = !!value;
+      this._updateMix();
+    }
+
+    dispose() {
+      if (this._disposed) return;
+      this._cancelSpeech(false);
+      this._disposed = true;
+      if (this._recordedAudio) {
+        try {
+          this._recordedAudio.pause();
+          this._recordedAudio.removeAttribute('src');
+          this._recordedAudio.load();
+        } catch (_) {}
+        this._recordedAudio = null;
+      }
+      if (this._musicTimer !== null) global.clearTimeout(this._musicTimer);
+      this._musicTimer = null;
+      if (this._speech) {
+        if (typeof this._speech.removeEventListener === 'function') {
+          this._speech.removeEventListener('voiceschanged', this._voiceHandler);
+        } else if (this._speech.onvoiceschanged === this._propertyVoiceHandler) {
+          this._speech.onvoiceschanged = this._previousVoiceHandler;
+        }
+      }
+      if (global.document && typeof global.document.removeEventListener === 'function') {
+        global.document.removeEventListener('visibilitychange', this._visibilityHandler);
+      }
+      if (typeof global.removeEventListener === 'function') {
+        global.removeEventListener('pagehide', this._pageHideHandler);
+      }
+      for (const entry of this._activeVoices) {
+        try { entry.source.stop(); } catch (_) {}
+        for (const node of [entry.source, entry.envelope, entry.filter, entry.panner]) {
+          if (node) { try { node.disconnect(); } catch (_) {} }
+        }
+      }
+      this._activeVoices.clear();
+      for (const node of [this._sfxBus, this._musicBus, this._compressor, this._master]) {
+        if (node) { try { node.disconnect(); } catch (_) {} }
+      }
+      if (this.ctx && this.ctx.state !== 'closed') {
+        try { const closing = this.ctx.close(); if (closing && closing.catch) closing.catch(() => {}); } catch (_) {}
+      }
+      this.ctx = null;
+      this._noiseBuffer = null;
+    }
+  }
+
+  global.WordcraftAudio = WordcraftAudio;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,6 +1,7 @@
 import { fresh, transition, evaluate, shuffled } from "./rules.mjs";
 import {initReading,readThai,stopReadingAudio} from "./reading.mjs";
 import {normalizeReading,markReading,readingStats} from "./reading-rules.mjs";
+import {createBiomeRenderer,BIOME_STYLES} from "./biome-renderer.mjs";
 
 const $=id=>document.getElementById(id);
 const cv=$("world"), ctx=cv.getContext("2d",{alpha:false});
@@ -31,6 +32,8 @@ const zoneAt=x=>Math.max(0,Math.min(4,Math.floor(x/26)));
 function hash(x,y){return (Math.imul(x+31,73856093)^Math.imul(y+19,19349663))>>>0}
 function path(x,y){let lx=x%26;return y===18||([6,14,22,30].includes(y)&&lx>=4&&lx<=22)||([5,13,21].includes(lx)&&y>=5&&y<=31)}
 function rawResource(x,y){if(!inside(x,y)||path(x,y)||stationTiles.has(key(x,y))||x<3||y<2||y>=H-2)return null;let h=hash(x,y)%100;return h<8?"wood":h<14?"stone":null}
+const scenery=createBiomeRenderer({ctx,width:W,height:H,tile:T,hash,path,rawResource,stationTiles});
+const reducedSceneryMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 function defaultWorld(){return {x:4,y:18,facing:[1,0],inventory:{wood:8,stone:5,crystal:0},done:[],depleted:{},built:{},attempts:{},literacy:{},textSize:28}}
 const count=n=>Number.isFinite(n)?Math.max(0,Math.min(9999,Math.floor(n))):0;
 const validKey=k=>{if(!/^\d+,\d+$/.test(k))return false;const [x,y]=k.split(",").map(Number);return inside(x,y)};
@@ -57,43 +60,34 @@ function free(x,y){return inside(x,y)&&!world.built[key(x,y)]&&!resource(x,y)}
 function nearStation(){let best=null,dist=3;for(const s of stations){let d=Math.abs(s.x-world.x)+Math.abs(s.y-world.y);if(d<dist){best=s;dist=d}}return best}
 function front(){return [world.x+world.facing[0],world.y+world.facing[1]]}
 function fill(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
-function tree(x,y,z){fill("#745641",x+10,y+12,5,12);fill("#315d47",x+2,y+4,20,13);fill(z.tree,x+4,y+1,16,12);fill(z.tree,x+1,y+7,22,7);fill("#a0c683",x+6,y+3,4,4)}
-function rock(x,y){fill("#6e7779",x+4,y+13,17,9);fill("#8d9690",x+6,y+6,13,12);fill("#bcc1b5",x+7,y+6,8,4);fill("#58666b",x+16,y+14,5,7)}
-function building(x,y,type,z){
- if(type==="wood"){fill("#754f34",x+2,y+2,20,20);fill("#bd8b52",x+4,y+4,16,16);fill("#9f6c3b",x+4,y+10,16,2);fill("#9f6c3b",x+4,y+16,16,2)}
- if(type==="stone"){fill("#5b676c",x+2,y+2,20,20);fill("#a4aea5",x+4,y+4,16,7);fill("#89958f",x+4,y+13,16,7);fill("#6d7b79",x+11,y+4,2,7)}
- if(type==="shelter"){fill("#624e37",x+3,y+9,18,14);fill("#e7d3a3",x+5,y+11,14,10);fill(z.roof,x+1,y+5,22,6);fill(z.roof,x+5,y+2,14,4);fill("#443c31",x+10,y+15,5,8)}
- if(type==="beacon"){fill("#655d4d",x+5,y+18,14,5);fill("#c7bca2",x+8,y+7,8,12);fill("#bfa7eb",x+5,y+3,14,6);fill("#f1dfff",x+9,y,6,5)}
-}
-function landmark(s,x,y,z){
- let complete=done(s.id);
- fill("#766d57",x-5,y+11,34,15);
- fill("#e8dbb0",x-2,y+4,28,19);
- fill(z.roof,x-6,y+1,36,6);fill(z.roof,x-1,y-3,26,5);fill(z.roof,x+5,y-6,14,4);
- fill("#39483e",x+9,y+12,6,12);fill("#f2d98d",x+2,y+10,5,5);fill("#f2d98d",x+17,y+10,5,5);
- fill(complete?"#eaca60":"#eee4d0",x+27,y-7,5,16);fill(complete?"#e7b946":z.accent,x+29,y-8,12,8);
- fill(complete?"#315c45":"#243b3d",x-9,y+29,42,15);ctx.fillStyle="#fff8db";ctx.font="bold 13px monospace";ctx.textAlign="center";ctx.fillText(s.id,x+12,y+40);
-}
-function draw(){
+function draw(frameTime=performance.now()){
  camX=Math.min(W-VW,Math.max(0,world.x-Math.floor(VW/2)));camY=Math.min(H-VH,Math.max(0,world.y-Math.floor(VH/2)));
- for(let sy=0;sy<VH;sy++)for(let sx=0;sx<VW;sx++){let x=camX+sx,y=camY+sy,z=zones[zoneAt(x)],px=sx*T,py=sy*T,h=hash(x,y);
- fill(path(x,y)?z.path:z.ground,px,py,T,T);
- if(path(x,y)){if(h%4===0)fill("#b6ae89",px+3,py+15,5,2)}
- else{fill(z.fleck,px+3+h%12,py+3+(h>>>7)%12,3,2);if(h%37===0){fill("#f8eab1",px+12,py+11,3,3);fill("#f9ce75",px+13,py+10,1,5)}}
- let r=resource(x,y);if(r==="wood")tree(px,py,z);if(r==="stone")rock(px,py);
- let b=world.built[key(x,y)];if(b)building(px,py,b,z);
+ scenery.ground(camX,camY,cv.width,cv.height);
+ // Draw tall block props from back to front; the floor cache never contains
+ // harvestables or player-built blocks, so progress is reflected immediately.
+ for(let sy=-1;sy<VH+2;sy++)for(let sx=-1;sx<VW+1;sx++){
+  const x=camX+sx,y=camY+sy;if(!inside(x,y))continue;
+  const z=zoneAt(x),px=sx*T,py=sy*T,r=resource(x,y),b=world.built[key(x,y)];
+  if(r)scenery.resource(r,px,py,z,hash(x,y));
+  if(b)scenery.building(b,px,py,z);
+  const s=stationTiles.get(key(x,y));if(s)scenery.station(px,py,z,done(s.id));
  }
- for(const s of stations){let x=(s.x-camX)*T,y=(s.y-camY)*T;if(x>=-T&&y>=-T&&x<cv.width+T&&y<cv.height+T)landmark(s,x,y,zones[s.z])}
+ scenery.ambient(camX,camY,frameTime,cv.width,cv.height,!reducedSceneryMotion.matches);
  const px=(world.x-camX)*T,py=(world.y-camY)*T;
- fill("#6b7053",px+3,py+20,18,4);
+ // A light footprint and dark outline keep the explorer readable in every biome.
+ fill("#f7f4d58a",px+1,py+19,22,6);fill("#26473a70",px+4,py+21,18,4);
  fill("#283f45",px+5,py+17,6,6);fill("#283f45",px+13,py+17,6,6);
  fill("#285f81",px+6,py+10,12,9);fill("#e4b889",px+3,py+11,3,6);fill("#e4b889",px+18,py+11,3,6);
  fill("#b27942",px+5,py+2,14,4);fill("#dfb57e",px+6,py+6,12,6);fill("#3e3c32",px+(world.facing[0]<0?7:14),py+7,2,2);
  fill("#e8cb75",px+4,py+1,16,3);fill("#8f683e",px+2,py+4,20,2);
- const [fx,fy]=front();if(inside(fx,fy)){let x=(fx-camX)*T,y=(fy-camY)*T;ctx.strokeStyle="#fff5ca";ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,T-4,T-4)}
- // Five-region minimap, with player and restored stations.
- let mx=12,my=12,mw=220;fill("#253d3a",mx-3,my-3,mw+6,17);zones.forEach((z,i)=>fill(z.ground,mx+i*mw/5,my,mw/5-1,11));
- for(const s of stations)if(done(s.id))fill("#f9d56a",mx+s.x/W*mw,my+2,3,7);fill("#fff",mx+world.x/W*mw-1,my-1,3,13);
+ const [fx,fy]=front();if(inside(fx,fy)){let x=(fx-camX)*T,y=(fy-camY)*T;ctx.strokeStyle="#263e42";ctx.lineWidth=4;ctx.strokeRect(x+2,y+2,T-4,T-4);ctx.strokeStyle="#fff4c5";ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,T-4,T-4)}
+ // Station labels are the final world layer, above tree canopies and weather.
+ for(const s of stations){const x=(s.x-camX)*T,y=(s.y-camY)*T;if(x>=-T&&y>=-2*T&&x<cv.width+T&&y<cv.height+T)scenery.stationLabel(s.id,x,y,done(s.id),{x:px,y:py})}
+ // Compact five-biome minimap; quest IDs and input use the original tile grid.
+ const mx=12,my=12,mw=220;fill("#173b3ae6",mx-4,my-4,mw+8,22);zones.forEach((z,i)=>{fill(BIOME_STYLES[i].ground[0],mx+i*mw/5,my,mw/5-1,12);fill(BIOME_STYLES[i].light,mx+i*mw/5,my,mw/5-1,2)});
+ for(const s of stations)if(done(s.id))fill("#ffe08a",mx+s.x/W*mw,my+3,3,7);fill("#243b3a",mx+world.x/W*mw-2,my-2,5,16);fill("#fff5cc",mx+world.x/W*mw-1,my-1,3,14);
+ scenery.badge(zoneAt(world.x),cv.width);
+ cv.dataset.biome=BIOME_STYLES[zoneAt(world.x)].id;
 }
 function refresh(){const z=zones[zoneAt(world.x)];$("region").textContent=z.name+" · "+z.en;$("inventory").textContent="ไม้ "+world.inventory.wood+" · หิน "+world.inventory.stone+" · คริสตัล "+world.inventory.crystal;$("completion").textContent=world.done.length+" / "+quests.length;$("progress").value=world.done.length;let s=nearStation(),r=resource(...front());let text=message|| (s?"ใกล้ "+s.title+" · "+s.id+(done(s.id)?" ✓ เล่นซ้ำได้":" · กด E เพื่อเริ่มภารกิจ"):r?"ด้านหน้ามี"+(r==="wood"?"ต้นไม้":"ก้อนหิน")+" · กด E เก็บวัตถุดิบ":"เดินสำรวจหรือตามทางไปยังสถานีต่าง ๆ");if($("nearby").textContent!==text)$("nearby").textContent=text;draw()}
 function after(msg=""){message=msg;save();refresh()}
@@ -205,6 +199,20 @@ $("quick-journal").onclick=()=>{stopMotion();$("journal").scrollIntoView({block:
 $("quick-settings").onclick=()=>{stopMotion();$("reading-camp").scrollIntoView({block:"start",behavior:"instant"});$("text-size").focus({preventScroll:true})};
 window.addEventListener("resize",()=>{stopMotion();viewport();draw()});
 renderJournal();refresh();save();
+// Water glints and a few biome particles are drawn at 8 fps. There is no
+// animation while reading, in a hidden tab, or with reduced motion enabled.
+let lastSceneryFrame=0,sceneryAnimation=null;
+function queueScenery(){if(sceneryAnimation===null&&!document.hidden&&!active&&!readingOpen()&&!reducedSceneryMotion.matches)sceneryAnimation=requestAnimationFrame(animateScenery)}
+function animateScenery(time){
+ sceneryAnimation=null;
+ if(document.hidden||active||readingOpen()||reducedSceneryMotion.matches)return;
+ if(time-lastSceneryFrame>=125){lastSceneryFrame=time;draw(time)}
+ queueScenery();
+}
+queueScenery();
+document.querySelectorAll("dialog").forEach(dialog=>dialog.addEventListener("close",queueScenery));
+document.addEventListener("visibilitychange",queueScenery);
+reducedSceneryMotion.addEventListener("change",()=>{draw();queueScenery()});
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install-world").hidden=false});
 $("install-world").onclick=async()=>{if(!installPrompt)return;const p=installPrompt;installPrompt=null;$("install-world").hidden=true;try{await p.prompt()}catch{}};
@@ -213,11 +221,10 @@ async function prepareOffline(){
  if(!("serviceWorker" in navigator)||!window.isSecureContext){$("offline-status").textContent="เล่นออนไลน์ได้ · เครื่องนี้ยังไม่รองรับการบันทึกเกมออฟไลน์";return}
  try{
   const reg=await navigator.serviceWorker.register("./sw.js",{scope:"./"});
-  const report=async()=>{let cache=await caches.open("arshavin-world-v3");let files=await Promise.all(["index.html","game.mjs","quests.json","reading.json","world.css"].map(p=>cache.match(new URL(p,location.href).href)));if(files.every(Boolean))$("offline-status").textContent="พร้อมเล่นออฟไลน์แล้ว · เปิดเกมนี้ได้แม้ไม่มีอินเทอร์เน็ต"};
+  const report=async()=>{let cache=await caches.open("arshavin-world-v4-biomes");let files=await Promise.all(["index.html","game.mjs","biome-renderer.mjs","quests.json","reading.json","world.css"].map(p=>cache.match(new URL(p,location.href).href)));if(files.every(Boolean))$("offline-status").textContent="พร้อมเล่นออฟไลน์แล้ว · เปิดเกมนี้ได้แม้ไม่มีอินเทอร์เน็ต"};
   await report();
   const worker=reg.installing||reg.waiting;if(worker)worker.addEventListener("statechange",()=>{if(worker.state==="activated")report().catch(()=>{})});
   navigator.serviceWorker.addEventListener("controllerchange",()=>report().catch(()=>{}));
  }catch{$("offline-status").textContent="ยังเตรียมออฟไลน์ไม่สำเร็จ · เล่นออนไลน์ต่อได้"}
 }
 prepareOffline();
-

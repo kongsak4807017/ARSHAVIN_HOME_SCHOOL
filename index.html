@@ -3,32 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#18334f">
-  <meta name="description" content="โลกการเรียนรู้สองภาษา ป.4 แบบ pixel adventure ไม่เก็บข้อมูลส่วนบุคคล">
+  <meta name="theme-color" content="#173a36">
+  <meta name="description" content="บ้านเรียนอาชวิน ป.4 ผจญภัยในโลกบล็อก ฝึกอ่านและสะกดคำไทย–อังกฤษ เล่น Wordcraft 3D และสำรวจ 52 ภารกิจบนแท็บเล็ต">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/css/site.css">
-  <title>Pixel Adventure School · ARSHAVIN HOME SCHOOL ป.4</title>
+  <link rel="stylesheet" href="assets/css/biome-home.css">
+  <title>บ้านเรียนอาชวิน · Wordcraft &amp; Biome Adventures</title>
 </head>
 <body class="home-page">
 <a class="skip-link" href="#main">ข้ามไปเนื้อหา / Skip to content</a>
-<header class="site-header"><div><strong>ARSHAVIN HOME SCHOOL</strong><span>PIXEL ADVENTURE · ป.4 · GRADE 4</span></div></header>
+<header class="site-header"><div><strong><span class="school-cube" aria-hidden="true"></span> ARSHAVIN HOME SCHOOL</strong><nav aria-label="เมนูหลัก"><a href="wordcraft/index.html">Wordcraft 3D</a><a href="world/index.html">โลกนักสำรวจ</a><a href="#available-title">บทเรียน ป.4</a></nav></div></header>
 <main id="main" class="container">
-  <section class="hero" aria-labelledby="hero-title">
-    <p class="eyebrow">ออกผจญภัยในโลกแห่งความรู้ · Explore a world of learning</p>
-    <h1 id="hero-title">Pixel Adventure School<br><span>บ้านเรียนอาชวิน ป.4</span></h1>
-    <p class="hero-copy">เลือกเขตการเรียนรู้ ทำภารกิจทีละบท และกลับมาเรียนต่อได้จากอุปกรณ์เครื่องเดิม ไม่มีบัญชี ไม่มีโฆษณา และไม่ติดตามผู้เรียน</p>
-    <div class="pixel-world" role="img" aria-label="โลกการเรียนรู้พิกเซล มีภูเขา ต้นไม้ บ้าน และท้องฟ้า">
-      <span class="pixel-mountain one" aria-hidden="true"></span><span class="pixel-mountain two" aria-hidden="true"></span>
-      <span class="pixel-tree one" aria-hidden="true"></span><span class="pixel-tree two" aria-hidden="true"></span>
-      <span class="pixel-house" aria-hidden="true"></span>
-      <p class="world-label">5 เขตการเรียนรู้ · 52 ภารกิจ · 104 ใบงาน<br><small>Five biomes · 52 quests · 104 worksheets</small></p>
+  <section class="hero biome-hero" aria-labelledby="hero-title">
+    <div class="hero-heading">
+      <div><p class="eyebrow"><span aria-hidden="true">✦</span> บ้านเรียนอาชวิน · LEARNING ADVENTURE</p><h1 id="hero-title">อ่านคำใหม่<br><span>แล้วออกไปสร้างโลก</span></h1><p class="hero-copy">สำรวจป่าบล็อก ต่อคำทีละชิ้น และสร้างเรื่องราวของเรา</p></div>
+      <div class="hero-entry"><a class="button start-wordcraft" href="wordcraft/index.html"><span aria-hidden="true">▶</span> เล่น Wordcraft 3D <small>ฝึกอ่าน · สะกดคำ · สร้างโลก</small></a><a class="button secondary" href="world/index.html">เข้าโลก 52 ภารกิจ <span aria-hidden="true">↗</span></a><p>ตัวอักษรใหญ่ · แตะเล่นได้ · ไทย + English</p></div>
     </div>
+    <div class="pixel-world" data-biome-scene="plains">
+      <canvas id="biome-preview" width="1440" height="760" role="img" aria-label="ฉากไบโอมทุ่งหญ้า มีป่าโอ๊ก ภูเขาบล็อก แม่น้ำ สะพาน และบ้านไม้">ภาพทุ่งหญ้าบล็อกและป่าโอ๊ก เลือกดูไบโอมอื่นได้ด้วยปุ่มด้านล่าง</canvas>
+      <div class="scene-heading"><span id="scene-number">01 / PLAINS</span><h2 id="scene-title">ทุ่งหญ้า &amp; ป่าโอ๊ก</h2><p id="scene-description">ข้ามสะพานไม้ แล้วเริ่มการผจญภัย</p></div>
+      <div class="scene-tag"><i aria-hidden="true"></i> BIOME EXPLORER</div>
+      <div class="scene-bottom"><p class="world-label"><b>5</b> เขตการเรียนรู้ <span>·</span> <b>52</b> ภารกิจ <span>·</span> <b>104</b> ใบงาน</p><span class="scene-hint">เลือกชมบรรยากาศด้านล่าง ↓</span></div>
+    </div>
+    <nav class="biome-previews" aria-label="เลือกชมไบโอมของโลกนักสำรวจ">
+      <button type="button" data-preview-biome="plains" aria-pressed="true"><span class="biome-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#835b38" d="M20 23h8v22h-8z"/><path fill="#348a52" d="M8 9h30v18H8zM3 18h40v14H3z"/><path fill="#80be65" d="M12 5h20v13H12zM6 16h11v9H6z"/><path fill="#adc981" d="M14 8h7v5h-7z"/></svg></span><span>ทุ่งหญ้า<small>PLAINS</small></span><span class="biome-selection" aria-hidden="true">01</span></button>
+      <button type="button" data-preview-biome="crystal" aria-pressed="false"><span class="biome-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#7861ad" d="M6 21h10v23H6zM18 9h13v35H18zM33 25h10v19H33z"/><path fill="#c5b0f7" d="M18 9l6-8 7 8H18zM6 21l5-7 5 7H6zM33 25l5-7 5 7H33z"/><path fill="#a686e1" d="M18 10h5v34h-5zM6 21h4v23H6z"/><path fill="#b8f5ed" d="M35 5h4v9h-4zM32 8h10v3H32z"/></svg></span><span>ป่าคริสตัล<small>CRYSTAL</small></span><span class="biome-selection" aria-hidden="true">02</span></button>
+      <button type="button" data-preview-biome="jungle" aria-pressed="false"><span class="biome-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#705736" d="M19 17h9v28h-9z"/><path fill="#216750" d="M2 8h44v14H2zM8 2h31v19H8z"/><path fill="#5ca66b" d="M5 6h24v9H5zM11 1h17v8H11z"/><path fill="#80bf73" d="M7 20h3v17H7zM36 17h3v22h-3zM13 15h3v14h-3z"/><path fill="#e6a65e" d="M31 27h6v6h-6z"/></svg></span><span>ป่าดิบชื้น<small>JUNGLE</small></span><span class="biome-selection" aria-hidden="true">03</span></button>
+      <button type="button" data-preview-biome="desert" aria-pressed="false"><span class="biome-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#4b8e58" d="M19 6h11v37H19zM8 16h8v17H8zM11 27h15v7H11zM33 11h8v14H33zM26 20h15v7H26z"/><path fill="#89b66a" d="M20 8h4v32h-4zM9 17h3v12H9zM34 12h3v10h-3z"/><path fill="#dfb76e" d="M4 41h40v5H4z"/></svg></span><span>ทะเลทราย<small>BADLANDS</small></span><span class="biome-selection" aria-hidden="true">04</span></button>
+      <button type="button" data-preview-biome="snow" aria-pressed="false"><span class="biome-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#745c45" d="M20 32h7v13h-7z"/><path fill="#386d68" d="M19 3h10v9H19zM13 12h22v10H13zM7 23h34v13H7z"/><path fill="#ebf7f3" d="M19 1h10v6H19zM13 10h22v6H13zM7 22h34v7H7z"/><path fill="#a5d1d5" d="M4 42h40v4H4z"/></svg></span><span>ป่าสนหิมะ<small>SNOWY TAIGA</small></span><span class="biome-selection" aria-hidden="true">05</span></button>
+    </nav>
+    <p id="biome-scene-status" class="scene-sr-only" role="status" aria-live="polite"></p>
+    <noscript><p class="scene-noscript">เปิด JavaScript เพื่อชมฉากไบโอม ปุ่มเข้าเกมและบทเรียนด้านล่างยังเปิดได้ตามปกติ</p></noscript>
   </section>
-  <section class="panel" aria-labelledby="world-game-title">
-    <p class="eyebrow">NEW · SANDBOX ADVENTURE</p>
-    <h2 id="world-game-title">ARSHAVIN WORLD · โลกนักสำรวจ</h2>
-    <p>เดินสำรวจ 5 อาณาจักร ฟื้นฟู 52 สถานี เก็บวัตถุดิบและสร้างบ้าน เล่นได้บนคอมพิวเตอร์หรือมือถือ โดยไม่ต้องมีบัญชี</p>
-    <a class="button" href="world/index.html">เข้าโลกเกม / Enter the world</a>
+  <section class="panel world-game-callout" aria-labelledby="world-game-title">
+    <div><p class="eyebrow">สำรวจ · ทดลอง · สร้าง</p><h2 id="world-game-title">ARSHAVIN WORLD · โลกนักสำรวจ</h2><p>ฟื้นฟู 52 สถานีใน 5 อาณาจักร เก็บวัตถุดิบและสร้างบ้าน เรียนทีละก้าว กลับมาเล่นต่อได้จากอุปกรณ์เดิม</p></div><a class="button" href="world/index.html">เข้าโลกเกม <span aria-hidden="true">→</span></a>
   </section>
   <div data-progress-overview></div>
   <section class="continue-card" aria-labelledby="continue-title">
@@ -122,4 +130,5 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 </script>
 <script src="assets/js/learning-shell.js"></script>
 <script src="assets/js/pixel-adventure-home.js"></script>
+<script src="assets/js/biome-preview.js"></script>
 </body></html>
