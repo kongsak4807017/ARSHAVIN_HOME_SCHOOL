@@ -24,7 +24,7 @@ const browser = await chromium.launch({ headless:true, args:['--use-angle=swifts
 try {
   const context = await browser.newContext({viewport:{width:1366,height:900},hasTouch:true});
   const page = await context.newPage();
-  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+  const errors=[]; page.on('pageerror',e=>{const detail=e.stack||e.message;if(!errors.includes(detail))errors.push(detail)});
   // Home must retain learning links and expose complete artwork at every size.
   await page.goto(base+'/index.html');
   assert.equal(await page.locator('.lesson-card').count(),52);
@@ -78,6 +78,8 @@ try {
     await page.screenshot({path:resolve(output,'wordcraft-biome-'+i+'.png')});
     const status=await page.evaluate(()=>WordcraftGame.diagnostics());
     console.log('Wordcraft biome',i,JSON.stringify(status.world));
+    assert.deepEqual(errors,[],'Biome '+i+' must finish rendering without runtime errors');
+    if(!status.world.software)assert.ok(status.world.drawCalls>=4,'WebGL must render landscape layers as well as actors');
   }
   await page.reload();
   await page.waitForFunction(()=>!!window.WordcraftGame);

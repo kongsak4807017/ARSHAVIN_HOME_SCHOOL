@@ -166,6 +166,16 @@
       this._particleMesh.frustumCulled = false;
       this.effectsGroup.add(this._particleMesh);
       this._buildMesh = new T.InstancedMesh(this.boxGeo, this.solidMat, 128);
+      // r128 reuses the shared material's instanced-color shader even for an
+      // empty mesh. Give every dynamic mesh its color buffer before rendering:
+      // lazy setColorAt() leaves empty meshes null, and allocates only the
+      // current count rather than the capacity when particles/builds grow.
+      [this._actorMesh, this._actorGlowMesh, this._particleMesh, this._buildMesh].forEach(mesh => {
+        const colors = new Float32Array(mesh.instanceMatrix.count * 3);
+        colors.fill(1);
+        mesh.instanceColor = new T.InstancedBufferAttribute(colors, 3);
+        mesh.instanceColor.setUsage(T.DynamicDrawUsage);
+      });
       this._buildMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       this._buildMesh.count = 0;
       this._buildMesh.castShadow = true;
