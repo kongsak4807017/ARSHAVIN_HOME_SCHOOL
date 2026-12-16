@@ -92,7 +92,7 @@
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       this.renderer.outputEncoding = T.sRGBEncoding;
       this.renderer.toneMapping = T.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.12;
+      this.renderer.toneMappingExposure = 0.82;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = T.PCFSoftShadowMap;
       this.renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
@@ -126,8 +126,8 @@
       this.voxelTexture.wrapS = this.voxelTexture.wrapT = T.RepeatWrapping;
       this.voxelTexture.encoding = T.sRGBEncoding;
       this.voxelMat = new T.MeshStandardMaterial({ color: 0xffffff, map: this.voxelTexture, roughness: 0.98, flatShading: true });
-      this.scene.add(new T.HemisphereLight(0xd9f4ff, 0x728767, 1.0));
-      this.sun = new T.DirectionalLight(0xffedcf, 1.65);
+      this.scene.add(new T.HemisphereLight(this._renderColor(0xd9f4ff), this._renderColor(0x728767), 0.55));
+      this.sun = new T.DirectionalLight(this._renderColor(0xffedcf), 0.90);
       this.sun.position.set(-15, 29, 13);
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.set(1024, 1024);
@@ -135,7 +135,7 @@
       this.sun.shadow.bias = -0.00035;
       this.sun.shadow.normalBias = 0.045;
       this.scene.add(this.sun);
-      const fill = new T.DirectionalLight(0xa5d8ef, 0.42);
+      const fill = new T.DirectionalLight(this._renderColor(0xa5d8ef), 0.18);
       fill.position.set(10, 12, -15);
       this.scene.add(fill);
       this.worldGroup = new T.Group();
@@ -194,12 +194,20 @@
       this._frame = requestAnimationFrame(this._animate);
     }
 
+    _renderColor(hex, target) {
+      const color = (target || new THREE.Color()).setHex(hex);
+      // r128 does not decode authored hex/instance colors automatically. Its
+      // WebGL lighting operates in linear space, then outputEncoding encodes
+      // sRGB once. The Canvas painter consumes the original display colors.
+      return this.renderer.isSoftwareRenderer ? color : color.convertSRGBToLinear();
+    }
+
     _material(color, glow) {
       const key = String(color) + (glow ? 'g' : 's');
       if (!this._materials.has(key)) {
         this._materials.set(key, glow
-          ? new THREE.MeshBasicMaterial({ color, toneMapped: false })
-          : new THREE.MeshStandardMaterial({ color, roughness: 0.89, metalness: 0.02, flatShading: true }));
+          ? new THREE.MeshBasicMaterial({ color: this._renderColor(color), toneMapped: false })
+          : new THREE.MeshStandardMaterial({ color: this._renderColor(color), roughness: 0.89, metalness: 0.02, flatShading: true }));
       }
       return this._materials.get(key);
     }
@@ -234,7 +242,7 @@
           this._dummy.scale.set(b.sx, b.sy, b.sz);
           this._dummy.updateMatrix();
           mesh.setMatrixAt(i, this._dummy.matrix);
-          mesh.setColorAt(i, this._color.setHex(b.color));
+          mesh.setColorAt(i, this._renderColor(b.color, this._color));
           if (b.softwareSkipTop) mesh.userData.softwareSkipTopIndices.add(i);
         });
         mesh.castShadow = key === 'props';
@@ -473,9 +481,9 @@
       this.waterMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.24, metalness: 0.14, flatShading: true });
       this._disposable.push(this.waterMat);
       this.scene.background = new THREE.Color(p.sky);
-      this.scene.fog = new THREE.Fog(p.fog, 43, 102);
-      this.sun.color.setHex(this.biome === 3 ? 0xffd9bb : 0xffedcf);
-      this.sun.intensity = this.biome === 1 ? 1.4 : 1.65;
+      this.scene.fog = new THREE.Fog(this._renderColor(p.fog), 43, 102);
+      this.sun.color.copy(this._renderColor(this.biome === 3 ? 0xffd9bb : 0xffedcf));
+      this.sun.intensity = this.biome === 1 ? 0.76 : 0.90;
 
       // Grass caps, visible soil strata, and a deliberately irregular block coast.
       for (let x = -14; x <= 14; x++) for (let z = -14; z <= 14; z++) {
@@ -514,7 +522,7 @@
 
       // Calm sea, with a handful of large, pixel-shaped highlights.
       const seaGeo = new THREE.PlaneGeometry(210, 210);
-      const seaMat = new THREE.MeshStandardMaterial({ color: this.biome === 3 ? 0xc99b62 : p.water, roughness: this.biome === 3 ? 1 : 0.25, metalness: this.biome === 3 ? 0 : 0.18 });
+      const seaMat = new THREE.MeshStandardMaterial({ color: this._renderColor(this.biome === 3 ? 0xc99b62 : p.water), roughness: this.biome === 3 ? 1 : 0.25, metalness: this.biome === 3 ? 0 : 0.18 });
       this._disposable.push(seaGeo, seaMat);
       const sea = new THREE.Mesh(seaGeo, seaMat);
       sea.rotation.x = -Math.PI / 2;
@@ -695,7 +703,7 @@
       const outerGeo = new T.TorusGeometry(1.43, 0.23, 4, 12);
       const innerGeo = new T.TorusGeometry(1.19, 0.075, 4, 32);
       const discGeo = new T.CircleGeometry(1.16, 32);
-      const discMat = new T.MeshBasicMaterial({ color: p.crystal, transparent: true, opacity: 0.30, side: T.DoubleSide, depthWrite: false });
+      const discMat = new T.MeshBasicMaterial({ color: this._renderColor(p.crystal), transparent: true, opacity: 0.30, side: T.DoubleSide, depthWrite: false });
       const outer = new T.Mesh(outerGeo, this._material(0x6e7b90));
       const inner = new T.Mesh(innerGeo, this._material(p.crystal, true));
       this.portalDisc = new T.Mesh(discGeo, discMat);
@@ -747,7 +755,7 @@
       const g = new T.Group();
       g.position.set(x, -1.7, z);
       g.rotation.y = rotation;
-      const mat = new T.MeshBasicMaterial({ color: p.crystal, transparent: true, opacity: 0.67, side: T.DoubleSide, depthWrite: false });
+      const mat = new T.MeshBasicMaterial({ color: this._renderColor(p.crystal), transparent: true, opacity: 0.67, side: T.DoubleSide, depthWrite: false });
       this._disposable.push(mat);
       const slab = new T.Mesh(this.boxGeo, mat);
       slab.scale.set(1.7, 3.5, 0.13);
@@ -804,7 +812,7 @@
       this.heroArms[1].add(this.sword);
       this.actorGroup.add(this.hero);
       const shadowGeo = new T.CircleGeometry(0.52, 24);
-      const shadowMat = new T.MeshBasicMaterial({ color: 0x28475a, transparent: true, opacity: 0.16, depthWrite: false });
+      const shadowMat = new T.MeshBasicMaterial({ color: this._renderColor(0x28475a), transparent: true, opacity: 0.16, depthWrite: false });
       this.heroShadow = new T.Mesh(shadowGeo, shadowMat);
       this.heroShadow.rotation.x = -Math.PI / 2;
       this.actorGroup.add(this.heroShadow);
@@ -833,7 +841,7 @@
 
     _makeTargetMarker() {
       const geo = new THREE.RingGeometry(0.31, 0.40, 24);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xffe59b, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+      const mat = new THREE.MeshBasicMaterial({ color: this._renderColor(0xffe59b), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
       this.targetMarker = new THREE.Mesh(geo, mat);
       this.targetMarker.rotation.x = -Math.PI / 2;
       this.targetMarker.visible = false;
@@ -1248,7 +1256,7 @@
         const old = this._rings.shift(); this.effectsGroup.remove(old.mesh); old.mesh.geometry.dispose(); old.mesh.material.dispose();
       }
       const geo = new THREE.RingGeometry(0.83, 1.0, 28);
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+      const mat = new THREE.MeshBasicMaterial({ color: this._renderColor(color), transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(x, this._height(x, z) + 0.07, z);
       mesh.rotation.x = -Math.PI / 2;
@@ -1273,7 +1281,7 @@
         this._dummy.scale.setScalar(Math.max(0.001, p.scale * shrink));
         this._dummy.updateMatrix();
         this._particleMesh.setMatrixAt(i, this._dummy.matrix);
-        this._particleMesh.setColorAt(i, this._color.setHex(p.color));
+        this._particleMesh.setColorAt(i, this._renderColor(p.color, this._color));
       });
       this._particleMesh.instanceMatrix.needsUpdate = true;
       if (this._particleMesh.instanceColor) this._particleMesh.instanceColor.needsUpdate = true;
@@ -1603,7 +1611,7 @@
         this._dummy.scale.set(s, s, s);
         this._dummy.updateMatrix();
         this._buildMesh.setMatrixAt(i, this._dummy.matrix);
-        this._buildMesh.setColorAt(i, this._color.setHex(BLOCK_COLORS[b.type]));
+        this._buildMesh.setColorAt(i, this._renderColor(BLOCK_COLORS[b.type], this._color));
       });
       this._buildMesh.instanceMatrix.needsUpdate = true;
       if (this._buildMesh.instanceColor) this._buildMesh.instanceColor.needsUpdate = true;
