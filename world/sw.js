@@ -1,5 +1,5 @@
-const CACHE="arshavin-world-v3";
-const FILES=["index.html","world.css","game.mjs","rules.mjs","quests.json","reading.json","reading.mjs","reading-rules.mjs","manifest.webmanifest","icon.svg","../assets/fonts/NotoSansThai.ttf"].map(p=>new URL(p,self.registration.scope).href);
+const CACHE="arshavin-world-v4-biomes";
+const FILES=["index.html","world.css","game.mjs","biome-renderer.mjs","rules.mjs","quests.json","reading.json","reading.mjs","reading-rules.mjs","manifest.webmanifest","icon.svg","../assets/fonts/NotoSansThai.ttf"].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("arshavin-world-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{

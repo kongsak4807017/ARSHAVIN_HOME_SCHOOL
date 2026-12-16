@@ -21,3 +21,6 @@ button,select{touch-action:manipulation}.quickbar{display:flex;gap:8px;flex-wrap
 @media(min-width:900px) and (max-height:950px){.screen canvas{width:auto;max-width:100%;height:auto;max-height:calc(100dvh - 285px);margin-inline:auto}}
 @media(min-width:561px) and (max-width:1100px) and (orientation:portrait){.screen canvas{width:auto;max-width:100%;height:auto;max-height:calc(100dvh - 330px);margin-inline:auto}}
 @media(orientation:landscape) and (max-height:600px){.intro{display:none}.quickbar button{min-height:44px}.screen canvas{width:auto;max-width:100%;height:auto;max-height:calc(100dvh - 190px);margin-inline:auto}.dpad button{min-width:48px;width:48px;min-height:44px}}
+
+/* Biome expedition frame; keep every touch control and reading preference. */
+body{background:linear-gradient(180deg,#d5e8e6 0,#eaf0df 360px,#f5f1dd 800px);background-attachment:fixed}.top{border-bottom-color:#7cba76}.world-links{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:flex-end}.world-links a{display:flex;align-items:center;min-height:48px}.screen{border-color:#738a64;box-shadow:0 5px 0 #5a7554}.hud{background:#203b35}.screen canvas{background:#558b73}.journal{border-color:#a4b296}.nearby{background:#e7efcf}@media(max-width:560px){.world-links{gap:4px;max-width:140px}.world-links a{min-height:44px;font-size:13px}.top{gap:8px}.intro h1{font-size:24px}}

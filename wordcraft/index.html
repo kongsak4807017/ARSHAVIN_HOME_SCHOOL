@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102e36">
+  <meta name="description" content="ARSHAVIN Wordcraft เกมผจญภัยโลกบล็อก 3 มิติ ฟัง อ่าน สะกดคำไทยและอังกฤษ คราฟต์อาวุธ สร้างบ้าน และสะสมดาว สำหรับแท็บเล็ต">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wordcraft">
+  <title>ARSHAVIN Wordcraft · ผจญภัยนักสะกด</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon192.png">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <div id="world" aria-label="โลกบล็อกสามมิติ แตะพื้นเพื่อเดิน แตะมอนสเตอร์เพื่อเข้าหา"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div id="load-status" role="status">กำลังเปิดประตูสู่โลกนักสะกด…</div>
+  <header class="game-hud hidden" id="hud">
+    <div class="player-card panel">
+      <div class="avatar" aria-hidden="true">🧑‍🚀</div>
+      <div class="player-info"><div class="player-name">อาชวิน <span id="player-level">LV. 1</span></div><div class="xp-track"><span id="xp-fill"></span></div><div class="score-label"><strong id="score">0</strong> คะแนนสะสม</div></div>
+    </div>
+    <div class="right-hud">
+      <div class="resource-strip panel"><span title="ดาวจากการฝึกคำ">⭐ <b id="stars">0</b></span><span title="ไม้">🪵 <b id="wood">0</b></span><span title="หิน">🪨 <b id="stone">0</b></span><span title="คริสตัล">💎 <b id="crystal">0</b></span></div>
+      <button class="icon-button panel" id="settings-btn" aria-label="ตั้งค่าและรายงานผู้ปกครอง" title="ตั้งค่าและรายงาน">⚙</button>
+    </div>
+  </header>
+  <div id="mission-chip" class="mission-chip panel hidden"><span class="mission-emblem">✦</span><div><small id="biome-name">ทุ่งหญ้ารุ่งอรุณ</small><b id="mission-text">ฟังและสะกดคำเพื่อปล่อยพลัง</b><span id="mission-progress"></span></div><button id="guide-btn" class="guide-btn" aria-label="ออริช่วยบอกว่าทำอะไรต่อ">🦉</button></div>
+  <div id="nearby-label" class="nearby-label hidden" aria-live="polite"></div>
+  <div id="controls" class="hidden">
+    <div id="joystick" role="group" aria-label="จอยเดิน ลากเพื่อเดิน"><span class="joy-cross">✥</span><div id="joystick-knob"></div><small>เดิน</small></div>
+    <div class="camera-controls"><button id="rotate-left" aria-label="หมุนกล้องซ้าย">↶</button><button id="rotate-right" aria-label="หมุนกล้องขวา">↷</button></div>
+    <nav class="hotbar panel" aria-label="เครื่องมือผจญภัย">
+      <button id="craft-btn" title="คราฟต์อุปกรณ์"><span>⚒️</span><b>คราฟต์</b></button>
+      <button id="build-btn" title="สร้างบล็อก"><span>🧱</span><b>สร้าง</b></button>
+      <button id="map-btn" title="เลือกโลกผจญภัย"><span>🗺️</span><b>โลก</b></button>
+      <button id="book-btn" title="สมุดคำและมอนสเตอร์"><span>📖</span><b>สมุด</b></button>
+    </nav>
+    <div class="action-pad"><button id="gather-btn" class="gather-button"><span>⛏️</span><b>เก็บของ</b></button><button id="attack-btn" class="attack-button"><span>⚔️</span><b>ฟัง • สะกด • โจมตี</b></button></div>
+    <div class="desktop-hint">W A S D เดิน · E โจมตี · C คราฟต์ · แตะพื้นเพื่อเดิน</div>
+  </div>
+
+  <section id="welcome" class="welcome hidden" aria-label="เริ่มผจญภัย">
+    <nav class="welcome-links" aria-label="บ้านเรียนและเกม"><a href="../index.html">← บ้านเรียน</a><a href="../world/index.html">52 ภารกิจนักสำรวจ →</a></nav>
+    <div class="wordmark"><div class="edition">บ้านเรียนอาชวิน · A WORLD OF WORDS</div><h1>ARSHAVIN<br><span>WORDCRAFT</span></h1><p>ผจญภัยนักสะกด</p></div>
+    <div class="start-card panel"><div class="start-owl" aria-hidden="true">🦉</div><div><h2>คำของเรา มีพลัง!</h2><p>ฟังคำ สะกดให้ครบ แล้วปล่อยพลัง<br>ปราบมอนสเตอร์ • คราฟต์ของ • สร้างโลก</p></div><button id="start-btn" class="primary big">เริ่มผจญภัย <span>✦</span></button><small>ภาษาไทย + English · ไม่จับเวลา · มีออริคอยช่วย</small></div>
+  </section>
+
+  <section id="challenge" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="challenge-title">
+    <div class="challenge-card">
+      <header class="challenge-header"><div><small id="challenge-context">พลังนักสะกด</small><h2 id="challenge-title">ฟังให้ดี คำไหนเอ่ย?</h2></div><button class="close-button" id="challenge-close" aria-label="พักโจทย์นี้">✕</button></header>
+      <div class="challenge-meta"><span id="language-label" class="language-badge">ภาษาไทย</span><div class="steps"><span id="step-listen" class="active">1 ฟัง</span><i></i><span id="step-spell">2 สะกด</span></div><span id="challenge-level">เริ่มต้น</span></div>
+      <div id="challenge-content"></div>
+      <div id="challenge-feedback" role="status" aria-live="polite"></div>
+      <footer class="challenge-footer"><button id="listen-btn" class="secondary">🔊 ฟังอีกครั้ง</button><button id="slow-btn" class="secondary">🐢 ฟังช้า</button><button id="hint-btn" class="hint-button">💡 ช่วยทีละนิด</button></footer>
+    </div>
+  </section>
+
+  <section id="panel-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="panel-title"><div class="menu-card"><header><div><small id="panel-kicker">ARSHAVIN WORDCRAFT</small><h2 id="panel-title"></h2></div><button class="close-button" id="panel-close" aria-label="กลับไปเล่น">✕</button></header><div id="panel-body" class="panel-body"></div></div></section>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="reward-pop" class="reward-pop hidden" aria-live="polite"></div>
+  <div id="session-prompt" class="session-prompt hidden panel"><span>🦉 เล่นมา 15 นาทีแล้ว พักสายตาสักนิดไหม?</span><button id="rest-btn">พักก่อน</button><button id="keep-playing-btn">เล่นต่อ</button></div>
+  <noscript>เกมนี้ต้องเปิด JavaScript ในเบราว์เซอร์จึงจะเล่นได้</noscript>
+  <script src="vendor/three.min.js" defer></script>
+  <script src="content.js" defer></script>
+  <script src="speech-manifest.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="software-renderer.js" defer></script>
+  <script src="world.js" defer></script>
+  <script src="rules.js" defer></script>
+  <script src="game.js" defer></script>
+</body>
+</html>
