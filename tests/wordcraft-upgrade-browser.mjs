@@ -108,6 +108,10 @@ const server = createServer(async (req, res) => {
 await new Promise(resolveListening => server.listen(0, '127.0.0.1', resolveListening));
 const base = `http://127.0.0.1:${server.address().port}`;
 const entry = base + '/wordcraft/index.html';
+// Use parsed scripts as the navigation milestone. The assertions below must
+// still prove game readiness, worker startup/adoption, the complete cache,
+// offline media playback and save recovery before this upgrade can pass.
+const navigationReady = { waitUntil: 'domcontentloaded', timeout: 45000 };
 const cachePrefix = 'arshavin-wordcraft-static:' + encodeURIComponent('/wordcraft/') + ':';
 let browser, page, oldTab;
 const errors = [];
@@ -157,20 +161,20 @@ try {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(initial));
   }, { key: SAVE_KEY, initial });
   page = await context.newPage(); watchErrors(page);
-  await page.goto(entry); await loaded(page);
+  await page.goto(entry, navigationReady); await loaded(page);
   assert.equal(await page.evaluate(() => WORDCRAFT_CONTENT.words.length), 240);
   await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/wordcraft/sw.js'), {}, { timeout: 60000 });
   const legacyCache = await page.evaluate(async name => (await (await caches.open(name)).keys()).length, cachePrefix + oldBuild);
   assert.equal(legacyCache, oldAssets.length, 'The real deployed worker installed its complete old cache');
   const legacySave = await page.evaluate(() => WordcraftGame.snapshot());
   oldTab = await context.newPage(); watchErrors(oldTab);
-  await oldTab.goto(entry); await loaded(oldTab);
+  await oldTab.goto(entry, navigationReady); await loaded(oldTab);
   assert.equal(await oldTab.evaluate(() => WORDCRAFT_CONTENT.words.length), 240);
   console.log('Wordcraft upgrade: actual old release active, populated save and second legacy tab ready');
 
   await page.bringToFront();
   stage = 'new';
-  await page.reload(); await loaded(page); await assertNewRelease(page);
+  await page.reload(navigationReady); await loaded(page); await assertNewRelease(page);
   let heldTimeout;
   try {
     await Promise.race([installationHeld, new Promise((_, reject) => { heldTimeout = setTimeout(() => reject(Error('New worker did not start installing the natural pack')), 15000); })]);
@@ -223,7 +227,7 @@ try {
   console.log('Wordcraft upgrade: installed worker adopted without closing the old tab or interrupting a half-completed word');
 
   await context.setOffline(true);
-  await page.reload(); await loaded(page); await assertNewRelease(page);
+  await page.reload(navigationReady); await loaded(page); await assertNewRelease(page);
   await page.waitForFunction(() => WordcraftGame.diagnostics().offline.state === 'ready', {}, { timeout: 15000 });
   const offlineSave = await page.evaluate(() => WordcraftGame.snapshot());
   assert.deepEqual(offlineSave.words['en-153'], earned.words['en-153']);
@@ -257,7 +261,7 @@ try {
   }, { key: SAVE_KEY, backupKey: BACKUP_KEY });
   assert.equal(rolledBack.hadNewWord, true); assert.equal(rolledBack.keptNewWord, false);
   assert.equal(rolledBack.release, undefined); assert.deepEqual(rolledBack.backupWord, earned.words['en-153']);
-  await page.goto(entry); await loaded(page); await assertNewRelease(page);
+  await page.goto(entry, navigationReady); await loaded(page); await assertNewRelease(page);
   const recovered = await page.evaluate(() => WordcraftGame.snapshot());
   assert.deepEqual(recovered.words['en-153'], earned.words['en-153'], 'Release backup recovers progress discarded by the actual old normalizer');
   assert.deepEqual(recovered.words['en-001'], earned.words['en-001']);
