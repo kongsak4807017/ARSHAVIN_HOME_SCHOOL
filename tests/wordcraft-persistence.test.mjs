@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const PRIMARY = 'arshavin.wordcraft.save.v1';
-const BACKUP = 'arshavin.wordcraft.save.v1.backup.daily1000-v1';
-const RELEASE = 'daily1000-v1';
+const BACKUP = 'arshavin.wordcraft.save.v1.backup.cinematic-v1';
+const RELEASE = 'cinematic-v1';
 const sandbox = { window: {} };
 vm.createContext(sandbox);
 for (const file of ['persistence.js', 'rules.js']) {
@@ -238,4 +238,100 @@ test('invalid states and serialization failures cannot partially overwrite eithe
   assert.deepEqual(storage.calls, []);
   assert.equal(storage.values.get(PRIMARY), original);
   assert.equal(storage.values.get(BACKUP), original);
+});
+
+// Load the actual daily module graph with or without the new combat modules.
+// The feature-aware normalizer also serves a cached daily-only page, where the
+// combat globals do not exist; no substitute normalizer is implemented here.
+function curriculumRuntime(withCombat) {
+  const context = vm.createContext({ window: {} });
+  const modules = ['content-th-daily.js', 'content-en-daily.js', 'content.js'];
+  if (withCombat) modules.push('combat-content.js', 'combat-fx.js', 'combat-rules.js');
+  modules.push('rules.js');
+  for (const file of modules) {
+    vm.runInContext(readFileSync(new URL('../wordcraft/' + file, import.meta.url), 'utf8'), context, { filename: file });
+  }
+  const root = context.window;
+  if (withCombat) root.WORDCRAFT_CONTENT.monsters.push(...root.WordcraftCombatContent.monsters);
+  return root;
+}
+
+test('the cinematic backup restores combat after a daily-only normalizer rewrites the primary save', () => {
+  const current = curriculumRuntime(true);
+  const oldPage = curriculumRuntime(false);
+  const C = current.WORDCRAFT_CONTENT, CR = current.WordcraftCombatRules;
+  const state = current.WordcraftRules.fresh();
+  for (const id of ['th-001', 'th-560', 'en-240']) {
+    current.WordcraftRules.record(state, C.words.find(word => word.id === id),
+      { listenPlayed: true, guided: false, mode: 'spell' }, C);
+  }
+  for (const tier of [3, 4]) {
+    const question = current.WordcraftCombatContent.byTier[tier][0];
+    CR.recordQuestion(state.combat, question, { correct: true, wrong: 0, hints: tier === 4 ? 1 : 0, reads: 3 });
+  }
+  for (const tier of [1, 2, 3, 4]) CR.recordCast(state.combat, current.WordcraftCombatFX.forTier(tier)[0]);
+  const roaming = current.WordcraftCombatContent.monstersByTier[3][0];
+  state.combat.encountered.push(roaming.id);
+  state.combat.wins.elite = 1;
+  state.seenMonsters.push(roaming.id);
+  const storage = memoryStorage();
+  P.write(storage, state);
+  const protectedText = storage.values.get(BACKUP);
+
+  // A daily1000 tab understands all 800 words but has no combat modules or
+  // roaming species. Its real normalizer drops the combat journal and then
+  // its older persistence format writes the daily release marker.
+  const downgraded = oldPage.WordcraftRules.normalize(JSON.parse(storage.values.get(PRIMARY)), oldPage.WORDCRAFT_CONTENT);
+  assert.equal(downgraded.combat, null);
+  assert.equal(downgraded.seenMonsters.includes(roaming.id), false);
+  assert.equal(downgraded.words['th-560'].correct, 1, 'daily words remain valid in the older page');
+  assert.equal(downgraded.words['en-240'].correct, 1);
+  const dailyText = JSON.stringify({ ...downgraded, contentRelease: 'daily1000-v1' });
+  storage.setItem(PRIMARY, dailyText);
+  storage.setItem(PRIMARY + '.backup.daily1000-v1', dailyText);
+  const beforeRead = [...storage.values];
+  storage.calls.length = 0;
+
+  const recovered = P.read(storage);
+  assert.deepEqual(plain(recovered), marked(state));
+  const loaded = current.WordcraftRules.normalize(recovered, C);
+  assert.deepEqual(plain(loaded.combat), plain(state.combat));
+  assert.deepEqual(plain(loaded.words), plain(state.words));
+  assert.deepEqual(plain(loaded.seenMonsters), [roaming.id]);
+  assert.equal(loaded.combat.correct, 2);
+  assert.equal(loaded.combat.assisted, 1);
+  assert.deepEqual(plain(loaded.combat.casts), [1, 1, 1, 1]);
+  assert.equal(storage.values.get(BACKUP), protectedText);
+  assert.deepEqual([...storage.values], beforeRead, 'recovery must leave both releases untouched until an explicit save');
+  assert.ok(storage.calls.every(([method]) => method === 'get'));
+});
+
+test('a missing primary migrates from the previous daily backup and keeps its word progress', () => {
+  const previousBackup = PRIMARY + '.backup.daily1000-v1';
+  const oldPage = curriculumRuntime(false), current = curriculumRuntime(true);
+  const legacy = oldPage.WordcraftRules.fresh();
+  for (const id of ['th-001', 'th-560', 'en-153']) {
+    oldPage.WordcraftRules.record(legacy, oldPage.WORDCRAFT_CONTENT.words.find(word => word.id === id),
+      { listenPlayed: true, guided: false, mode: 'spell' }, oldPage.WORDCRAFT_CONTENT);
+  }
+  const daily = { ...plain(legacy), contentRelease: 'daily1000-v1' };
+  const dailyText = JSON.stringify(daily);
+  const storage = memoryStorage({ [previousBackup]: dailyText });
+  const loaded = P.read(storage);
+  assert.deepEqual(plain(loaded), daily);
+  assert.deepEqual([...storage.values], [[previousBackup, dailyText]], 'read-only fallback must not create a new release save');
+  assert.deepEqual(storage.calls, [['get', PRIMARY], ['get', BACKUP], ['get', previousBackup]]);
+
+  const migrated = current.WordcraftRules.normalize(loaded, current.WORDCRAFT_CONTENT);
+  assert.deepEqual(plain(migrated.combat), plain(current.WordcraftCombatRules.fresh()));
+  assert.deepEqual(plain(migrated.words), daily.words);
+  assert.deepEqual(plain(migrated.history), daily.history);
+  assert.equal(migrated.stars, daily.stars);
+  assert.equal(migrated.score, daily.score);
+  assert.equal(migrated.round, daily.round);
+  P.write(storage, migrated);
+  assert.equal(JSON.parse(storage.values.get(PRIMARY)).contentRelease, RELEASE);
+  assert.equal(storage.values.get(PRIMARY), storage.values.get(BACKUP));
+  assert.equal(storage.values.get(previousBackup), dailyText, 'migration must not destroy the older protected copy');
+  assert.deepEqual(plain(P.read(storage)), marked(migrated));
 });

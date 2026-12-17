@@ -246,6 +246,7 @@ try {
   assert.equal(await page.evaluate(() => WordcraftGame.snapshot().sentences), sentencesBefore + 1);
   assert.equal(await page.evaluate(() => WordcraftGame.diagnostics().sentence.assisted), true);
   assert.equal(await page.evaluate(() => WordcraftGame.diagnostics().sentence.done), true);
+  await page.waitForFunction(() => !WordcraftGame.diagnostics().adventure.cinematic);
   passed('Sentence failure/recovery preserves assistance, clears stale failure feedback, and supports slower replay and long sentence assembly');
 
   await page.locator('#panel-close').click(); await page.setViewportSize({ width: 1024, height: 768 });

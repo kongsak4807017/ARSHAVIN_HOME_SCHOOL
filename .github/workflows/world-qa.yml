@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['world/**', 'wordcraft/**', 'tests/world*.mjs', 'tests/biome*.mjs', 'tests/wordcraft*.mjs', 'assets/css/biome-home.css', 'assets/js/biome-preview.js', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
   push:
-    branches: ['feature/arshavin-world-game-anything', 'main']
+    branches: ['feature/arshavin-world-game-anything', 'feature/wordcraft-cinematic-adventures', 'main']
     paths: ['world/**', 'wordcraft/**', 'tests/world*.mjs', 'tests/biome*.mjs', 'tests/wordcraft*.mjs', 'assets/css/biome-home.css', 'assets/js/biome-preview.js', 'index.html', 'service-worker.js', '.github/workflows/world-qa.yml']
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
           cache: npm
       - run: node --test tests/world.test.mjs
       - run: node --test tests/biome-assets.test.mjs
-      - run: node --test tests/wordcraft-content.test.mjs tests/wordcraft-audio.test.mjs tests/wordcraft-persistence.test.mjs
+      - run: node --test tests/wordcraft-*.test.mjs
       - run: node --check world/game.mjs && node --check world/sw.js
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
@@ -41,5 +41,25 @@ jobs:
             qa/biome-release/*.png
             qa/wordcraft-daily/*.png
             qa/wordcraft-daily/report.json
+          if-no-files-found: ignore
+          retention-days: 7
+  cinematic-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/wordcraft-cinematic-browser.mjs
+      - name: Save cinematic, lesson, monster and sound evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-cinematic-evidence
+          path: qa/wordcraft-cinematic/**
           if-no-files-found: ignore
           retention-days: 7

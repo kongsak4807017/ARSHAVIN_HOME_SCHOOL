@@ -1,0 +1,74 @@
+/* Calm reading surfaces beside dramatic, optional celebrations. */
+.adventure-tabs,.power-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}
+.adventure-tabs button{padding:12px 16px;border:2px solid #b6c9bc;border-radius:12px;background:#f4f8ee;color:#244a40;font-family:inherit;font-size:17px;font-weight:800;line-height:1.4;min-height:48px}
+.adventure-tabs button:hover,.adventure-tabs button:focus-visible{background:#d9eed9;border-color:#3e8c64}
+.power-badge{--power:#4f966b;display:inline-flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--power) 13%,#fff);color:#203e39;border:2px solid var(--power);border-radius:9px;padding:8px 12px;font-weight:800}
+.power-1{--power:#4f966b}.power-2{--power:#398fb8}.power-3{--power:#8e62bb}.power-4{--power:#be8b26}
+button.power-badge{min-height:48px;font-size:17px}
+button.power-badge[aria-pressed=true]{box-shadow:0 3px 0 var(--power);background:var(--power);color:#fff}
+.move-grid,.lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.move-card{position:relative;overflow:hidden;border:2px solid color-mix(in srgb,var(--power) 50%,#d4dfd4);border-radius:16px;background:linear-gradient(135deg,#fffef6,color-mix(in srgb,var(--power) 9%,#fff));padding:22px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:0 4px 0 #2e4c3710}
+.move-card h3{font-size:23px;margin:0;color:#24443e;line-height:1.4}
+.move-card p{margin:0 0 10px;line-height:1.65;font-size:17px;color:#52625d;flex:1}
+.move-card small{font-weight:700;color:#5c7063}
+.move-emblem{font-size:37px;line-height:1.2;color:var(--power)}
+.lesson-subject-filter{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:18px;font-weight:700;margin:16px 0 22px}
+.lesson-subject-filter select,.music-player select{min-height:48px;max-width:100%;padding:10px 14px;border:2px solid #bdd1c2;border-radius:10px;background:#fffef8;color:#25483d;font:inherit}
+.adventure-lesson-card{background:#fffef6;border:2px solid #c7d7c7;border-radius:15px;padding:20px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.adventure-lesson-card h3{font-size:23px;line-height:1.4;margin:0;color:#204c3d}
+.adventure-lesson-card p{font-size:20px;line-height:1.7;margin:0 0 8px;flex:1}
+.adventure-lesson-card>small{font-size:15px;font-weight:700;color:#6a766b}
+.adventure-lesson-card button{font-size:18px}
+.music-player{padding:22px;background:linear-gradient(125deg,#dceee2,#f3ead7);border:2px solid #a8c1af;border-radius:16px;margin-bottom:22px}
+.music-player h3{margin:0 0 12px;font-size:25px;color:#24493c}
+.music-player p{font-size:20px;line-height:1.6;font-weight:700;min-height:32px}
+.music-player label{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:18px}
+.music-player small{display:block;margin-top:14px;font-size:16px;color:#52665c}
+.sound-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sound-preview{text-align:left;background:#fffdf1;border:2px solid #c5d5c6;border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:7px;min-height:118px;color:#2c4d40}
+.sound-preview>span{font-size:28px;color:#6d9979}.sound-preview>b{font-size:19px;line-height:1.45}.sound-preview>small{font-size:14px;line-height:1.5;color:#63766a}
+.sound-preview:hover,.sound-preview:focus-visible{background:#dfefdf;border-color:#54996b}
+.sound-preview:active{transform:translateY(2px)}
+.monster-rarity{display:inline-block;border-radius:7px;padding:4px 10px;font-weight:800;font-size:15px;background:#e0eee3;color:#24553d}
+.monster-rarity.uncommon{background:#dceff7;color:#166080}.monster-rarity.elite{background:#eee3f8;color:#75439c}.monster-rarity.boss{background:#fff0c9;color:#865d06}
+.monster-health{font-size:15px!important;letter-spacing:2px;color:#8b6b3f}
+#knowledge-dialog{z-index:65}
+.knowledge-card{max-width:880px;width:min(94vw,880px);border-color:#b6c8b6;background:#fbfbef}
+.knowledge-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:17px;color:#51685a;margin-bottom:10px}
+.knowledge-source-title{font-weight:800;color:#597064;font-size:19px;line-height:1.6;margin:8px 0 14px}
+.knowledge-prompt{font-size:clamp(26px,3vw,35px);font-weight:800;line-height:1.85;letter-spacing:.025em;padding:18px 22px;background:#eef4e7;border:2px solid #cfddc6;border-radius:15px;color:#1e4735;margin-bottom:16px;overflow-wrap:anywhere}
+.knowledge-prompt span{border-radius:5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.reading-now{background:#ffe18b!important;color:#153d37!important;box-shadow:0 3px 0 #c9a34a;transition:background .12s}
+.knowledge-read-tools{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 20px}
+.knowledge-read-tools button{min-height:46px;font-size:17px;padding:10px 15px}
+.knowledge-choices{display:flex;flex-direction:column;gap:12px}
+.knowledge-choice-row{display:flex;align-items:stretch;gap:9px}
+.knowledge-answer{display:flex;align-items:center;gap:15px;text-align:left;flex:1;min-width:0;border:2px solid #bdd1c2;background:#fffefa;border-radius:13px;padding:15px 18px;color:#244b3d;font-size:clamp(23px,2.7vw,30px);font-weight:700;line-height:1.65;box-shadow:0 3px 0 #819b8920}
+.answer-number{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;background:#e2ecdb;border-radius:9px;font-size:20px}
+.knowledge-answer:not(:disabled):hover,.knowledge-answer:focus-visible{border-color:#50906b;background:#edf6e8}
+.knowledge-choice-row.answer-correct .knowledge-answer{border-color:#39925c;background:#d9f0d8;color:#194e2e;opacity:1}
+.choice-speaker{width:57px;flex-shrink:0;min-height:54px;border:2px solid #b5ccd3;border-radius:13px;background:#e9f2f6;font-size:25px}
+.knowledge-hint{font-size:24px;line-height:1.75;padding:18px;background:#fff0bf;border:2px solid #e5c97d;border-radius:12px;margin-top:18px;color:#644f22}
+.knowledge-explanation{font-size:23px;line-height:1.8;background:#e6f1df;border:2px solid #a7c696;border-radius:13px;padding:20px;margin-top:20px}
+.knowledge-explanation>b{font-size:21px;color:#35623d}.knowledge-explanation p{margin:8px 0 18px}
+.knowledge-explanation a{display:inline-block;font-size:17px;margin:8px 0 0 14px;color:#386d83;text-decoration:underline}
+.knowledge-footer{display:flex;gap:10px;flex-wrap:wrap;padding-top:14px}
+.knowledge-footer button{min-height:48px;font-size:19px}
+.is-cinematic #hud,.is-cinematic #controls,.is-cinematic #mission-chip,.is-cinematic #nearby-label{opacity:.12;pointer-events:none}
+.is-cinematic #reward-pop,.is-cinematic #toast,.is-cinematic #session-prompt{visibility:hidden}
+.adventure-shortcuts{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 22px}
+.adventure-shortcuts button{min-height:49px;padding:12px 16px;font-size:18px}
+@media(max-width:680px){
+ .move-grid,.lesson-grid{grid-template-columns:1fr}
+ .sound-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .adventure-tabs{gap:7px}.adventure-tabs button{font-size:15px;padding:10px}
+ .knowledge-card{width:96vw;padding:18px 14px}
+ .knowledge-prompt{padding:14px;font-size:28px;line-height:1.75}
+ .knowledge-answer{padding:12px 10px;gap:9px;font-size:24px}
+ .choice-speaker{width:47px;font-size:22px}
+ .answer-number{width:28px;height:31px;font-size:17px}
+ .knowledge-read-tools button{font-size:15px;padding:10px}
+ .knowledge-meta{font-size:15px;gap:8px}
+ .knowledge-hint,.knowledge-explanation{font-size:23px;padding:15px}
+}
+@media(prefers-reduced-motion:reduce){.reading-now,.sound-preview{transition:none!important;transform:none!important}}

@@ -2,11 +2,12 @@
   'use strict';
   const VERSION=1;
   const finite=(v,f=0,max=1e9)=>Number.isFinite(Number(v))?Math.max(0,Math.min(max,Number(v))):f;
-  function fresh(){return {version:VERSION,score:0,stars:0,wood:8,stone:5,crystal:0,round:0,biome:0,kills:0,crafted:0,independent:0,spellingIndependent:0,assisted:0,bosses:0,gathered:0,sentences:0,biomeKills:[0,0,0,0],bossCleared:[],owned:[],seenMonsters:[],builds:[],craftProgress:{},words:{},recent:[],history:[],achievements:[],lastLang:'',lastLangCount:0,settings:{language:'mixed',difficulty:'auto',focus:'all',speechSource:'auto',voiceTh:'',voiceEn:'',music:true,muted:false,volume:.7,largeText:true,reducedMotion:false,quality:'high',support:'auto'},createdAt:new Date().toISOString()};}
+  function fresh(){return {version:VERSION,score:0,stars:0,wood:8,stone:5,crystal:0,round:0,biome:0,kills:0,crafted:0,independent:0,spellingIndependent:0,assisted:0,bosses:0,gathered:0,sentences:0,biomeKills:[0,0,0,0],bossCleared:[],owned:[],seenMonsters:[],builds:[],craftProgress:{},words:{},recent:[],history:[],combat:root.WordcraftCombatRules?root.WordcraftCombatRules.fresh():null,achievements:[],lastLang:'',lastLangCount:0,settings:{language:'mixed',difficulty:'auto',focus:'all',speechSource:'auto',voiceTh:'',voiceEn:'',music:true,muted:false,volume:.7,largeText:true,reducedMotion:false,quality:'high',support:'auto'},createdAt:new Date().toISOString()};}
   function normalize(raw,content){
     const s=fresh();if(!raw||typeof raw!=='object'||raw.version!==VERSION)return s;
     for(const k of ['score','stars','wood','stone','crystal','round','kills','crafted','independent','spellingIndependent','assisted','bosses','gathered','sentences'])s[k]=Math.floor(finite(raw[k],s[k]));
     s.biome=Math.floor(finite(raw.biome,0,3));s.lastLang=['th','en'].includes(raw.lastLang)?raw.lastLang:'';s.lastLangCount=finite(raw.lastLangCount,0,3);
+    if(root.WordcraftCombatRules)s.combat=root.WordcraftCombatRules.normalize(raw.combat,root.WordcraftCombatContent,root.WordcraftCombatFX?.moves||[]);
     const ids=new Set(content.words.map(w=>w.id));const recipeIds=new Set(content.recipes.map(r=>r.id));const monsterIds=new Set(content.monsters.map(m=>m.id));
     const list=(a,set,max=1000)=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&(!set||set.has(x))))].slice(0,max):[];
     s.owned=list(raw.owned,recipeIds);s.seenMonsters=list(raw.seenMonsters,monsterIds);s.bossCleared=Array.isArray(raw.bossCleared)?[...new Set(raw.bossCleared.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];

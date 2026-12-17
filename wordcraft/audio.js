@@ -29,6 +29,7 @@
     constructor(options = {}) {
       this.onStatus = typeof options.onStatus === 'function' ? options.onStatus : function () {};
       this.onSpeechEnd = typeof options.onSpeechEnd === 'function' ? options.onSpeechEnd : function () {};
+      this.onMusicChange = typeof options.onMusicChange === 'function' ? options.onMusicChange : function () {};
       this.muted = false;
       this.music = true;
       this.volume = 0.68;
@@ -44,8 +45,21 @@
       this._activeVoices = new Set();
       this._maxVoices = 32;
       this._lastSfx = Object.create(null);
+      this._lastSfxEvent = null;
+      this._sfxPlayed = 0;
+      this._catalog = global.WORDCRAFT_SOUND_CATALOG || null;
+      this._effectMap = new Map((this._catalog && this._catalog.effects || []).map(effect => [effect.id, effect]));
+      this._musicTracks = this._catalog && this._catalog.music || [];
+      this._random = typeof options.random === 'function' ? options.random : Math.random;
+      this._musicBag = [];
+      this._musicTrack = null;
+      this._musicElapsedBeats = 0;
+      this._musicClockTime = null;
+      this._musicEventIndex = 0;
+      this._musicScheduleLoop = 0;
+      this._musicPlaying = false;
+      this._musicTransitions = 0;
       this._musicTimer = null;
-      this._musicStep = 0;
       this._speech = global.speechSynthesis || null;
       this._speaking = false;
       this._speechJob = null;
@@ -171,7 +185,7 @@
     }
 
     _canSound() {
-      return !this._disposed && this._unlocked && !this.muted && this.ctx &&
+      return !this._disposed && this._unlocked && !this.muted && this.volume > 0 && this.ctx &&
         this.ctx.state === 'running' && !(global.document && global.document.hidden);
     }
 
@@ -179,6 +193,7 @@
       const ctx = this.ctx;
       if (!ctx || this._activeVoices.size >= this._maxVoices) return false;
       let panner = null;
+      let entry = null;
       try {
         if (filter) { source.connect(filter); filter.connect(envelope); }
         else source.connect(envelope);
@@ -189,7 +204,7 @@
           envelope.connect(panner);
           panner.connect(destination);
         } else envelope.connect(destination);
-        const entry = { source, envelope, filter, panner, bus };
+        entry = { source, envelope, filter, panner, bus };
         this._activeVoices.add(entry);
         source.onended = () => {
           this._activeVoices.delete(entry);
@@ -200,6 +215,8 @@
         source.stop(stopAt);
         return true;
       } catch (_) {
+        if (entry) this._activeVoices.delete(entry);
+        try { source.stop(); } catch (_) {}
         for (const node of [source, envelope, filter, panner]) {
           if (node) { try { node.disconnect(); } catch (_) {} }
         }
@@ -216,18 +233,25 @@
       const attack = Math.min(length * 0.35, options.attack || 0.006);
       const oscillator = ctx.createOscillator();
       const envelope = ctx.createGain();
+      const filter = options.cutoff ? ctx.createBiquadFilter() : null;
       oscillator.type = options.type || 'sine';
       oscillator.frequency.setValueAtTime(Math.max(20, frequency), at);
       if (options.to) oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, options.to), at + length);
       if (options.detune) oscillator.detune.value = options.detune;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(clamp(options.cutoff, 80, ctx.sampleRate * 0.45), at);
+        filter.Q.value = 0.45;
+      }
       envelope.gain.setValueAtTime(SILENCE, at);
       envelope.gain.exponentialRampToValueAtTime(volume, at + attack);
+      if (options.hold) envelope.gain.setValueAtTime(volume, at + Math.min(length - 0.004, attack + options.hold));
       envelope.gain.exponentialRampToValueAtTime(SILENCE, at + length);
       try {
         oscillator.start(at);
-        return this._connectVoice(oscillator, envelope, null, options.pan || 0, options.bus || 'sfx', at + length + 0.025);
+        return this._connectVoice(oscillator, envelope, filter, options.pan || 0, options.bus || 'sfx', at + length + 0.025);
       } catch (_) {
-        try { oscillator.disconnect(); envelope.disconnect(); } catch (_) {}
+        try { oscillator.stop(); oscillator.disconnect(); envelope.disconnect(); if (filter) filter.disconnect(); } catch (_) {}
         return false;
       }
     }
@@ -243,31 +267,44 @@
       source.buffer = this._noiseBuffer;
       source.loop = true;
       filter.type = options.filter || 'lowpass';
-      filter.frequency.setValueAtTime(options.frequency || 1200, at);
+      filter.frequency.setValueAtTime(clamp(options.frequency || 1200, 40, ctx.sampleRate * 0.45), at);
       filter.Q.value = options.q || 0.6;
       if (options.to) filter.frequency.exponentialRampToValueAtTime(Math.max(40, options.to), at + length);
       envelope.gain.setValueAtTime(SILENCE, at);
-      envelope.gain.exponentialRampToValueAtTime(options.volume || 0.055, at + Math.min(0.012, length * 0.2));
+      const volume = clamp(options.volume === undefined ? 0.055 : options.volume, 0.001, 0.22);
+      const attack = Math.min(options.attack || 0.012, length * 0.35);
+      envelope.gain.exponentialRampToValueAtTime(volume, at + attack);
+      if (options.hold) envelope.gain.setValueAtTime(volume, at + Math.min(length - 0.004, attack + options.hold));
       envelope.gain.exponentialRampToValueAtTime(SILENCE, at + length);
       try {
         source.start(at, Math.random() * 0.7);
         return this._connectVoice(source, envelope, filter, options.pan || 0, options.bus || 'sfx', at + length + 0.025);
       } catch (_) {
-        try { source.disconnect(); filter.disconnect(); envelope.disconnect(); } catch (_) {}
+        try { source.stop(); source.disconnect(); filter.disconnect(); envelope.disconnect(); } catch (_) {}
         return false;
       }
     }
 
     sfx(name) {
-      if (!this._canSound() || this._speaking) return false;
+      if (!this._canSound() || this._speaking || this._activeVoices.size >= this._maxVoices) return false;
       const aliases = { success: 'correct', error: 'wrong', collect: 'coin', attack: 'cast', click: 'tap', chest: 'open' };
       name = aliases[name] || name || 'tap';
+      const effect = this._effectMap.get(name);
       const now = this.ctx.currentTime;
-      const gap = { step: 0.17, boss: 0.6, level: 0.55, craft: 0.25, correct: 0.1, hit: 0.04 }[name] || 0.025;
+      const gap = effect ? effect.cooldown : ({ step: 0.17, boss: 0.6, level: 0.55, craft: 0.25, correct: 0.1, hit: 0.04 }[name] || 0.025);
       if (this._lastSfx[name] !== undefined && now - this._lastSfx[name] < gap) return false;
       this._lastSfx[name] = now;
-      const tone = (hz, time, length, config) => this._tone(hz, time, length, config);
-      const noise = (time, length, config) => this._noise(time, length, config);
+      let voices = 0;
+      const tone = (hz, time, length, config) => { const played = this._tone(hz, time, length, config); if (played) voices++; return played; };
+      const noise = (time, length, config) => { const played = this._noise(time, length, config); if (played) voices++; return played; };
+      if (effect) {
+        for (const event of effect.events) {
+          if (event.kind === 'noise') noise(event.at, event.duration, event);
+          else tone(event.frequency, event.at, event.duration, event);
+        }
+        if (voices) this._recordSfx(name, voices, effect.duration);
+        return voices > 0;
+      }
       const arp = (notes, speed, length, volume, start = 0) => notes.forEach((midi, i) => {
         tone(note(midi), start + speed * i, length, { volume, type: 'triangle', pan: (i % 3 - 1) * 0.12 });
       });
@@ -347,32 +384,196 @@
           tone(190, 0, 0.04, { volume: 0.018, type: 'triangle' });
           break;
       }
-      return true;
+      if (voices) this._recordSfx(name, voices, null);
+      return voices > 0;
+    }
+
+    _recordSfx(id, voices, duration) {
+      this._sfxPlayed += 1;
+      this._lastSfxEvent = { id, at: this.ctx.currentTime, voices, duration, sequence: this._sfxPlayed };
     }
 
     _startMusicClock() {
-      if (this._musicTimer !== null || this._disposed || !this._unlocked || !this.ctx) return;
+      if (this._musicTimer !== null || this._disposed || !this._unlocked || !this.ctx || !this._musicTracks.length) return;
       const tick = () => {
-        this._musicTimer = null;
-        if (this._disposed) return;
-        if (this.music && this._canSound() && !this.studyMode && !this._speaking) {
-          const melody = [72, null, 76, 79, 74, null, 67, 72, 76, null, 81, 79, 74, null, 76, 72];
-          const step = this._musicStep % melody.length;
-          const midi = melody[step];
-          if (midi !== null) {
-            this._tone(note(midi), 0, 1.6, { bus: 'music', volume: 0.062, attack: 0.08, pan: step % 2 ? 0.18 : -0.18 });
-            this._tone(note(midi + 12), 0.045, 1.25, { bus: 'music', volume: 0.013, attack: 0.07, pan: step % 2 ? -0.25 : 0.25 });
-          }
-          if (step % 4 === 0) {
-            const bass = [48, 53, 48, 55][Math.floor(step / 4)];
-            this._tone(note(bass), 0, 3.4, { bus: 'music', volume: 0.08, attack: 0.18 });
-            this._tone(note(bass + 7), 0.08, 2.8, { bus: 'music', volume: 0.025, attack: 0.16 });
-          }
-          this._musicStep += 1;
-        }
-        this._musicTimer = global.setTimeout(tick, 1850);
+        // Keep a non-null handle during the tick: choosing a new track also
+        // asks for a clock, and must not accidentally create a second one.
+        if (this._disposed) { this._musicTimer = null; return; }
+        this._musicTick();
+        if (!this._disposed) this._musicTimer = global.setTimeout(tick, this._musicPlaying ? 50 : 250);
       };
-      this._musicTimer = global.setTimeout(tick, 650);
+      this._musicTimer = global.setTimeout(tick, 30);
+    }
+
+    _musicPauseReason() {
+      if (this._disposed) return 'disposed';
+      if (!this._unlocked) return 'gesture';
+      if (!this.music) return 'disabled';
+      if (this.muted) return 'muted';
+      if (this.volume <= 0) return 'volume';
+      if (global.document && global.document.hidden) return 'hidden';
+      if (this._speaking) return 'speech';
+      if (this.studyMode) return 'study';
+      if (!this.ctx || this.ctx.state !== 'running') return 'context';
+      if (!this._musicTracks.length) return 'catalog';
+      return '';
+    }
+
+    _advanceMusicClock(now) {
+      if (!this._musicPlaying || !this._musicTrack || this._musicClockTime === null || now < this._musicClockTime) return;
+      this._musicElapsedBeats += (now - this._musicClockTime) * this._musicTrack.bpm / 60;
+      this._musicClockTime = now;
+    }
+
+    _resetMusicCursor() {
+      const track = this._musicTrack;
+      if (!track) return;
+      this._musicScheduleLoop = Math.floor(this._musicElapsedBeats / track.beats);
+      const within = this._musicElapsedBeats % track.beats;
+      this._musicEventIndex = track.events.findIndex(event => event.at >= within - 0.0001);
+      if (this._musicEventIndex < 0) { this._musicScheduleLoop += 1; this._musicEventIndex = 0; }
+    }
+
+    _stopVoices(bus, fade = 0) {
+      const now = this.ctx ? this.ctx.currentTime : 0;
+      for (const entry of [...this._activeVoices]) {
+        if (bus && entry.bus !== bus) continue;
+        this._setGain(entry.envelope && entry.envelope.gain, 0, fade ? fade / 3 : 0);
+        try { entry.source.stop(now + fade); } catch (_) {}
+        if (!fade) {
+          entry.source.onended = null;
+          this._activeVoices.delete(entry);
+          for (const node of [entry.source, entry.envelope, entry.filter, entry.panner]) {
+            if (node) { try { node.disconnect(); } catch (_) {} }
+          }
+        }
+      }
+    }
+
+    _pauseMusicClock() {
+      if (!this._musicPlaying) return;
+      if (this.ctx) this._advanceMusicClock(this.ctx.currentTime);
+      this._musicPlaying = false;
+      this._musicClockTime = null;
+      // Drop the look-ahead notes as well as sustained pads. Resume at the same
+      // musical position instead of replaying sounds accumulated in a lesson.
+      this._stopVoices('music');
+      this._resetMusicCursor();
+    }
+
+    _refillMusicBag() {
+      this._musicBag = this._musicTracks.map(track => track.id);
+      for (let i = this._musicBag.length - 1; i > 0; i--) {
+        const j = Math.floor(clamp(Number(this._random()) || 0, 0, 0.999999999) * (i + 1));
+        [this._musicBag[i], this._musicBag[j]] = [this._musicBag[j], this._musicBag[i]];
+      }
+      if (this._musicTrack && this._musicBag.length > 1 && this._musicBag[0] === this._musicTrack.id) {
+        [this._musicBag[0], this._musicBag[1]] = [this._musicBag[1], this._musicBag[0]];
+      }
+    }
+
+    _changeMusic(track) {
+      if (this._disposed || !track) return false;
+      if (this._musicTrack && this._musicTrack.id === track.id) return this.getMusicStatus();
+      this._stopVoices('music', this._musicPauseReason() ? 0 : 0.06);
+      this._musicTrack = track;
+      this._musicElapsedBeats = 0;
+      this._musicEventIndex = 0;
+      this._musicScheduleLoop = 0;
+      this._musicPlaying = !this._musicPauseReason();
+      this._musicClockTime = this.ctx && this._musicPlaying ? this.ctx.currentTime + 0.065 : null;
+      this._musicTransitions += 1;
+      const status = this.getMusicStatus();
+      try { this.onMusicChange(status); } catch (_) { /* Gallery observers are optional. */ }
+      if (typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
+        try { global.dispatchEvent(new global.CustomEvent('wordcraftmusicchange', { detail: status })); } catch (_) {}
+      }
+      this._startMusicClock();
+      return status;
+    }
+
+    nextMusic() {
+      if (this._disposed || !this._musicTracks.length) return false;
+      if (!this._musicBag.length) this._refillMusicBag();
+      const id = this._musicBag.shift();
+      return this._changeMusic(this._musicTracks.find(track => track.id === id));
+    }
+
+    selectMusic(id) {
+      const track = this._musicTracks.find(candidate => candidate.id === id);
+      if (this._disposed || !track) return false;
+      if (this._musicTrack && this._musicTrack.id === id) return this.getMusicStatus();
+      if (!this._musicBag.length) this._refillMusicBag();
+      this._musicBag = this._musicBag.filter(candidate => candidate !== id);
+      return this._changeMusic(track);
+    }
+
+    _musicTick() {
+      if (this._musicPauseReason()) { this._pauseMusicClock(); return; }
+      if (!this._musicTrack) this.nextMusic();
+      if (!this._musicTrack) return;
+      const now = this.ctx.currentTime;
+      if (!this._musicPlaying) {
+        this._musicPlaying = true;
+        this._musicClockTime = now + 0.025;
+      }
+      this._advanceMusicClock(now);
+      let track = this._musicTrack;
+      if (this._musicElapsedBeats >= track.beats * track.loops) {
+        this.nextMusic();
+        track = this._musicTrack;
+      }
+      const speed = track.bpm / 60;
+      const ahead = this._musicElapsedBeats + 0.14 * speed;
+      const lead = Math.max(0, this._musicClockTime - now);
+      while (this._musicScheduleLoop < track.loops) {
+        const event = track.events[this._musicEventIndex];
+        if (!event) break;
+        const beat = this._musicScheduleLoop * track.beats + event.at;
+        if (beat > ahead) break;
+        // A delayed main-thread timer may skip a note; it must not produce a
+        // loud burst of every missed note when the tab becomes responsive.
+        if (beat >= this._musicElapsedBeats - 0.08 * speed) {
+          const offset = lead + Math.max(0, (beat - this._musicElapsedBeats) / speed);
+          const options = { ...event, bus: 'music' };
+          if (event.kind === 'noise') this._noise(offset, event.duration / speed, options);
+          else this._tone(event.frequency, offset, event.duration / speed, options);
+        }
+        this._musicEventIndex += 1;
+        if (this._musicEventIndex === track.events.length) {
+          this._musicEventIndex = 0;
+          this._musicScheduleLoop += 1;
+        }
+      }
+    }
+
+    getMusicStatus() {
+      const track = this._musicTrack;
+      const pausedReason = this._musicPauseReason();
+      let elapsed = this._musicElapsedBeats;
+      if (track && this._musicPlaying && !pausedReason && this._musicClockTime !== null && this.ctx) {
+        elapsed += Math.max(0, this.ctx.currentTime - this._musicClockTime) * track.bpm / 60;
+      }
+      const total = track ? track.beats * track.loops : 0;
+      elapsed = Math.min(elapsed, total);
+      return {
+        id: track ? track.id : '', name: track ? track.name : '',
+        index: track ? this._musicTracks.indexOf(track) : -1, trackCount: this._musicTracks.length,
+        enabled: this.music, playing: !!track && this._musicPlaying && !pausedReason, pausedReason,
+        loop: track ? Math.min(track.loops, Math.floor(elapsed / track.beats) + 1) : 0,
+        loops: track ? track.loops : 0, beat: track ? elapsed % track.beats : 0,
+        bpm: track ? track.bpm : 0, elapsedSeconds: track ? elapsed * 60 / track.bpm : 0,
+        nextInSeconds: track ? Math.max(0, (total - elapsed) * 60 / track.bpm) : 0
+      };
+    }
+
+    getSoundStatus() {
+      return {
+        lastSfx: this._lastSfxEvent ? { ...this._lastSfxEvent } : null,
+        music: this.getMusicStatus(), activeVoices: this._activeVoices.size, maxVoices: this._maxVoices,
+        sfxPlayed: this._sfxPlayed, musicTransitions: this._musicTransitions,
+        effectCount: this._effectMap.size
+      };
     }
 
     _setGain(param, target, seconds) {
@@ -394,6 +595,8 @@
       this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0 : 1, this._speaking ? 0 : 0.045);
       const ambient = this.music && !this.studyMode && !this._speaking && !hidden ? 0.3 : 0;
       this._setGain(this._musicBus && this._musicBus.gain, ambient, this._speaking ? 0 : 0.09);
+      if (this._musicPauseReason()) this._pauseMusicClock();
+      if (this._speaking || this.muted || hidden || this.volume <= 0) this._stopVoices('sfx');
     }
 
     _normalizeRecordingSource(value, language) {
@@ -909,6 +1112,8 @@
       }
       if (this._musicTimer !== null) global.clearTimeout(this._musicTimer);
       this._musicTimer = null;
+      this._musicPlaying = false;
+      this._musicClockTime = null;
       if (this._speech) {
         if (typeof this._speech.removeEventListener === 'function') {
           this._speech.removeEventListener('voiceschanged', this._voiceHandler);

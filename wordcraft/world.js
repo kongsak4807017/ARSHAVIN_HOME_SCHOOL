@@ -851,7 +851,7 @@
 
     _species(boss) {
       const content = window.WORDCRAFT_CONTENT;
-      const list = content && Array.isArray(content.monsters) ? content.monsters.filter(m => Number(m.biome) === this.biome && !!m.boss === !!boss) : [];
+      const list = content && Array.isArray(content.monsters) ? content.monsters.filter(m => m.encounter !== 'random' && Number(m.biome) === this.biome && !!m.boss === !!boss) : [];
       if (list.length) return list;
       if (boss) return [{ id: 'boss-' + this.biome, name: 'ผู้พิทักษ์เกาะ', emoji: '🐲', biome: this.biome, shape: 'dragon', color: PALETTES[this.biome].accent, boss: true, hp: 3, reward: 100 }];
       return SHAPES.map((shape, i) => ({ id: 'fallback-' + this.biome + '-' + i, name: FALLBACK_NAMES[i], emoji: '✨', biome: this.biome, shape, color: [0x8cc987, 0xa191c8, 0xe6a27c, 0x62adba, 0x9eaeb8, 0x72bcb0][i], hp: 1, reward: 30, boss: false }));
@@ -860,7 +860,23 @@
     _spawnInitial() {
       const list = this._species(false);
       const places = [[2.3, 3.7], [-2.2, 6.5], [6.5, 3.1], [3.0, -2.4], [-3.3, -5.4], [7.2, 7.0], [-7.8, 1.3], [-3.0, 9.0], [9.0, -1.8], [0.0, -7.7]];
-      places.forEach((p, i) => this._spawn(list[i % list.length], p[0], p[1]));
+      places.forEach((p, i) => this._spawn(i < 2 ? list[i % list.length] : this._randomSpecies(list[i % list.length]), p[0], p[1]));
+    }
+
+    _randomSpecies(fallback, random = Math.random) {
+      const content = window.WordcraftCombatContent, rules = window.WordcraftCombatRules;
+      if (!content || !rules) return fallback;
+      const living = this.entities.filter(entity => entity.alive);
+      const rarity = rules.rollRarity({
+        bosses: living.filter(entity => entity.species.encounter === 'random' && entity.rarity === 'boss').length,
+        elites: living.filter(entity => entity.rarity === 'elite').length
+      }, random);
+      if (rarity === 'common') {
+        const ordinary = this._species(false);
+        return ordinary[Math.min(ordinary.length - 1, Math.floor(random() * ordinary.length))] || fallback;
+      }
+      return content.pickMonster({ tier: { uncommon: 2, elite: 3, boss: 4 }[rarity], biome: this.biome,
+        excludeIds: living.map(entity => entity.speciesId) }, random) || fallback;
     }
 
     _spawn(species, x, z) {
@@ -869,7 +885,7 @@
         id: 'creature-' + this._serial++, speciesId: species.id, species,
         name: species.name, emoji: species.emoji || '✨', shape: species.shape || 'slime',
         hp: Math.max(1, Number(species.hp) || 1), maxHp: Math.max(1, Number(species.hp) || 1),
-        boss: !!species.boss, reward: Number(species.reward) || 30,
+        boss: !!species.boss, guardian: !!species.boss && species.encounter !== 'random', rarity: species.rarity || (species.boss ? 'boss' : 'common'), tier: species.tier || (species.boss ? 4 : 1), reward: Number(species.reward) || 30,
         color: species.color || 0x92c58d, biome: this.biome, alive: true,
         x: spot.x, z: spot.z, homeX: spot.x, homeZ: spot.z,
         heading: Math.random() * TAU, wander: 1 + Math.random() * 3, phase: Math.random() * TAU
@@ -878,6 +894,7 @@
       const view = this._monsterView(e);
       this.entityViews.set(e.id, view);
       this.actorGroup.add(view.group);
+      this._actorPartsDirty = true;
       return e;
     }
 
@@ -953,15 +970,105 @@
         this._cube(group, 0xffd988, 0, faceY + 0.72, 0, 0.9, 0.15, 0.65, true);
         [-0.33, 0, 0.33].forEach(x => this._cube(group, 0xffdf8d, x, faceY + 0.9, 0, 0.16, 0.30, 0.3, true));
       }
-      const size = e.boss ? 1.5 : shape === 'golem' ? 0.85 : 0.95;
+      this._monsterDetails(group, e, faceY, faceZ, pale, dark);
+      const size = Number(e.species.scale) || (e.boss ? 1.5 : e.rarity === 'elite' ? 1.18 : shape === 'golem' ? 0.85 : 0.95);
       group.scale.setScalar(size);
       group.position.set(e.x, this._height(e.x, e.z), e.z);
       group.rotation.y = Math.atan2(this.player.x - e.x, this.player.z - e.z);
       group.userData.entityId = e.id;
       // Tiny floating diamonds hint at an encounter without permanent text labels.
-      const diamond = this._cube(group, e.boss ? 0xffcf72 : 0xffefac, 0, e.boss ? 2.7 : shape === 'golem' || shape === 'dragon' ? 2.16 : 1.88, 0, 0.16, 0.16, 0.16, true);
+      const diamond = this._cube(group, e.boss ? 0xffcf72 : e.rarity === 'elite' ? 0xcfa4ff : e.rarity === 'uncommon' ? 0x8edfff : 0xffefac, 0, e.boss ? 2.7 : shape === 'golem' || shape === 'dragon' ? 2.16 : 1.88, 0, 0.16, 0.16, 0.16, true);
       diamond.rotation.z = Math.PI / 4;
       return { group, legs, wings, diamond, baseScale: size, hitTime: 0, deadAge: -1 };
+    }
+
+    _monsterDetails(group, entity, faceY, faceZ, pale, dark) {
+      const spec = entity.species;
+      if (spec.encounter !== 'random') return;
+      const color = spec.accent || pale;
+      const top = faceY + 0.57;
+      const accessories = Array.isArray(spec.accessories) ? spec.accessories : Array.isArray(spec.accessory) ? spec.accessory : [spec.accessory];
+      const cube = (c, x, y, z, sx, sy, sz, glow = false) => this._cube(group, c, x, y, z, sx, sy, sz, glow);
+      for (const accessory of accessories) {
+        if (accessory === 'leaf-crown' || accessory === 'antlers' || accessory === 'horns' || accessory === 'crystal-horns') {
+          for (const sign of [-1, 1]) {
+            const antler = cube(accessory === 'antlers' ? 0xb79865 : color, sign * .34, top + .2, -.04, .16, .6, .17);
+            antler.rotation.z = sign * -.3;
+            cube(color, sign * .5, top + .39, -.04, .34, .12, .15, accessory === 'crystal-horns');
+            if (accessory === 'leaf-crown') cube(0x8dcd6d, sign * .26, top + .25, .15, .29, .13, .21);
+          }
+        } else if (accessory === 'flower' || accessory === 'halo' || accessory === 'crown') {
+          const pieces = accessory === 'flower' ? 5 : 8;
+          for (let i = 0; i < pieces; i++) {
+            const a = i / pieces * TAU;
+            cube(color, Math.cos(a) * .44, top + .18 + (accessory === 'crown' ? i % 2 * .16 : 0), Math.sin(a) * .3, .2, .15, .2, accessory === 'halo');
+          }
+          if (accessory === 'flower') cube(0xffdc6d, 0, top + .24, 0, .28, .19, .24);
+        } else if (accessory === 'scarf' || accessory === 'cape') {
+          cube(color, 0, faceY - .22, 0, .88, .17, .77);
+          const cloth = cube(color, accessory === 'cape' ? 0 : -.32, faceY - .52, accessory === 'cape' ? -.57 : faceZ + .04, accessory === 'cape' ? .8 : .23, .61, .12);
+          cloth.rotation.x = accessory === 'cape' ? -.2 : .1;
+          cube(pale, -.32, faceY - .69, faceZ + .11, .23, .09, .04);
+        } else if (accessory === 'snow-cap') {
+          cube(color, 0, top, 0, .88, .3, .7);
+          cube(0xfaf8e8, 0, top - .13, .02, .95, .14, .76);
+          cube(0xfaf8e8, .14, top + .27, 0, .27, .27, .26);
+        } else if (accessory === 'goggles') {
+          cube(dark, 0, faceY + .02, faceZ + .06, .84, .12, .09);
+          for (const sign of [-1, 1]) {
+            cube(color, sign * .22, faceY, faceZ + .13, .32, .3, .1);
+            cube(0x9be0ed, sign * .22, faceY + .03, faceZ + .19, .22, .2, .04, true);
+          }
+        } else if (accessory === 'satchel' || accessory === 'book' || accessory === 'lantern') {
+          cube(dark, .53, .95, .05, .11, .7, .12);
+          cube(color, .55, .48, .15, .4, .43, .38);
+          if (accessory === 'book') {
+            cube(0xfff5ce, .55, .55, .36, .32, .28, .06);
+            cube(0x697e79, .55, .55, .4, .03, .28, .02);
+          } else if (accessory === 'lantern') {
+            cube(0xffe59c, .55, .52, .36, .24, .26, .12, true);
+            cube(dark, .55, .77, .15, .49, .1, .43);
+          } else cube(0xffda7b, .55, .51, .37, .1, .14, .04);
+        } else if (accessory === 'crystal-cluster') {
+          for (let i = 0; i < 3; i++) {
+            const shard = cube(color, (i - 1) * .27, top + .1 + (i === 1 ? .2 : 0), -.25, .21, .65, .21, true);
+            shard.rotation.z = (i - 1) * -.35;
+          }
+        } else if (accessory === 'antenna') {
+          for (const sign of [-1, 1]) {
+            cube(dark, sign * .24, top + .27, .1, .07, .6, .08);
+            cube(color, sign * .24, top + .61, .1, .24, .2, .2, true);
+          }
+        } else if (accessory === 'shell') {
+          cube(color, 0, .86, -.55, 1.17, .74, .5);
+          for (let i = 0; i < 3; i++) cube(pale, (i - 1) * .33, 1.26, -.6, .08, .13, .43);
+        } else if (accessory === 'wings') {
+          for (const sign of [-1, 1]) {
+            const wing = cube(color, sign * .73, .94, -.1, .82, .12, .85);
+            wing.rotation.z = sign * .2;
+          }
+        } else if (accessory === 'gears') {
+          for (let i = 0; i < 8; i++) {
+            const a = i / 8 * TAU;
+            const cog = cube(color, Math.cos(a) * .29, .75 + Math.sin(a) * .29, faceZ + .09, .17, .17, .1);
+            cog.rotation.z = a;
+          }
+          cube(0xa6eeec, 0, .75, faceZ + .14, .2, .2, .07, true);
+        } else if (accessory === 'comet-tail') {
+          for (let i = 0; i < 5; i++) cube(i % 2 ? pale : color, Math.sin(i * .6) * .2, .5 + i * .08, -.55 - i * .24, .26 - i * .03, .21, .32, i > 2);
+        }
+      }
+      const pattern = spec.pattern || 'spots';
+      if (pattern === 'stripe') {
+        for (const y of [.43, .66]) cube(color, 0, y, faceZ + .025, .63, .07, .04);
+      } else if (pattern === 'checker') {
+        for (let i = 0; i < 4; i++) cube(i % 2 ? pale : color, (i % 2 - .5) * .34, .45 + Math.floor(i / 2) * .2, faceZ + .025, .17, .17, .04);
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const mark = cube(color, (i - 1) * .22, .47 + (i % 2) * .17, faceZ + .03, .12, pattern === 'runes' ? .2 : .12, .035, pattern === 'star');
+          if (pattern === 'leaf' || pattern === 'runes' || pattern === 'star') mark.rotation.z = Math.PI / 4;
+        }
+      }
     }
 
     _listen(target, type, handler, options) {
@@ -1006,7 +1113,7 @@
       this._listen(canvas, 'pointerup', release);
       this._listen(canvas, 'pointercancel', release);
       this._listen(canvas, 'wheel', e => { if (this.started && !this.paused) { e.preventDefault(); this.zoom(e.deltaY * 0.008); } }, { passive: false });
-      this._listen(canvas, 'webglcontextlost', e => { e.preventDefault(); this._contextLost = true; this._error('ภาพหยุดชั่วคราว กำลังกู้คืนภาพ 3 มิติ'); });
+      this._listen(canvas, 'webglcontextlost', e => { e.preventDefault(); this._contextLost = true; if(this.combatFX?.active)this.combatFX.cancel('context-lost'); this._error('ภาพหยุดชั่วคราว กำลังกู้คืนภาพ 3 มิติ'); });
       this._listen(canvas, 'webglcontextrestored', () => { this._contextLost = false; this._lastFrame = 0; });
     }
 
@@ -1383,7 +1490,7 @@
       this._lastFrame = now;
       this._age += dt;
       this._fps = lerp(this._fps, 1 / Math.max(0.001, elapsed), 0.04);
-      const active = this.started && !this.paused && !this._pendingEncounter;
+      const active = this.started && !this.paused && !this._pendingEncounter && !this.combatFX?.active;
       this._encounterCooldown = Math.max(0, this._encounterCooldown - dt);
       this._gatherCooldown = Math.max(0, this._gatherCooldown - dt);
       if (active) {
@@ -1391,7 +1498,7 @@
         for (let i = this._respawns.length - 1; i >= 0; i--) {
           const r = this._respawns[i]; r.time -= dt;
           if (r.time <= 0) {
-            this._spawn(r.species, r.x, r.z);
+            this._spawn(this._randomSpecies(r.species), r.x, r.z);
             this._respawns.splice(i, 1);
           }
         }
@@ -1402,6 +1509,7 @@
       this._syncActorInstances();
       if (this._buildBirths.some(v => this._age - v < 0.4)) this._updateBuilds();
       this._updateCamera(dt);
+      if (this.combatFX?.active) this.combatFX.update(dt);
       this._nearbyTime -= dt;
       if (this._nearbyTime <= 0) {
         this._nearbyTime = 0.4;
@@ -1556,13 +1664,14 @@
       if (view) view.deadAge = 0;
       this._burst(entity.x, 1.0, entity.z, this.p.accent, entity.boss ? 62 : 32);
       this._ring(entity.x, entity.z, this.p.crystal, entity.boss ? 4 : 2.2);
-      if (!entity.boss) this._respawns.push({ species: entity.species, x: entity.homeX, z: entity.homeZ, time: 18 + Math.random() * 8 });
+      if (!entity.boss || entity.species.encounter === 'random') this._respawns.push({ species: entity.species, x: entity.homeX, z: entity.homeZ, time: 18 + Math.random() * 8 });
       this._pendingEncounter = false;
       return entity;
     }
 
     setBiome(index) {
       const next = clamp(Math.floor(Number(index) || 0), 0, 3);
+      if (this.combatFX?.active) this.combatFX.cancel('world-change');
       this.biome = next;
       this._generateWorld();
       this._cameraTarget = { x: 0, z: 1.4 };
@@ -1572,7 +1681,7 @@
     }
 
     spawnBoss() {
-      const existing = this.entities.find(e => e.boss && e.alive);
+      const existing = this.entities.find(e => e.guardian && e.alive);
       if (existing) return existing;
       const species = this._species(true)[0];
       const e = this._spawn(species, 1.8, -2.7);
@@ -1630,12 +1739,13 @@
 
     getStats() {
       const info = this.renderer && this.renderer.info.render;
-      return { fps: Math.round(this.renderer && this.renderer.isSoftwareRenderer ? this.renderer.fps : this._fps), drawCalls: info ? info.calls : 0, triangles: info ? info.triangles : 0, activeMonsters: this.entities.filter(e => e.alive).length, particleCount: this._particles.length, biome: this.biome, landscape: ['plains-river', 'mushroom-crystal', 'snow-taiga', 'ember-badlands'][this.biome], landscapeBlocks: this._landscapeBlocks || 0, waterTiles: this.waterTiles ? this.waterTiles.size : 0, builtBlocks: this._buildRecords.length, software: !!(this.renderer && this.renderer.isSoftwareRenderer) };
+      return { fps: Math.round(this.renderer && this.renderer.isSoftwareRenderer ? this.renderer.fps : this._fps), drawCalls: info ? info.calls : 0, triangles: info ? info.triangles : 0, activeMonsters: this.entities.filter(e => e.alive).length, rarityCounts: Object.fromEntries(['common','uncommon','elite','boss'].map(rarity=>[rarity,this.entities.filter(e=>e.alive&&e.rarity===rarity).length])), camera: {position:this.camera.position.toArray(),quaternion:this.camera.quaternion.toArray(),zoom:this.camera.zoom,left:this.camera.left,right:this.camera.right,top:this.camera.top,bottom:this.camera.bottom}, encounters: this.entities.filter(e=>e.alive).map(e=>{const v=new THREE.Vector3(e.x,this._height(e.x,e.z)+.85,e.z).project(this.camera);const rect=this.renderer.domElement.getBoundingClientRect();return {id:e.id,speciesId:e.speciesId,name:e.name,rarity:e.rarity,tier:e.tier,guardian:e.guardian,hp:e.hp,maxHp:e.maxHp,x:e.x,z:e.z,screen:{x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2,inViewport:Math.abs(v.x)<=1&&Math.abs(v.y)<=1&&v.z>=-1&&v.z<=1}};}), particleCount: this._particles.length, biome: this.biome, landscape: ['plains-river', 'mushroom-crystal', 'snow-taiga', 'ember-badlands'][this.biome], landscapeBlocks: this._landscapeBlocks || 0, waterTiles: this.waterTiles ? this.waterTiles.size : 0, builtBlocks: this._buildRecords.length, software: !!(this.renderer && this.renderer.isSoftwareRenderer) };
     }
 
     dispose() {
       if (this.disposed) return;
       this.disposed = true;
+      this.combatFX?.dispose();
       cancelAnimationFrame(this._frame);
       this._listeners.forEach(([target, type, handler, options]) => target.removeEventListener(type, handler, options));
       this._listeners = [];

@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 // Reproduce the deployed pre-expansion release, including its actual worker,
 // cache manifest, normalizer and MP3s. CI checkout must use fetch-depth: 0.
 const BASE_SHA = '9a6b85882779b370a337912a0ddac0f3983fbdd3';
-const RELEASE = 'daily1000-v1';
+const RELEASE = 'cinematic-v1';
 const SAVE_KEY = 'arshavin.wordcraft.save.v1';
 const BACKUP_KEY = SAVE_KEY + '.backup.' + RELEASE;
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -121,7 +121,7 @@ async function assertNewRelease(tab) {
   const state = await tab.evaluate(() => ({ version: WordcraftGame.version,
     words: WORDCRAFT_CONTENT.words.length, sentences: WORDCRAFT_CONTENT.sentences.length,
     metadata: WORDCRAFT_SPEECH_META, voices: WordcraftGame.diagnostics().voices }));
-  assert.equal(state.version, '1.2.0-daily1000');
+  assert.equal(state.version, '1.3.0-cinematic');
   assert.equal(state.words, 800); assert.equal(state.sentences, 200);
   assert.equal(state.metadata.schemaVersion, 2);
   assert.equal(state.voices.pack.qualified, true, 'The app accepts the actual recording metadata');
