@@ -26,14 +26,14 @@ function harness(options = {}) {
   class FakeAudio {
     constructor() {
       if (options.audioThrows) throw new Error('Audio unavailable');
-      this.src = ''; this.duration = 1.2; this.currentTime = 0; this.paused = true;
+      this.src = ''; this.duration = 1.2; this.currentTime = 0; this.paused = true; this.ended = false;
       this.history = []; media.push(this);
     }
     setAttribute() {}
     removeAttribute(name) { if (name === 'src') this.src = ''; }
     load() {}
     play() {
-      this.paused = false; this.history.push(this.src);
+      this.paused = false; this.ended = false; this.history.push(this.src);
       if (options.rejectRecordings && this.src.startsWith('speech/')) {
         const error = new Error('Playback rejected'); error.name = 'NotAllowedError'; return Promise.reject(error);
       }
@@ -231,9 +231,31 @@ test('a rejected media play Promise falls back once and a resolved play Promise 
 
 test('stalled recording watchdog uses exact-language fallback without completing the request early', async () => {
   const h = harness(); await h.audio.unlock();
-  const pending = h.audio.speak('แมว', 'th'); h.advance(8000);
+  const pending = h.audio.speak('แมว', 'th'); h.media[0].onplaying(); h.advance(8000);
   assert.equal(h.utterances.length, 1); assert.equal(h.utterances[0].lang, 'th-TH');
   assert.equal(h.audio.getSpeechDiagnostics().fallbackReason, 'recording-timeout');
   assert.deepEqual(h.completed, []);
   h.utterances[0].onend(); assert.equal(await pending, true); assert.equal(h.timers.size, 0);
+});
+
+test('a delayed ended event cannot make the watchdog repeat a completed recording', async () => {
+  const h = harness(); await h.audio.unlock();
+  const pending = h.audio.speak('cat', 'en');
+  const media = h.media[0], queuedEnd = media.onended;
+  media.onplaying(); media.currentTime = media.duration; media.ended = true;
+  // The media clock finished while the main thread was busy. Its ended event
+  // remains queued behind a watchdog task whose deadline has also elapsed.
+  h.advance(8000);
+  assert.equal(await pending, true); assert.equal(h.utterances.length, 0);
+  assert.equal(h.audio.getSpeechDiagnostics().source, 'recorded');
+  assert.equal(h.audio.getSpeechDiagnostics().status, 'completed');
+  assert.deepEqual(h.completed, [true]); assert.equal(h.timers.size, 0);
+  queuedEnd(); assert.deepEqual(h.completed, [true]);
+
+  const notStarted = harness(); await notStarted.audio.unlock();
+  const unfinished = notStarted.audio.speak('cat', 'en');
+  notStarted.media[0].ended = true; notStarted.advance(8000);
+  assert.equal(notStarted.utterances.length, 1, 'A started event is still required before accepting ended state');
+  assert.deepEqual(notStarted.completed, []);
+  notStarted.utterances[0].onend(); assert.equal(await unfinished, true);
 });
