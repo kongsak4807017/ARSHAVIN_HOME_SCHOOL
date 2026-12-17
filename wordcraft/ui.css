@@ -7,3 +7,20 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .welcome-links{position:absolute;top:max(16px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));display:flex;justify-content:space-between;gap:12px;pointer-events:auto}.welcome-links a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;background:#102e36ed;color:#f2f8df;text-decoration:none;border:2px solid #8eb998;border-radius:8px;font-size:17px;font-weight:700}.welcome-links a:focus-visible{outline:4px solid #fff;outline-offset:3px}@media(max-width:520px){.welcome-links a{font-size:14px;padding:6px 10px}}
+/* Daily practice library: large controls and readable phrases on tablets. */
+.catalog-tools{padding:15px;background:#e8f0df;border:1px solid #c9ddbd;border-radius:16px;margin-bottom:14px}
+.catalog-tools .menu-tabs{margin-bottom:10px}
+.catalog-search{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+.catalog-search label{display:flex;flex-direction:column;gap:6px;font-weight:700;color:#315e42;font-size:15px;min-width:0}
+.catalog-search input,.catalog-search select{width:100%;min-width:0;min-height:50px;padding:10px 12px;border:1px solid #a9c29c;border-radius:10px;background:#fff;color:#234731;font:inherit;font-weight:500}
+.catalog-search input:focus,.catalog-search select:focus{outline:3px solid #719c4f;outline-offset:2px}
+.catalog-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#4c6b45;margin:14px 0;font-size:15px}
+.sentence-catalog p{font-size:21px;color:#2d513c;line-height:1.85}
+.sentence-catalog small{font-size:14px;color:#617656;line-height:1.8}
+.sentence-slots .answer-slot,.sentence-tiles .letter-tile{max-width:100%;overflow-wrap:anywhere;font-size:clamp(23px,3vw,32px)}
+.settings-section-title{margin:24px 0 14px;font-size:22px;color:#315e42}
+.settings-row select{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#voice-diagnostic{overflow-wrap:anywhere}
+.large-text .sentence-catalog p{font-size:25px}
+.large-text .sentence-tiles .letter-tile,.large-text .sentence-slots .answer-slot{font-size:clamp(25px,3.4vw,36px)}
+@media(max-width:560px){.catalog-search{grid-template-columns:1fr}.catalog-tools{padding:11px}.catalog-tools .menu-tabs button{flex:1;white-space:nowrap}.catalog-summary .secondary{width:100%}.sentence-catalog{grid-template-columns:1fr}.settings-row:has(select){align-items:stretch;flex-direction:column;gap:10px}.settings-row select{width:100%;max-width:100%}.word-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.large-text .word-choice{font-size:clamp(27px,6vw,36px)}.sentence-slots,.sentence-tiles{gap:8px}}

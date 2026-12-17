@@ -1,7 +1,8 @@
 /*
  * Wordcraft Audio — bundled whole-word MP3 speech and self-contained SFX.
  * Call unlock() directly from a tap/click before playing anything.
- * Exact text/language matches in WORDCRAFT_SPEECH use same-origin game assets.
+ * Exact text/language matches in a version 2 natural-voice WORDCRAFT_SPEECH pack
+ * use same-origin game assets. The original unreviewed MMS pack is disabled.
  * Other text uses an actually listed Thai or English browser/OS voice; a missing
  * voice is never replaced with another language. There is no runtime external
  * TTS request or microphone. Device speech may itself use the OS voice service.
@@ -19,6 +20,7 @@
   const SILENCE = 0.0001;
   const MP3_DATA_PREFIX = 'data:audio/mpeg;base64,';
   const MAX_MP3_BYTES = 512 * 1024;
+  const RECORDED_SLOW_RATE = 0.9;
   // Ten milliseconds of silent, 8-bit PCM. Reusing the primed media element
   // lets iOS continue playing word clips after the original Start tap.
   const MEDIA_SILENCE = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
@@ -50,9 +52,15 @@
       this._speechSerial = 0;
       this._voices = [];
       this._languageVoices = { th: null, en: null };
+      this._voicePreferences = { th: '', en: '' };
+      this._speechSource = 'auto';
+      this._lastSpeech = { source: 'none', status: 'idle', reason: '', lang: '', text: '', voice: '', recording: '', completed: false };
       this._recordings = Object.create(null);
       this._recordedLanguages = { th: false, en: false };
+      this._recordingCounts = { th: 0, en: 0 };
       this._recordingManifest = null;
+      this._recordingMetadata = null;
+      this._qualifiedPack = false;
       this._recordedAudio = null;
       this._recordingPrimed = false;
       this._recordingPrimePromise = null;
@@ -251,7 +259,7 @@
     }
 
     sfx(name) {
-      if (!this._canSound()) return false;
+      if (!this._canSound() || this._speaking) return false;
       const aliases = { success: 'correct', error: 'wrong', collect: 'coin', attack: 'cast', click: 'tap', chest: 'open' };
       name = aliases[name] || name || 'tap';
       const now = this.ctx.currentTime;
@@ -373,7 +381,8 @@
       try {
         if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(now);
         else { param.cancelScheduledValues(now); param.setValueAtTime(param.value, now); }
-        param.setTargetAtTime(target, now, seconds || 0.035);
+        if (seconds === 0) param.setValueAtTime(target, now);
+        else param.setTargetAtTime(target, now, seconds || 0.035);
       } catch (_) { try { param.value = target; } catch (_) {} }
     }
 
@@ -381,14 +390,16 @@
       if (!this.ctx) return;
       const hidden = global.document && global.document.hidden;
       this._setGain(this._master && this._master.gain, this.muted || hidden ? 0 : this.volume, 0.035);
-      this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0.3 : 1, 0.045);
+      // A short consonant must never compete with an attack/menu sound tail.
+      this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0 : 1, this._speaking ? 0 : 0.045);
       const ambient = this.music && !this.studyMode && !this._speaking && !hidden ? 0.3 : 0;
-      this._setGain(this._musicBus && this._musicBus.gain, ambient, 0.09);
+      this._setGain(this._musicBus && this._musicBus.gain, ambient, this._speaking ? 0 : 0.09);
     }
 
     _normalizeRecordingSource(value, language) {
       if (typeof value !== 'string') return null;
-      const pathMatch = /^speech\/(th|en)-[a-z0-9_-]+\.mp3$/.exec(value);
+      const pathMatch = /^speech-natural\/(th|en)\/[a-f0-9]{24}\.mp3$/.exec(value) ||
+        /^speech\/(th|en)-[a-z0-9_-]+\.mp3$/.exec(value);
       if (pathMatch) return pathMatch[1] === language ? value : null;
       // The standalone export embeds the same trusted game clips. Accept only
       // an MP3 MIME with strict base64; never generic data:, HTML, or a URL.
@@ -408,19 +419,32 @@
 
     _refreshRecordings() {
       const source = global.WORDCRAFT_SPEECH;
-      if (source === this._recordingManifest) return;
+      const metadata = global.WORDCRAFT_SPEECH_META;
+      if (source === this._recordingManifest && metadata === this._recordingMetadata) return;
       this._recordingManifest = source;
+      this._recordingMetadata = metadata;
       this._recordings = Object.create(null);
       this._recordedLanguages = { th: false, en: false };
+      this._recordingCounts = { th: 0, en: 0 };
+      // Old MMS files decoded successfully even when the actual word lasted
+      // only 128–176 ms. Successful decoding is not a pronunciation review.
+      // Require the explicit new pack contract; never silently fall back to it.
+      this._qualifiedPack = !!(metadata && metadata.schemaVersion === 2 && metadata.engine === 'edge-tts' &&
+        metadata.voices && typeof metadata.voices === 'object');
+      if (!this._qualifiedPack) return;
       if (!source || typeof source !== 'object' || Array.isArray(source)) return;
       for (const [key, value] of Object.entries(source)) {
         const match = /^(th|en)\|(.+)$/u.exec(key);
         if (!match) continue;
+        const packVoice = String(metadata.voices[match[1]] || '').toLowerCase();
+        if (!packVoice.startsWith(match[1] + '-') || !packVoice.endsWith('neural')) continue;
         const recording = this._normalizeRecordingSource(value, match[1]);
         if (!recording) continue;
         const text = match[2].trim().normalize('NFC');
         if (!text) continue;
-        this._recordings[match[1] + '|' + text] = recording;
+        const lookup = match[1] + '|' + text;
+        if (!this._recordings[lookup]) this._recordingCounts[match[1]] += 1;
+        this._recordings[lookup] = recording;
         this._recordedLanguages[match[1]] = true;
       }
     }
@@ -483,12 +507,49 @@
         const matches = this._voices.filter((voice) => languageOf(voice).split('-')[0] === language);
         const rank = (voice) => {
           const tag = languageOf(voice);
-          return (voice.localService ? 8 : 0) + (tag === (language === 'th' ? 'th-th' : 'en-us') ? 4 : 0) + (voice.default ? 1 : 0);
+          const selected = this._voicePreferences[language] === this._voiceId(voice);
+          // A device's plain local voice need not outrank its natural voice.
+          // Names are a preference hint, never proof of pronunciation quality.
+          const natural = /natural|neural|enhanced|premium|google/i.test(String(voice.name || ''));
+          return (selected ? 1000 : 0) + (natural ? 32 : 0) +
+            (tag === (language === 'th' ? 'th-th' : 'en-us') ? 8 : 0) +
+            (voice.localService ? 2 : 0) + (voice.default ? 1 : 0);
         };
         matches.sort((a, b) => rank(b) - rank(a));
         this._languageVoices[language] = matches[0] || null;
       }
       return this.voiceStatus();
+    }
+
+    _voiceId(voice) {
+      return voice ? String(voice.voiceURI || voice.name || voice.lang || '') : '';
+    }
+
+    getVoices(lang = 'th') {
+      const language = String(lang || '').toLowerCase().replace(/_/g, '-').split('-')[0];
+      if (language !== 'th' && language !== 'en') return [];
+      this.refreshVoices();
+      return this._voices.filter(voice => String(voice.lang || '').toLowerCase().replace(/_/g, '-').split('-')[0] === language)
+        .map(voice => ({ id: this._voiceId(voice), name: String(voice.name || voice.lang),
+          lang: String(voice.lang), localService: !!voice.localService, selected: voice === this._languageVoices[language] }));
+    }
+
+    setVoicePreference(lang, voiceId = '') {
+      const language = String(lang || '').toLowerCase().replace(/_/g, '-').split('-')[0];
+      if (language !== 'th' && language !== 'en') return false;
+      this._voicePreferences[language] = String(voiceId || '');
+      this.refreshVoices();
+      return true;
+    }
+
+    setSpeechSource(source = 'auto') {
+      this._speechSource = source === 'device' ? 'device' : 'auto';
+      return this._speechSource;
+    }
+
+    getSpeechDiagnostics() {
+      return { ...this._lastSpeech, sourcePreference: this._speechSource,
+        voicePreferences: { ...this._voicePreferences }, pack: this.voiceStatus().pack };
     }
 
     voiceStatus() {
@@ -499,21 +560,33 @@
       const device = { th: native && !!this._languageVoices.th, en: native && !!this._languageVoices.en };
       const recorded = { th: media && this._recordedLanguages.th, en: media && this._recordedLanguages.en };
       return {
-        th: device.th || recorded.th,
-        en: device.en || recorded.en,
+        th: device.th || (this._speechSource !== 'device' && recorded.th),
+        en: device.en || (this._speechSource !== 'device' && recorded.en),
         supported: native || (media && (recorded.th || recorded.en)),
         device,
-        recorded
+        recorded,
+        sourcePreference: this._speechSource,
+        selectedVoices: { th: this._voiceId(this._languageVoices.th), en: this._voiceId(this._languageVoices.en) },
+        voiceCounts: { th: this._voices.filter(v => /^th(?:-|_|$)/i.test(v.lang || '')).length,
+          en: this._voices.filter(v => /^en(?:-|_|$)/i.test(v.lang || '')).length },
+        recordingCounts: { ...this._recordingCounts, total: this._recordingCounts.th + this._recordingCounts.en },
+        legacyDisabled: !!this._recordingManifest && !this._qualifiedPack,
+        pack: { qualified: this._qualifiedPack,
+          qualityGate: this._qualifiedPack ? 'natural-voice-pack' : 'legacy-or-missing-pack',
+          pronunciationReviewed: !!(this._qualifiedPack && this._recordingMetadata.humanPronunciationReviewed),
+          engine: this._qualifiedPack ? this._recordingMetadata.engine : null,
+          voices: this._qualifiedPack ? { ...this._recordingMetadata.voices } : {} }
       };
     }
 
-    canSpeak(text, lang = 'th') {
+    canSpeak(text, lang = 'th', options = {}) {
       if (this._disposed) return false;
       const language = String(lang || 'th').toLowerCase().replace(/_/g, '-').split('-')[0];
       const phrase = String(text === undefined || text === null ? '' : text).trim().normalize('NFC');
       if (!phrase || (language !== 'th' && language !== 'en')) return false;
       this.refreshVoices();
-      return !!(this._supportsRecordedSpeech() && this._recordingFor(phrase, language)) ||
+      const source = options && options.source || this._speechSource;
+      return !!(source !== 'device' && this._supportsRecordedSpeech() && this._recordingFor(phrase, language)) ||
         !!(this._supportsNativeSpeech() && this._languageVoices[language]);
     }
 
@@ -522,30 +595,38 @@
       return 'ยังไม่มีเสียงสำหรับข้อความนี้ ลองอ่านจากตัวอย่าง หรือเปิดเสียงอ่าน' + label + 'ในอุปกรณ์';
     }
 
-    speak(text, lang = 'th', slow = false) {
+    speak(text, lang = 'th', slow = false, options = {}) {
       // Settle old work before cancel(): some engines synchronously fire error.
       this._cancelSpeech(false);
       const language = String(lang || 'th').toLowerCase().replace(/_/g, '-').split('-')[0];
       const phrase = String(text === undefined || text === null ? '' : text).trim().normalize('NFC');
-      if (this._disposed || !phrase) return Promise.resolve(false);
+      this._lastSpeech = { source: 'none', status: 'requested', reason: '', lang: language,
+        text: phrase, voice: '', recording: '', fallbackFrom: '', fallbackReason: '', completed: false };
+      const unavailable = reason => {
+        this._lastSpeech.status = 'unavailable';
+        this._lastSpeech.reason = reason;
+        return Promise.resolve(false);
+      };
+      if (this._disposed || !phrase) return unavailable(this._disposed ? 'disposed' : 'empty-text');
       if (!this._unlocked) {
         this._status('แตะเริ่มเกมหรือปุ่มเสียงก่อน แล้วกดฟังอีกครั้ง');
-        return Promise.resolve(false);
+        return unavailable('gesture-required');
       }
       if (this.muted || this.volume <= 0) {
         this._status('เปิดเสียงก่อนกดฟังคำ หรือเลือกโหมดช่วยอ่าน');
-        return Promise.resolve(false);
+        return unavailable('muted');
       }
       if (language !== 'th' && language !== 'en') {
         this._status('เกมนี้มีเสียงอ่านภาษาไทยและภาษาอังกฤษเท่านั้น');
-        return Promise.resolve(false);
+        return unavailable('unsupported-language');
       }
       this.refreshVoices();
-      const recording = this._recordingFor(phrase, language);
+      const source = options && options.source || this._speechSource;
+      const recording = source === 'device' ? null : this._recordingFor(phrase, language);
       if (recording && this._supportsRecordedSpeech()) return this._speakRecorded(phrase, language, slow, recording);
       if (!this._supportsNativeSpeech()) {
         this._status(this._missingTextMessage(language));
-        return Promise.resolve(false);
+        return unavailable('no-language-voice');
       }
       return new Promise((resolve) => {
         const job = {
@@ -564,6 +645,8 @@
         };
         this._speechJob = job;
         this._speaking = true;
+        this._lastSpeech.source = 'device';
+        this._lastSpeech.status = 'queued';
         this._updateMix();
         this._tryStartSpeech(job);
       });
@@ -571,10 +654,6 @@
 
     _speakRecorded(phrase, language, slow, recording) {
       const media = this._ensureRecordedAudio();
-      if (!media) {
-        this._status('เปิดเสียงคำนี้ไม่ได้ ลองกดฟังอีกครั้ง หรืออ่านจากตัวอย่าง');
-        return Promise.resolve(false);
-      }
       return new Promise((resolve) => {
         const job = {
           kind: 'recorded', serial: ++this._speechSerial, resolve,
@@ -583,33 +662,37 @@
         };
         this._speechJob = job;
         this._speaking = true;
+        this._lastSpeech.source = 'recorded';
+        this._lastSpeech.status = 'queued';
+        this._lastSpeech.recording = recording;
+        this._lastSpeech.voice = String(this._recordingMetadata.voices[language]);
         this._updateMix();
-        const current = () => !job.settled && this._speechJob === job && !this._disposed;
+        if (!media) {
+          this._fallbackToNative(job, 'recording-unavailable');
+          return;
+        }
+        const current = () => !job.settled && job.kind === 'recorded' && this._speechJob === job && !this._disposed;
         const timedOut = () => {
           if (!current()) return;
-          this._cancelSpeech(true);
-          this._status('เสียงคำนี้ไม่ตอบสนอง ลองกดฟังอีกครั้ง หรืออ่านจากตัวอย่าง');
+          this._fallbackToNative(job, 'recording-timeout');
         };
         const armWatchdog = () => {
           if (!current()) return;
           if (job.watchdog !== null) global.clearTimeout(job.watchdog);
           const duration = Number.isFinite(media.duration) ? media.duration : 0;
-          const timeout = clamp(duration / (job.slow ? 0.78 : 1) * 1000 + 3500, 8000, 45000);
+          const timeout = clamp(duration / (job.slow ? RECORDED_SLOW_RATE : 1) * 1000 + 3500, 8000, 45000);
           job.watchdog = global.setTimeout(timedOut, timeout);
         };
         const failed = error => {
           if (!current()) return;
-          this._finishSpeech(job, false, true);
-          this._status(error && error.name === 'NotAllowedError'
-            ? 'แตะปุ่มลำโพงอีกครั้งเพื่อเปิดเสียงคำนี้'
-            : 'เปิดเสียงคำนี้ไม่ได้ ลองกดฟังอีกครั้ง หรืออ่านจากตัวอย่าง');
+          this._fallbackToNative(job, error && error.name || 'recording-error');
         };
         try {
           media.pause();
           media.src = recording;
           media.volume = this.volume;
           media.muted = false;
-          media.playbackRate = job.slow ? 0.78 : 1;
+          media.playbackRate = job.slow ? RECORDED_SLOW_RATE : 1;
           media.preservesPitch = true;
           if ('webkitPreservesPitch' in media) media.webkitPreservesPitch = true;
           if ('mozPreservesPitch' in media) media.mozPreservesPitch = true;
@@ -618,6 +701,7 @@
           media.onplaying = () => {
             if (!current()) return;
             job.started = true;
+            this._lastSpeech.status = 'playing';
             this._recordingPrimed = true;
             armWatchdog();
           };
@@ -630,6 +714,43 @@
           // Only the current media element's ended event may resolve true.
         } catch (error) { failed(error); }
       });
+    }
+
+    _releaseRecordedMedia(job) {
+      const media = job && job.media;
+      if (!media) return;
+      media.onloadedmetadata = null;
+      media.onplaying = null;
+      media.onended = null;
+      media.onerror = null;
+      try { media.pause(); } catch (_) {}
+      try { media.currentTime = 0; } catch (_) {}
+      // Keep the unlocked element, but release the failed/finished request.
+      try { media.removeAttribute('src'); media.load(); } catch (_) {}
+      job.media = null;
+    }
+
+    _fallbackToNative(job, reason) {
+      if (!job || job.settled || job.kind !== 'recorded' || this._speechJob !== job || this._disposed) return;
+      this._releaseRecordedMedia(job);
+      if (job.watchdog !== null) global.clearTimeout(job.watchdog);
+      job.watchdog = null;
+      this._lastSpeech.fallbackFrom = 'recorded';
+      this._lastSpeech.fallbackReason = reason;
+      if (!this._supportsNativeSpeech()) {
+        this._finishSpeech(job, false, true, 'no-language-voice');
+        this._status('เปิดเสียงคำนี้ไม่ได้ ใช้ปุ่มดูคำเพื่อฝึกต่อได้');
+        return;
+      }
+      // Reuse the same job, Promise and completion callback. No momentary mix
+      // reset, queued duplicate, second callback, or different-language voice.
+      job.kind = 'native';
+      job.started = false;
+      job.voiceDeadline = Date.now() + 1400;
+      this._lastSpeech.source = 'device';
+      this._lastSpeech.voice = '';
+      this._lastSpeech.status = 'queued';
+      this._tryStartSpeech(job);
     }
 
     _tryStartSpeech(job) {
@@ -646,32 +767,41 @@
           return;
         }
         this._status(this._missingTextMessage(job.lang));
-        this._finishSpeech(job, false, true);
+        this._finishSpeech(job, false, true, 'no-language-voice');
         return;
       }
-      const utterance = new global.SpeechSynthesisUtterance(job.text);
+      let utterance;
+      try {
+        utterance = new global.SpeechSynthesisUtterance(job.text);
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+        utterance.rate = job.slow ? 0.82 : 0.95;
+        utterance.pitch = 1;
+        utterance.volume = this.volume;
+      } catch (_) {
+        this._finishSpeech(job, false, true, 'device-error');
+        this._status('เปิดเสียงอ่านไม่ได้ เลือกโหมดช่วยอ่านเพื่อเล่นต่อได้');
+        return;
+      }
       job.utterance = utterance;
       job.started = true;
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-      utterance.rate = job.slow ? (job.lang === 'th' ? 0.72 : 0.7) : (job.lang === 'th' ? 0.9 : 0.9);
-      utterance.pitch = 1.03;
-      utterance.volume = this.volume;
+      this._lastSpeech.voice = this._voiceId(voice);
       const playTimeout = clamp(4000 + Array.from(job.text).length * 220 / utterance.rate, 8000, 45000);
       const timedOut = () => {
         if (this._speechJob !== job || job.settled) return;
-        this._cancelSpeech(true);
+        this._cancelSpeech(true, 'timeout');
         this._status('เสียงอ่านไม่ตอบสนอง ลองกดฟังอีกครั้ง หรือใช้โหมดช่วยอ่าน');
       };
       utterance.onstart = () => {
         if (job.settled || this._speechJob !== job) return;
+        this._lastSpeech.status = 'playing';
         if (job.watchdog !== null) global.clearTimeout(job.watchdog);
         job.watchdog = global.setTimeout(timedOut, playTimeout);
       };
       utterance.onend = () => this._finishSpeech(job, true, true);
       utterance.onerror = (event) => {
         if (job.settled || this._speechJob !== job) return;
-        this._finishSpeech(job, false, true);
+        this._finishSpeech(job, false, true, event && event.error || 'device-error');
         if (!event || (event.error !== 'interrupted' && event.error !== 'canceled')) {
           this._status('อ่านเสียงไม่ได้ในครั้งนี้ ลองกดฟังอีกครั้ง หรือเลือกโหมดช่วยอ่าน');
         }
@@ -681,12 +811,12 @@
         if (this._speech.paused && typeof this._speech.resume === 'function') this._speech.resume();
         this._speech.speak(utterance);
       } catch (_) {
-        this._finishSpeech(job, false, true);
+        this._finishSpeech(job, false, true, 'device-error');
         this._status('เปิดเสียงอ่านไม่ได้ เลือกโหมดช่วยอ่านเพื่อเล่นต่อได้');
       }
     }
 
-    _finishSpeech(job, completed, notify) {
+    _finishSpeech(job, completed, notify, reason = '') {
       if (!job || job.settled) return;
       job.settled = true;
       if (job.voiceWaitTimer !== null) global.clearTimeout(job.voiceWaitTimer);
@@ -697,18 +827,11 @@
         job.utterance.onerror = null;
       }
       const current = this._speechJob === job;
-      if (current && job.media) {
-        const media = job.media;
-        media.onloadedmetadata = null;
-        media.onplaying = null;
-        media.onended = null;
-        media.onerror = null;
-        try { media.pause(); } catch (_) {}
-        try { media.currentTime = 0; } catch (_) {}
-        // Keep the unlocked element, but release the previous clip and request.
-        try { media.removeAttribute('src'); media.load(); } catch (_) {}
-      }
+      if (current && job.media) this._releaseRecordedMedia(job);
       if (current) {
+        this._lastSpeech.status = completed ? 'completed' : (reason && reason !== 'cancelled' ? 'failed' : 'cancelled');
+        this._lastSpeech.reason = completed ? '' : reason || 'cancelled';
+        this._lastSpeech.completed = !!completed;
         this._speechJob = null;
         this._speaking = false;
         this._updateMix();
@@ -719,10 +842,10 @@
       }
     }
 
-    _cancelSpeech(notify) {
+    _cancelSpeech(notify, reason = 'cancelled') {
       const job = this._speechJob;
       if (job) {
-        this._finishSpeech(job, false, false);
+        this._finishSpeech(job, false, false, reason);
         try { if (job.kind === 'native' && this._speech) this._speech.cancel(); } catch (_) {}
         // A UI callback may immediately request another utterance. Notify only
         // after cancellation so that the new utterance cannot be cancelled here.

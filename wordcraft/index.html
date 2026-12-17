@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon192.png">
   <link rel="stylesheet" href="vendor/fonts.css">
-  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="ui.css?v=daily1000-v1">
 </head>
 <body>
   <div id="world" aria-label="โลกบล็อกสามมิติ แตะพื้นเพื่อเดิน แตะมอนสเตอร์เพื่อเข้าหา"></div>
@@ -46,7 +46,7 @@
   <section id="welcome" class="welcome hidden" aria-label="เริ่มผจญภัย">
     <nav class="welcome-links" aria-label="บ้านเรียนและเกม"><a href="../index.html">← บ้านเรียน</a><a href="../world/index.html">52 ภารกิจนักสำรวจ →</a></nav>
     <div class="wordmark"><div class="edition">บ้านเรียนอาชวิน · A WORLD OF WORDS</div><h1>ARSHAVIN<br><span>WORDCRAFT</span></h1><p>ผจญภัยนักสะกด</p></div>
-    <div class="start-card panel"><div class="start-owl" aria-hidden="true">🦉</div><div><h2>คำของเรา มีพลัง!</h2><p>ฟังคำ สะกดให้ครบ แล้วปล่อยพลัง<br>ปราบมอนสเตอร์ • คราฟต์ของ • สร้างโลก</p></div><button id="start-btn" class="primary big">เริ่มผจญภัย <span>✦</span></button><small>ภาษาไทย + English · ไม่จับเวลา · มีออริคอยช่วย</small></div>
+    <div class="start-card panel"><div class="start-owl" aria-hidden="true">🦉</div><div><h2>คำของเรา มีพลัง!</h2><p>ฟังคำ สะกดให้ครบ แล้วปล่อยพลัง<br>คำควบกล้ำ • ห นำ • ประโยคใช้ทุกวัน</p></div><button id="start-btn" class="primary big">เริ่มผจญภัย <span>✦</span></button><small>1,000 แบบฝึก · ไทย + English · ไม่จับเวลา</small></div>
   </section>
 
   <section id="challenge" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="challenge-title">
@@ -55,7 +55,7 @@
       <div class="challenge-meta"><span id="language-label" class="language-badge">ภาษาไทย</span><div class="steps"><span id="step-listen" class="active">1 ฟัง</span><i></i><span id="step-spell">2 สะกด</span></div><span id="challenge-level">เริ่มต้น</span></div>
       <div id="challenge-content"></div>
       <div id="challenge-feedback" role="status" aria-live="polite"></div>
-      <footer class="challenge-footer"><button id="listen-btn" class="secondary">🔊 ฟังอีกครั้ง</button><button id="slow-btn" class="secondary">🐢 ฟังช้า</button><button id="hint-btn" class="hint-button">💡 ช่วยทีละนิด</button></footer>
+      <footer class="challenge-footer"><button id="listen-btn" class="secondary">🔊 ฟังอีกครั้ง</button><button id="slow-btn" class="secondary">🐢 ฟังช้า</button><button id="audio-help-btn" class="hint-button">👀 เสียงไม่ชัด / ดูคำ</button><button id="hint-btn" class="hint-button">💡 ช่วยทีละนิด</button></footer>
     </div>
   </section>
 
@@ -65,12 +65,14 @@
   <div id="session-prompt" class="session-prompt hidden panel"><span>🦉 เล่นมา 15 นาทีแล้ว พักสายตาสักนิดไหม?</span><button id="rest-btn">พักก่อน</button><button id="keep-playing-btn">เล่นต่อ</button></div>
   <noscript>เกมนี้ต้องเปิด JavaScript ในเบราว์เซอร์จึงจะเล่นได้</noscript>
   <script src="vendor/three.min.js" defer></script>
-  <script src="content.js" defer></script>
-  <script src="speech-manifest.js" defer></script>
-  <script src="audio.js" defer></script>
+  <script src="content-th-daily.js?v=daily1000-v1" defer></script>
+  <script src="content-en-daily.js?v=daily1000-v1" defer></script>
+  <script src="content.js?v=daily1000-v1" defer></script>
+  <script src="speech-manifest.js?v=daily1000-v1" defer></script>
+  <script src="audio.js?v=daily1000-v1" defer></script>
   <script src="software-renderer.js" defer></script>
   <script src="world.js" defer></script>
-  <script src="rules.js" defer></script>
-  <script src="game.js" defer></script>
+  <script src="rules.js?v=daily1000-v1" defer></script>
+  <script src="game.js?v=daily1000-v1" defer></script>
 </body>
 </html>

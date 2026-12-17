@@ -11,6 +11,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   speech:
+    if: github.ref == 'refs/heads/feature/wordcraft-daily-1000'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -29,6 +32,21 @@ jobs:
       - name: Build complete public curriculum audio
         if: hashFiles('tools/wordcraft-speech-corpus.json') != ''
         run: python tools/build-natural-speech.py
+      - name: Commit generated speech to the feature branch
+        if: hashFiles('tools/wordcraft-speech-corpus.json') != ''
+        shell: bash
+        run: |
+          current_head=$(git ls-remote origin refs/heads/feature/wordcraft-daily-1000 | cut -f1)
+          if [ "$current_head" != "$GITHUB_SHA" ]; then
+            echo "A newer curriculum is queued; retain this build as a reusable artifact and cache."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add wordcraft/speech-natural wordcraft/speech-manifest.js
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Build natural Thai and English teaching speech assets'
+          git push origin HEAD:refs/heads/feature/wordcraft-daily-1000
       - uses: actions/upload-artifact@v4
         if: always()
         with:
