@@ -32,7 +32,9 @@ async def build(args):
     voices = {voice["ShortName"] for voice in await edge_tts.list_voices()}
     if not set(VOICES.values()) <= voices:
         raise RuntimeError("Required Thai and English voices are unavailable")
-    semaphore = asyncio.Semaphore(2)
+    # Keep bulk synthesis serial and leave space between requests. A closed
+    # connection must reduce service pressure, never increase retry volume.
+    semaphore = asyncio.Semaphore(1)
     failed = asyncio.Event()
     records = []
     recovery_budget = 3
@@ -69,7 +71,7 @@ async def build(args):
                                 raise
                             recovery_budget -= 1
                             print('Temporary connection closure; one delayed retry for ' + key, flush=True)
-                            await asyncio.sleep(20)
+                            await asyncio.sleep(45)
                         except Exception:
                             temporary.unlink(missing_ok=True)
                             raise
@@ -88,7 +90,7 @@ async def build(args):
                 if len(records) % 50 == 0 or args.probe:
                     print(f"Built {len(records)}/{len(rows)}: {key}", flush=True)
                 if generated:
-                    await asyncio.sleep(.3)
+                    await asyncio.sleep(1)
             except Exception:
                 failed.set()
                 if target.exists() and target.stat().st_size < 1500:
