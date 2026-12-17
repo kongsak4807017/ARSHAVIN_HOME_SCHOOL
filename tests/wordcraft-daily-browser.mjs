@@ -12,6 +12,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'qa/wordcraft-daily');
 await mkdir(output, { recursive: true });
 const report = { checks: [], runtimeErrors: [], decodedAudio: [], pronunciationReviewed: false };
+const mediaOnly = process.argv.includes('--media-only');
 const mime = { '.html':'text/html;charset=utf-8', '.js':'text/javascript', '.css':'text/css',
   '.json':'application/json', '.mp3':'audio/mpeg', '.svg':'image/svg+xml', '.png':'image/png',
   '.ttf':'font/ttf', '.webmanifest':'application/manifest+json' };
@@ -114,6 +115,7 @@ async function noOverflow(selector, label) {
 
 try {
   browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  if (!mediaOnly) {
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, serviceWorkers: 'block' });
   await context.addInitScript(installFixture, { mocked: true });
   page = await context.newPage();
@@ -265,6 +267,7 @@ try {
   assert.deepEqual(report.runtimeErrors, []);
   passed('Exact-language voice previews, diagnostics and source/voice/focus persistence');
   await context.close();
+  }
 
   const real = await browser.newContext({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });
   await real.addInitScript(installFixture, { mocked: false });
@@ -288,6 +291,7 @@ try {
     assert.deepEqual(pack.missing, [], 'Natural pack covers every challenge word and sentence');
     for (const clip of pack.picks) {
       assert.match(clip.path, /^speech-natural\/(th|en)\/[a-f0-9]{24}\.mp3$/);
+      console.log('Wordcraft media: checking', clip.lang, clip.text, clip.path);
       const decoded = await page.evaluate(async clip => {
         const response = await fetch(clip.path); if (!response.ok) throw Error(`Audio HTTP ${response.status}: ${clip.path}`);
         const bytes = await response.arrayBuffer(); const ctx = new AudioContext();
@@ -299,11 +303,27 @@ try {
           rms = Math.sqrt(rms / samples.length);
         } finally { await ctx.close(); }
         const media = new Audio(clip.path); media.preload = 'auto';
+        const trace = [], started = performance.now();
+        const state = () => ({ currentTime: media.currentTime, duration: media.duration,
+          paused: media.paused, ended: media.ended, seeking: media.seeking,
+          readyState: media.readyState, networkState: media.networkState,
+          error: media.error && { code: media.error.code, message: media.error.message },
+          visibility: document.visibilityState, hidden: document.hidden,
+          activated: navigator.userActivation?.hasBeenActive, src: media.currentSrc });
+        const note = event => trace.push({ event, elapsed: Math.round(performance.now() - started), ...state() });
+        for (const name of ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough',
+          'play', 'playing', 'pause', 'waiting', 'stalled', 'suspend', 'seeking', 'seeked', 'timeupdate', 'ended', 'error', 'abort', 'emptied']) {
+          media.addEventListener(name, () => note(name));
+        }
         const events = []; let pauseChecked = false, resumeTimer, settled = false;
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => done(Error('Audio playback timed out')), Math.max(8000, duration * 2500 + 3000));
           function done(error) {
             if (settled) return; settled = true; clearTimeout(timer); clearTimeout(resumeTimer);
+            if (error) {
+              window.__qaMediaFailure = { ...clip, decoded: { duration, peak, rms, bytes: bytes.byteLength }, events, state: state(), trace };
+              error = Error(error.message + ': ' + JSON.stringify(window.__qaMediaFailure));
+            }
             media.onplaying = media.onended = media.onerror = null;
             media.pause(); media.removeAttribute('src'); media.load(); error ? reject(error) : resolve();
           }
@@ -313,16 +333,17 @@ try {
             if (!pauseChecked) {
               pauseChecked = true; media.pause(); if (!media.paused) { done(Error('Pause failed')); return; }
               events.push('paused'); media.currentTime = 0;
-              resumeTimer = setTimeout(() => media.play().catch(done), 30);
+              resumeTimer = setTimeout(() => { note('resume-call'); media.play().then(() => note('resume-resolved')).catch(done); }, 30);
             }
           };
           media.onended = () => { events.push('ended'); done(); };
-          media.play().catch(done);
+          note('initial-play-call'); media.play().then(() => note('initial-play-resolved')).catch(done);
         });
-        return { ...clip, bytes: bytes.byteLength, durationSeconds: duration, peak, rms, events };
+        return { ...clip, bytes: bytes.byteLength, durationSeconds: duration, peak, rms, events, trace };
       }, clip);
       assert.ok(decoded.durationSeconds > .2 && decoded.durationSeconds < 30 && decoded.peak > .01 && decoded.rms > .001, clip.text + ': non-empty finite audio');
       assert.deepEqual(decoded.events, ['playing', 'paused', 'playing', 'ended']); report.decodedAudio.push(decoded);
+      console.log('Wordcraft media: passed', clip.lang, clip.text, JSON.stringify(decoded.events));
     }
     passed('Six natural MP3s decode, pause, resume and finish with real browser audio; all challenge items have a clip');
   } else {
@@ -334,6 +355,7 @@ try {
   report.passed = true;
 } catch (error) {
   report.failure = error.stack || error.message;
+  if (page && !page.isClosed()) report.mediaFailure = await page.evaluate(() => window.__qaMediaFailure || null).catch(() => null);
   if (page && !page.isClosed()) await page.screenshot({ path: resolve(output, 'failure.png') }).catch(() => {});
   throw error;
 } finally {

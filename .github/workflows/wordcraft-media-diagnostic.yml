@@ -1,0 +1,41 @@
+name: Wordcraft media diagnostic
+on:
+  push:
+    branches: [feature/wordcraft-media-diagnostic]
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/wordcraft-daily-browser.mjs --media-only
+        env:
+          REQUIRE_NATURAL_SPEECH: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wordcraft-media-diagnostic
+          path: qa/wordcraft-daily/*
+          if-no-files-found: warn
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/wordcraft-upgrade-browser.mjs
