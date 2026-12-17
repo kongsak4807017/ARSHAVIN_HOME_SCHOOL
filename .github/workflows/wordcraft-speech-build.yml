@@ -15,8 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install edge-tts==7.4.2
-      - run: ffprobe -version
+      - run: python -m pip install edge-tts==7.4.2 mutagen==1.47.0
       - name: Probe both languages before building the pack
         run: python tools/build-natural-speech.py --probe
       - name: Build complete public curriculum audio

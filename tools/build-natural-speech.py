@@ -9,10 +9,10 @@ import asyncio
 import hashlib
 import json
 import pathlib
-import subprocess
 from datetime import datetime, timezone
 
 import edge_tts
+from mutagen.mp3 import MP3
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 VOICES = {"th": "th-TH-PremwadeeNeural", "en": "en-US-AriaNeural"}
@@ -51,11 +51,8 @@ async def build(args):
                     spoken_text = text if text[-1] in ".!?。ฯ" else text + "."
                     # The client owns the supported service protocol. Do not patch it.
                     await edge_tts.Communicate(spoken_text, VOICES[lang], rate=RATE, pitch="+0Hz").save(str(target))
-                info = json.loads(subprocess.check_output([
-                    "ffprobe", "-v", "error", "-show_entries", "format=duration:stream=sample_rate,channels",
-                    "-of", "json", str(target)
-                ], text=True))
-                duration = float(info["format"]["duration"])
+                info = MP3(target).info
+                duration = info.length
                 data = target.read_bytes()
                 if duration < .35 or len(data) < 1500:
                     raise RuntimeError("Unexpectedly short or empty recording for " + key)
@@ -63,7 +60,7 @@ async def build(args):
                           "path": "speech-natural/" + lang + "/" + target.name,
                           "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                           "durationSeconds": round(duration, 4),
-                          "sampleRate": int(info["streams"][0]["sample_rate"]),
+                          "sampleRate": info.sample_rate,
                           "humanPronunciationReviewed": False}
                 records.append(record)
                 if len(records) % 50 == 0 or args.probe:
