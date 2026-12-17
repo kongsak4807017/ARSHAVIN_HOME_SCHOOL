@@ -327,7 +327,7 @@ try {
   if (runGallery) {
     await openMoves();
     const previewLedger = ledger(await snapshot());
-    for (const tier of [1, 2, 3, 4]) {
+    for (const tier of [4, 3, 2, 1]) {
       await page.locator(`[data-power-tier="${tier}"]`).click();
       const moves = content.moves.filter(m => m.tier === tier);
       assert.deepEqual((await page.locator('[data-preview-move]').evaluateAll(nodes => nodes.map(n => n.dataset.previewMove))).sort(), moves.map(m => m.id).sort());

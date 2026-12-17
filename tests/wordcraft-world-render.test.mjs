@@ -130,6 +130,28 @@ test('real cinematic FX bypasses the paused cache, receives wall time, and leave
   world.dispose();
 });
 
+test('tiers 1 and 2 keep an unsettled follow camera fixed throughout a paused preview', () => {
+  for (const moveId of ['t1-01', 't2-01']) {
+    const { world, fx, tick } = setup();
+    world.start(); world.setMove(1, 0); tick(1000);
+    // Pause immediately after a real movement step, before camera smoothing
+    // reaches the player's new position. A fully settled fixture hides drift.
+    world.setPaused(true); tick(1016);
+    const target = JSON.stringify(world._cameraTarget), camera = cameraState(world.camera);
+    assert.ok(Math.abs(world.player.x * .72 - world._cameraTarget.x) > .0001);
+    fx.play({ moveId, preview: true });
+    tick(1032); tick(1216);
+    assert.equal(fx.active, true);
+    assert.equal(cameraState(world.camera), camera, moveId + ' must not resume normal follow during FX');
+    assert.equal(JSON.stringify(world._cameraTarget), target, moveId + ' must not advance the follow target');
+    tick(4000); tick(4016);
+    assert.equal(fx.active, false);
+    assert.equal(cameraState(world.camera), camera, moveId + ' must keep the same camera after cleanup');
+    assert.equal(JSON.stringify(world._cameraTarget), target);
+    world.dispose();
+  }
+});
+
 test('skipping or cancelling between RAFs repaints removed preview geometry exactly once', () => {
   for (const method of ['skip', 'cancel']) {
     const { world, fx, tick } = setup();

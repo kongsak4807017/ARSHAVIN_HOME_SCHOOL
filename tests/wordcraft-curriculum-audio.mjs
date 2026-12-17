@@ -266,11 +266,14 @@ function installObservation() {
       const mix = qa.mixState();
       if (!mix.speaking || mix.activeVoices !== 0 || mix.music.playing ||
           mix.music.pausedReason !== 'speech') result.mix.violations.push(mix);
-      // Let the analyser window and native AudioParam render quantum advance.
-      // Same-task gain.value is not a reliable measure of rendered output.
+      // Let the finite analyser window drain. With every source disconnected,
+      // Chromium may retain an AudioParam.value from its last processed block;
+      // that getter is diagnostic, while actual PCM/source state gates silence.
       if (performance.now() - at >= 100) {
-        if (!Number.isFinite(mix.sfxGain) || !Number.isFinite(mix.musicGain) ||
-            Math.abs(mix.sfxGain) > 1e-7 || Math.abs(mix.musicGain) > 1e-7) result.mix.violations.push(mix);
+        const gains = { elapsedMs: Math.round(performance.now() - at),
+          sfxGain: mix.sfxGain, musicGain: mix.musicGain, activeVoices: mix.activeVoices };
+        if (!result.mix.firstGainObservation) result.mix.firstGainObservation = gains;
+        result.mix.lastGainObservation = gains;
         const peak = qa.synthPeak(); result.mix.observations += 1;
         if (peak === null) result.mix.violations.push({ reason: 'Non-finite synth PCM' });
         else result.mix.maxSynthPeakDuringSpeech = Math.max(result.mix.maxSynthPeakDuringSpeech, peak);
@@ -382,7 +385,7 @@ async function runGate() {
     assert.equal(result.mix.immediate.studyMode, false); assert.equal(result.mix.immediate.visibility, 'visible');
     assert.equal(result.mix.immediate.activeVoices, 0); assert.equal(result.mix.immediate.music.pausedReason, 'speech');
     assert.equal(result.mix.sfxDuringAccepted, false, 'Speech blocks new SFX');
-    assert.deepEqual(result.mix.violations, [], 'No music/SFX voices or nonzero gain returned during speech');
+    assert.deepEqual(result.mix.violations, [], 'No synth voices or resumed BGM returned during actual speech playback');
     assert.ok(result.mix.observations >= 1, 'Actual synth output was sampled while the recording played');
     assert.ok(result.mix.maxSynthPeakDuringSpeech <= 1e-6, 'Real synth analyser output was silent during speech');
     await page.waitForFunction(() => __curriculumQA.audio.getMusicStatus().playing &&

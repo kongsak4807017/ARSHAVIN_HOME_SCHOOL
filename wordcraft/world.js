@@ -1540,7 +1540,9 @@
       this._updateEffects(dt);
       this._syncActorInstances();
       if (this._buildBirths.some(v => this._age - v < 0.4)) this._updateBuilds();
-      if (!still) this._updateCamera(dt);
+      // Freeze normal follow for every FX tier. Lower tiers intentionally keep
+      // the existing view; upper tiers own and restore their cinematic camera.
+      if (!still && !cinematic) this._updateCamera(dt);
       // Cinematics use wall time; capped physics steps must not stretch a
       // 1–4 second celebration into a long wait on a slower tablet/GPU.
       if (this.combatFX?.active) this.combatFX.update(elapsed);
