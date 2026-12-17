@@ -19,6 +19,11 @@ const mime = { '.html':'text/html;charset=utf-8', '.js':'text/javascript', '.css
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/wordcraft/__qa_media.html') {
+      res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Wordcraft media check</title><button id="enable-audio-check">Enable audio check</button></html>');
+      return;
+    }
     const path = resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
     if (!path.startsWith(root.endsWith(sep) ? root : root + sep)) throw Error('Invalid path');
     const body = await readFile(path);
@@ -289,6 +294,11 @@ try {
   });
   if (pack.qualified) {
     assert.deepEqual(pack.missing, [], 'Natural pack covers every challenge word and sentence');
+    // The game and its real engine are exercised by the upgrade gate. Keep
+    // this six-file media check independent of SwiftShader compilation: a
+    // first game frame can block JS long enough to reorder ended/timer tasks.
+    await page.goto(base + '/wordcraft/__qa_media.html');
+    await page.locator('#enable-audio-check').click();
     for (const clip of pack.picks) {
       assert.match(clip.path, /^speech-natural\/(th|en)\/[a-f0-9]{24}\.mp3$/);
       console.log('Wordcraft media: checking', clip.lang, clip.text, clip.path);
@@ -315,34 +325,59 @@ try {
           'play', 'playing', 'pause', 'waiting', 'stalled', 'suspend', 'seeking', 'seeked', 'timeupdate', 'ended', 'error', 'abort', 'emptied']) {
           media.addEventListener(name, () => note(name));
         }
-        const events = []; let pauseChecked = false, resumeTimer, settled = false;
+        const events = [], playback = {};
+        let phase = 'starting', initialResolved = false, resumeTimer, clockTimer, settled = false;
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => done(Error('Audio playback timed out')), Math.max(8000, duration * 2500 + 3000));
           function done(error) {
-            if (settled) return; settled = true; clearTimeout(timer); clearTimeout(resumeTimer);
+            if (settled) return; settled = true; clearTimeout(timer); clearTimeout(resumeTimer); clearInterval(clockTimer);
             if (error) {
-              window.__qaMediaFailure = { ...clip, decoded: { duration, peak, rms, bytes: bytes.byteLength }, events, state: state(), trace };
+              window.__qaMediaFailure = { ...clip, decoded: { duration, peak, rms, bytes: bytes.byteLength }, events, playback, phase, state: state(), trace };
               error = Error(error.message + ': ' + JSON.stringify(window.__qaMediaFailure));
             }
             media.onplaying = media.onended = media.onerror = null;
             media.pause(); media.removeAttribute('src'); media.load(); error ? reject(error) : resolve();
           }
           media.onerror = () => done(Error('Audio decode/playback error'));
-          media.onplaying = () => {
-            events.push('playing');
-            if (!pauseChecked) {
-              pauseChecked = true; media.pause(); if (!media.paused) { done(Error('Pause failed')); return; }
-              events.push('paused'); media.currentTime = 0;
-              resumeTimer = setTimeout(() => { note('resume-call'); media.play().then(() => note('resume-resolved')).catch(done); }, 30);
+          media.onplaying = () => { events.push('playing'); };
+          // Pause only after the real playback clock has advanced, then resume
+          // the same position. No arbitrary seek-at-start race or event-count
+          // assumption can stand in for actual progress and completion.
+          clockTimer = setInterval(() => {
+            if (phase === 'starting' && initialResolved && media.currentTime >= .1 && !media.ended) {
+              playback.pauseAt = media.currentTime;
+              media.pause();
+              if (!media.paused) { done(Error('Pause failed')); return; }
+              phase = 'paused'; events.push('paused'); note('pause-after-progress');
+              resumeTimer = setTimeout(() => {
+                playback.pausedTime = media.currentTime;
+                if (!media.paused || Math.abs(playback.pausedTime - playback.pauseAt) > .03) { done(Error('Playback clock advanced while paused')); return; }
+                phase = 'resuming'; note('resume-call');
+                media.play().then(() => { phase = 'resumed'; note('resume-resolved'); }).catch(done);
+              }, 60);
+            } else if (phase === 'resumed' && media.currentTime >= playback.pauseAt + .08) {
+              playback.resumedAt = media.currentTime;
+              phase = 'advancing'; note('resumed-progress');
             }
+          }, 20);
+          media.onended = () => {
+            if (phase !== 'advancing') { done(Error('Audio ended without proven pause and resumed progress')); return; }
+            playback.endedAt = media.currentTime; playback.duration = media.duration;
+            if (!media.ended || Math.abs(media.currentTime - media.duration) > .05) { done(Error('Audio ended before its duration')); return; }
+            events.push('ended'); done();
           };
-          media.onended = () => { events.push('ended'); done(); };
-          note('initial-play-call'); media.play().then(() => note('initial-play-resolved')).catch(done);
+          note('initial-play-call'); media.play().then(() => { initialResolved = true; note('initial-play-resolved'); }).catch(done);
         });
-        return { ...clip, bytes: bytes.byteLength, durationSeconds: duration, peak, rms, events, trace };
+        return { ...clip, bytes: bytes.byteLength, durationSeconds: duration, peak, rms, events, playback, trace };
       }, clip);
       assert.ok(decoded.durationSeconds > .2 && decoded.durationSeconds < 30 && decoded.peak > .01 && decoded.rms > .001, clip.text + ': non-empty finite audio');
-      assert.deepEqual(decoded.events, ['playing', 'paused', 'playing', 'ended']); report.decodedAudio.push(decoded);
+      const pauseIndex = decoded.events.indexOf('paused');
+      assert.equal(decoded.events[0], 'playing'); assert.ok(pauseIndex > 0);
+      assert.ok(decoded.events.slice(pauseIndex + 1).includes('playing'));
+      assert.equal(decoded.events.at(-1), 'ended');
+      assert.ok(decoded.playback.pauseAt >= .1 && decoded.playback.resumedAt >= decoded.playback.pauseAt + .08);
+      assert.ok(Math.abs(decoded.playback.endedAt - decoded.playback.duration) <= .05);
+      report.decodedAudio.push(decoded);
       console.log('Wordcraft media: passed', clip.lang, clip.text, JSON.stringify(decoded.events));
     }
     passed('Six natural MP3s decode, pause, resume and finish with real browser audio; all challenge items have a clip');

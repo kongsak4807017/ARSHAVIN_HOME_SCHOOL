@@ -674,6 +674,13 @@
         const current = () => !job.settled && job.kind === 'recorded' && this._speechJob === job && !this._disposed;
         const timedOut = () => {
           if (!current()) return;
+          // Slow rendering can delay both the timer and the queued ended
+          // event. The media's completed state still proves this started
+          // recording finished; do not repeat it through a device voice.
+          if (job.started && media.ended === true) {
+            this._finishSpeech(job, true, true);
+            return;
+          }
           this._fallbackToNative(job, 'recording-timeout');
         };
         const armWatchdog = () => {
@@ -711,7 +718,7 @@
           const playback = media.play();
           if (playback && typeof playback.catch === 'function') playback.catch(failed);
           // A resolved play() Promise confirms playback started, not completion.
-          // Only the current media element's ended event may resolve true.
+          // Completion requires the current media's ended event/state.
         } catch (error) { failed(error); }
       });
     }
