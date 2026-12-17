@@ -12,6 +12,7 @@ import pathlib
 from datetime import datetime, timezone
 
 import edge_tts
+from edge_tts.exceptions import ConnectionClosedBeforeAudio
 from mutagen.mp3 import MP3
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -31,11 +32,13 @@ async def build(args):
     voices = {voice["ShortName"] for voice in await edge_tts.list_voices()}
     if not set(VOICES.values()) <= voices:
         raise RuntimeError("Required Thai and English voices are unavailable")
-    semaphore = asyncio.Semaphore(3)
+    semaphore = asyncio.Semaphore(2)
     failed = asyncio.Event()
     records = []
+    recovery_budget = 3
 
     async def one(row):
+        nonlocal recovery_budget
         lang, text = row["lang"], row["text"]
         if lang not in VOICES or not isinstance(text, str) or not text.strip():
             raise ValueError("Invalid speech corpus entry")
@@ -50,7 +53,25 @@ async def build(args):
                 if not target.exists():
                     spoken_text = text if text[-1] in ".!?。ฯ" else text + "."
                     # The client owns the supported service protocol. Do not patch it.
-                    await edge_tts.Communicate(spoken_text, VOICES[lang], rate=RATE, pitch="+0Hz").save(str(target))
+                    temporary = target.with_suffix('.partial')
+                    for attempt in range(2):
+                        try:
+                            await edge_tts.Communicate(spoken_text, VOICES[lang], rate=RATE, pitch="+0Hz").save(str(temporary))
+                            info = MP3(temporary).info
+                            if info.length < .35 or temporary.stat().st_size < 1500:
+                                raise RuntimeError('Unexpectedly short recording for ' + key)
+                            temporary.replace(target)
+                            break
+                        except (ConnectionClosedBeforeAudio, asyncio.TimeoutError):
+                            temporary.unlink(missing_ok=True)
+                            if attempt or recovery_budget <= 0:
+                                raise
+                            recovery_budget -= 1
+                            print('Temporary connection closure; one delayed retry for ' + key, flush=True)
+                            await asyncio.sleep(20)
+                        except Exception:
+                            temporary.unlink(missing_ok=True)
+                            raise
                 info = MP3(target).info
                 duration = info.length
                 data = target.read_bytes()
@@ -65,7 +86,7 @@ async def build(args):
                 records.append(record)
                 if len(records) % 50 == 0 or args.probe:
                     print(f"Built {len(records)}/{len(rows)}: {key}", flush=True)
-                await asyncio.sleep(.15)
+                await asyncio.sleep(.3)
             except Exception:
                 failed.set()
                 if target.exists() and target.stat().st_size < 1500:

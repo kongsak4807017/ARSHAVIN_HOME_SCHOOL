@@ -396,6 +396,12 @@
   ];
 
   const daily = [window.WORDCRAFT_DAILY_TH, window.WORDCRAFT_DAILY_EN].filter(Boolean);
+  for (const pack of daily) {
+    for (const [id, skill] of Object.entries(pack.legacySkills || {})) {
+      const word = words.find(word => word.id === id);
+      if (word) { word.skill = skill; word.tags = [...new Set([...(word.tags || []), 'daily', skill])]; }
+    }
+  }
   daily.forEach(pack => { words.push(...pack.words); sentences.push(...pack.sentences); });
 
   window.WORDCRAFT_CONTENT = {

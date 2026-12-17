@@ -8,12 +8,13 @@ permissions:
   contents: read
 concurrency:
   group: wordcraft-natural-speech-assets
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   speech:
     if: github.ref == 'refs/heads/feature/wordcraft-daily-1000'
     permissions:
       contents: write
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -22,11 +23,25 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install edge-tts==7.4.2 mutagen==1.47.0
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: speech-cache
         with:
           path: wordcraft/speech-natural
-          key: wordcraft-speech-v2-${{ hashFiles('tools/wordcraft-speech-corpus.json') }}
-          restore-keys: wordcraft-speech-v2-
+          key: wordcraft-speech-v2-${{ hashFiles('tools/wordcraft-speech-corpus.json') }}-${{ github.run_id }}
+          restore-keys: |
+            wordcraft-speech-v2-${{ hashFiles('tools/wordcraft-speech-corpus.json') }}-
+            wordcraft-speech-v2-
+      - name: Recover completed recordings from the interrupted initial build
+        if: hashFiles('wordcraft/speech-natural/meta.json') == ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: wordcraft-natural-speech
+          run-id: 49952553751
+          github-token: ${{ github.token }}
+          path: qa/recovered-speech
+      - name: Restore only checksum-verified completed files
+        run: python tools/restore-natural-speech.py qa/recovered-speech
       - name: Probe both languages before building the pack
         run: python tools/build-natural-speech.py --probe
       - name: Build complete public curriculum audio
@@ -57,3 +72,8 @@ jobs:
             wordcraft/speech-manifest.js
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/cache/save@v4
+        if: always() && !cancelled()
+        with:
+          path: wordcraft/speech-natural
+          key: wordcraft-speech-v2-${{ hashFiles('tools/wordcraft-speech-corpus.json') }}-${{ github.run_id }}

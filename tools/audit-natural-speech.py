@@ -1,0 +1,71 @@
+"""Decode and measure the complete generated pack; not a pronunciation test.
+
+Requires ffmpeg and numpy. Reads public teaching assets only. The summary is
+kept separate from the generator's provenance records.
+"""
+import concurrent.futures
+import hashlib
+import json
+import pathlib
+import subprocess
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PACK = ROOT / "wordcraft/speech-natural"
+rows = json.loads((PACK / "audit.json").read_text(encoding="utf-8"))
+corpus = json.loads((ROOT / "tools/wordcraft-speech-corpus.json").read_text(encoding="utf-8"))
+expected = {row["lang"] + "|" + row["text"] for row in corpus}
+if len(rows) != len(expected) or {row["key"] for row in rows} != expected:
+    raise ValueError("The audio pack does not match the complete public speech corpus")
+
+
+def inspect(row):
+    token = hashlib.sha256((row["key"] + "|" + row["voice"] + "|-8%").encode()).hexdigest()[:24]
+    if row["path"] != f"speech-natural/{row['lang']}/{token}.mp3" or row["sampleRate"] != 24000:
+        raise ValueError("Language, voice or format metadata mismatch: " + row["key"])
+    path = ROOT / "wordcraft" / row["path"]
+    data = path.read_bytes()
+    if len(data) != row["bytes"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
+        raise ValueError("Audio integrity mismatch: " + row["key"])
+    decoded = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-threads", "1", "-i", str(path),
+        "-f", "f32le", "-ac", "1", "-ar", "24000", "-"
+    ], timeout=20)
+    samples = np.frombuffer(decoded, dtype=np.float32)
+    if not len(samples) or not np.isfinite(samples).all():
+        raise ValueError("Empty or invalid audio: " + row["key"])
+    peak = float(np.abs(samples).max())
+    rms = float(np.sqrt(np.mean(np.square(samples, dtype=np.float64))))
+    active = np.flatnonzero(np.abs(samples) > max(.01, peak * .025))
+    active_ms = float((active[-1] - active[0] + 1) / 24) if len(active) else 0
+    if peak < .01 or rms < .001 or active_ms < 80:
+        raise ValueError("Unexpectedly quiet/short waveform: " + row["key"])
+    if peak > 1.0001:
+        raise ValueError("Out-of-range audio amplitude: " + row["key"])
+    return {"key": row["key"], "durationSeconds": len(samples) / 24000,
+            "activeMilliseconds": round(active_ms, 2), "peak": round(peak, 6),
+            "rms": round(rms, 6)}
+
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    measurements = list(pool.map(inspect, rows))
+summary = {
+    "passed": True,
+    "filesDecoded": len(measurements),
+    "textLanguageAndSHA256Validated": True,
+    "nonEmptyFiniteWaveforms": len(measurements),
+    "sampleRate": 24000,
+    "minimumActiveMilliseconds": min(row["activeMilliseconds"] for row in measurements),
+    "maximumPeak": max(row["peak"] for row in measurements),
+    "minimumRMS": min(row["rms"] for row in measurements),
+    "totalDurationSeconds": round(sum(row["durationSeconds"] for row in measurements), 2),
+    "examples": [row for row in measurements if row["key"] in
+                 ["en|cat", "en|pig", "en|hen", "en|log", "th|กา", "th|ปลา", "th|หนู", "th|เหนื่อย"]],
+    "humanPronunciationReviewed": False,
+    "scope": "Signal and integrity checks only; not a human listening or pronunciation assessment."
+}
+target = ROOT / "qa/wordcraft-daily/audio-signal-report.json"
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print(json.dumps(summary, ensure_ascii=False, indent=2))
