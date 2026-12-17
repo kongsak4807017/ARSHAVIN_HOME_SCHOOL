@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2,
+  "engine": "edge-tts",
+  "clientVersion": "7.4.2",
+  "voices": {
+    "th": "th-TH-PremwadeeNeural",
+    "en": "en-US-AriaNeural"
+  },
+  "rate": "-8%",
+  "pitch": "+0Hz",
+  "recordings": 1778,
+  "generatedAt": "2026-12-17T02:12:40.045359+00:00",
+  "humanPronunciationReviewed": false
+}
