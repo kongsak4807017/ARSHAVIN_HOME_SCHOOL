@@ -45,6 +45,7 @@ function harness() {
     createBufferSource() { return new Source('buffer'); }
     createBiquadFilter() { const n = new Node('filter'); n.frequency = new Param(); n.Q = new Param(); return n; }
     createStereoPanner() { const n = new Node('panner'); n.pan = new Param(); return n; }
+    createWaveShaper() { const n = new Node('waveshaper'); n.curve = null; n.oversample = 'none'; return n; }
     createDynamicsCompressor() {
       const n = new Node('compressor');
       for (const p of ['threshold', 'knee', 'ratio', 'attack', 'release']) n[p] = new Param();

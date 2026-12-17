@@ -51,6 +51,9 @@ jobs:
         # 09e36e8 is the immutable release reported as almost silent. Keep that
         # baseline fixed; a preceding PR commit would hide later regressions.
         run: node tools/measure-wordcraft-audio.mjs --baseline-ref=09e36e8
+      - name: Verify actual audio controls, saved levels and explicit recovery
+        if: ${{ !cancelled() }}
+        run: node tools/verify-wordcraft-audio-controls.mjs
       - name: Save native signal measurements and before/after listening samples
         if: always()
         uses: actions/upload-artifact@v4

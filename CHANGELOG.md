@@ -5,6 +5,8 @@ All notable interactive-web changes are recorded here.
 ## 2026-12-17 — Wordcraft 1.3.1 audio balance
 
 - Calibrated the synthesized effects and music before the compressor so the 50 effects and 10 compositions have useful output levels. Speech and the saved master volume retain their existing levels.
+- Added a smooth, bounded peak limiter after the synth compressor to contain brief overloads without attenuating quiet notes or changing recorded speech.
+- Initialize note envelopes at silence before scheduled starts, removing one-sample onset spikes identified in native waveform measurements.
 - Added independent, persisted VFX/SFX and BGM controls, with visible percentages in Settings and the sound gallery. Existing saves receive defaults only for these new controls; intentional mute and zero values remain respected.
 - Sound preview and music controls now wait for the browser to resume audio, report blocked playback, and offer an explicit recovery action for muted or zero settings. Leaving the gallery cancels a pending preview.
 - Added final-output waveform measurements against the previous release for every effect and composition, including minimum useful levels, maximum-volume overlap, and clipping checks.

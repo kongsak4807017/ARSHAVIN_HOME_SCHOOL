@@ -45,6 +45,7 @@
       this._sfxBus = null;
       this._musicBus = null;
       this._compressor = null;
+      this._limiter = null;
       this._noiseBuffer = null;
       this._unlocked = false;
       this._disposed = false;
@@ -151,9 +152,22 @@
           this._compressor.ratio.value = 5;
           this._compressor.attack.value = 0.004;
           this._compressor.release.value = 0.16;
+          // A compressor can pass a brief attack above full scale. Keep quiet
+          // signals unchanged, then bend peaks smoothly into a bounded range.
+          // The final shaper also bounds overloads beyond its input curve.
+          this._limiter = ctx.createWaveShaper();
+          const curve = new Float32Array(4097);
+          for (let i = 0; i < curve.length; i += 1) {
+            const x = i * 2 / (curve.length - 1) - 1;
+            const magnitude = Math.abs(x);
+            curve[i] = magnitude <= 0.7 ? x : Math.sign(x) * (0.7 + 0.18 * (1 - Math.exp(-(magnitude - 0.7) / 0.18)));
+          }
+          this._limiter.curve = curve;
+          this._limiter.oversample = 'none';
           this._sfxBus.connect(this._compressor);
           this._musicBus.connect(this._compressor);
-          this._compressor.connect(this._master);
+          this._compressor.connect(this._limiter);
+          this._limiter.connect(this._master);
           this._master.connect(ctx.destination);
           this._master.gain.value = this.muted ? 0 : this.volume;
           this._sfxBus.gain.value = SFX_CALIBRATION * this.sfxVolume;
@@ -241,6 +255,9 @@
       const attack = Math.min(length * 0.35, options.attack || 0.006);
       const oscillator = ctx.createOscillator();
       const envelope = ctx.createGain();
+      // Fractional start times must not expose GainNode's default unity gain
+      // for a sample before the first scheduled envelope event.
+      envelope.gain.value = SILENCE;
       const filter = options.cutoff ? ctx.createBiquadFilter() : null;
       oscillator.type = options.type || 'sine';
       oscillator.frequency.setValueAtTime(Math.max(20, frequency), at);
@@ -271,6 +288,7 @@
       const length = Math.max(0.025, duration || 0.1);
       const source = ctx.createBufferSource();
       const envelope = ctx.createGain();
+      envelope.gain.value = SILENCE;
       const filter = ctx.createBiquadFilter();
       source.buffer = this._noiseBuffer;
       source.loop = true;
@@ -1187,7 +1205,7 @@
         }
       }
       this._activeVoices.clear();
-      for (const node of [this._sfxBus, this._musicBus, this._compressor, this._master]) {
+      for (const node of [this._sfxBus, this._musicBus, this._compressor, this._limiter, this._master]) {
         if (node) { try { node.disconnect(); } catch (_) {} }
       }
       if (this.ctx && this.ctx.state !== 'closed') {

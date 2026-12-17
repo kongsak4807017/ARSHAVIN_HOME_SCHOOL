@@ -184,8 +184,8 @@ async function renderInBrowser({ audioSource, catalogSource, specification }) {
     const due = Math.min(...[...timers.values()].map(timer => timer.at), ...actions.map(action => action.at));
     if (!Number.isFinite(due)) return null;
     const block = Math.max(Math.floor(native.currentTime * rate / quantum) + 1, Math.ceil(due * rate / quantum));
-    // Suspend is rounded down to a render quantum; half a sample avoids a
-    // floating-point boundary returning the previous quantum indefinitely.
+    // Offline suspensions are quantised to render blocks. Half a sample keeps
+    // floating-point conversion aligned with the intended integer frame.
     const at = (block * quantum + .5) / rate;
     return at >= native.length / rate ? null : native.suspend(at);
   }
@@ -210,12 +210,15 @@ async function renderInBrowser({ audioSource, catalogSource, specification }) {
   function measure(from = 0, to = buffer.duration) {
     const first = Math.max(0, Math.floor(from * rate)), last = Math.min(buffer.length, Math.ceil(to * rate));
     const left = buffer.getChannelData(0), right = buffer.getChannelData(1), windows = [];
-    let peak = 0, squared = 0, clippedSamples = 0, nonFiniteSamples = 0, windowEnergy = 0, windowFrames = 0;
+    let peak = 0, peakTimeSeconds = null, peakChannel = null, squared = 0;
+    let clippedSamples = 0, nonFiniteSamples = 0, windowEnergy = 0, windowFrames = 0;
     const blockSize = Math.round(rate * .020);
     for (let frame = first; frame < last; frame++) {
-      for (const value of [left[frame], right[frame]]) {
+      for (let channel = 0; channel < 2; channel++) {
+        const value = channel === 0 ? left[frame] : right[frame];
         if (!Number.isFinite(value)) { nonFiniteSamples++; continue; }
-        peak = Math.max(peak, Math.abs(value)); squared += value * value; windowEnergy += value * value;
+        if (Math.abs(value) > peak) { peak = Math.abs(value); peakTimeSeconds = frame / rate; peakChannel = channel; }
+        squared += value * value; windowEnergy += value * value;
         if (Math.abs(value) >= 1) clippedSamples++;
       }
       if (++windowFrames === blockSize || frame === last - 1) {
@@ -230,7 +233,7 @@ async function renderInBrowser({ audioSource, catalogSource, specification }) {
     const activeEnergy = active.reduce((sum, window) => sum + window.energy, 0);
     const rms = Math.sqrt(squared / Math.max(1, (last - first) * 2));
     const activeRms = Math.sqrt(activeEnergy / Math.max(1, activeFrames * 2));
-    return { fromSeconds: first / rate, seconds: (last - first) / rate, peak, peakDb: db(peak),
+    return { fromSeconds: first / rate, seconds: (last - first) / rate, peak, peakDb: db(peak), peakTimeSeconds, peakChannel,
       rms, rmsDb: db(rms), activeRms, activeRmsDb: db(activeRms), maxWindowRmsDb: db(maxWindowRms),
       activeSeconds: activeFrames / rate, activeFraction: activeFrames / Math.max(1, last - first),
       activeGateDb: db(gate), clippedSamples, nonFiniteSamples };
@@ -274,7 +277,17 @@ try {
   page.on('pageerror', error => runtimeErrors.push(error.stack || error.message));
   const samples = new Set(['slash-heavy', 'page-flip', 'campfire-tick', 'bird-pair', 'meadow-window', 'cloud-quilt']);
   async function render(version, source, specification) {
-    const result = await page.evaluate(renderInBrowser, { audioSource: source.audioSource, catalogSource: source.catalogSource, specification });
+    // page.evaluate does not honour Playwright's default locator timeout.
+    // Bound an offline scheduling failure and still write the partial report.
+    let timeout;
+    let result;
+    try {
+      result = await Promise.race([
+        page.evaluate(renderInBrowser, { audioSource: source.audioSource, catalogSource: source.catalogSource, specification }),
+        new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error(
+          `${version}/${specification.kind}/${specification.id || ''}: native offline render exceeded 120 seconds`)), 120_000); })
+      ]);
+    } finally { clearTimeout(timeout); }
     if (result.wavBase64) {
       const name = `${version}-${specification.kind}-${specification.id}.wav`;
       await writeFile(resolve(output, name), Buffer.from(result.wavBase64, 'base64'));
