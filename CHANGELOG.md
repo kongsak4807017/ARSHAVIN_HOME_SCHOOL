@@ -2,6 +2,26 @@
 
 All notable interactive-web changes are recorded here.
 
+## 2026-12-17 — Wordcraft Cinematic Adventures
+
+### Added
+
+- 60 original voxel attack cutscenes after correct answers: 32 at level 1, 16 at level 2, 8 at level 3 and 4 at level 4, with increasing scale, camera direction and optional skip/reduced motion.
+- 35 roaming monster species: 20 Uncommon, 10 Elite and 5 Boss, with biome-aware random encounters and bounded simultaneous rare spawns.
+- 104 learning challenges drawn from all 52 existing lessons: one concept question and one application question per lesson. Elite and Boss encounters use these level 3–4 challenges.
+- Whole-question, slow, phrase-highlighted, choice, hint and explanation reading support, with local speech recordings and visible fallback text.
+- 50 original JavaScript sound effects in a retro 16-bit style and 10 softly arranged cozy compositions, with a sound library and music shuffle that avoids immediate repeats.
+- Move, monster and lesson catalogues in the game book, plus progress tracking for knowledge practice and discovered attacks.
+
+### Changed
+
+- Correct answers apply rewards and combat impact once, including when the player skips a cutscene. Previewing an attack awards no progress.
+- Speech pauses synthesized effects and music so lesson reading remains clear. The complete natural speech pack contains 2,669 recordings.
+- Existing Wordcraft saves and the 1,000 word/sentence exercises continue through the release-specific backup and verified offline upgrade.
+- Speech regeneration updates its matching offline integrity manifest in the same commit. Release CI verifies all 60 rendered cutscenes across six parallel groups and checks their combined coverage.
+
+See the [Thai play guide](docs/WORDCRAFT_CINEMATIC_V1_TH.md) for controls, lesson practice, reading help and the sound library.
+
 ## 2026-07-21
 
 ### Added

@@ -63,6 +63,7 @@ try {
   for(const tile of word.tiles)await page.getByRole('button',{name:'ชิ้นคำ '+tile,exact:true}).and(page.locator('.letter-tile:not([disabled])')).first().click();
   await page.locator('#submit-word').click();
   await page.waitForFunction(()=>WordcraftGame.diagnostics().phase==='success');
+  await page.waitForFunction(()=>!WordcraftGame.diagnostics().adventure.cinematic);
   assert.equal((await page.evaluate(()=>WordcraftGame.snapshot())).stars,initial.stars+1);
   await page.screenshot({path:resolve(output,'wordcraft-spelling.png')});
   await page.locator('#success-next').click();

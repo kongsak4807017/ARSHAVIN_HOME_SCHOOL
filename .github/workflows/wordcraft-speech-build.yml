@@ -1,17 +1,16 @@
 name: Wordcraft natural speech assets
 on:
-  push:
-    branches: ['feature/wordcraft-daily-1000']
-    paths: ['tools/build-natural-speech.py', 'tools/wordcraft-speech-corpus.json', '.github/workflows/wordcraft-speech-build.yml']
+  # The release already vendors the verified pack. Regeneration is an explicit
+  # maintenance action so publishing code never rewrites its checked-in assets.
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: wordcraft-natural-speech-assets
+  group: wordcraft-natural-speech-assets-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   speech:
-    if: github.ref == 'refs/heads/feature/wordcraft-daily-1000'
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
     permissions:
       contents: write
       actions: read
@@ -22,7 +21,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install edge-tts==7.4.2 mutagen==1.47.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install edge-tts==7.4.2 mutagen==1.47.0 numpy==2.3.5
+      - name: Ensure decoder for the complete generated pack
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Verify literal identity and reviewed Thai spoken forms
+        run: python tests/wordcraft-spoken-text.test.py
       - uses: actions/cache/restore@v4
         id: speech-cache
         with:
@@ -47,21 +57,28 @@ jobs:
       - name: Build complete public curriculum audio
         if: hashFiles('tools/wordcraft-speech-corpus.json') != ''
         run: python tools/build-natural-speech.py
-      - name: Commit generated speech to the feature branch
+      - name: Validate speech and rebuild its exact offline whitelist
+        if: hashFiles('tools/wordcraft-speech-corpus.json') != ''
+        run: |
+          python tools/audit-natural-speech.py
+          python tools/build-wordcraft-offline.py
+          node --test tests/biome-assets.test.mjs
+      - name: Commit the complete verified audio and offline build
         if: hashFiles('tools/wordcraft-speech-corpus.json') != ''
         shell: bash
         run: |
-          current_head=$(git ls-remote origin refs/heads/feature/wordcraft-daily-1000 | cut -f1)
+          git fetch origin "$GITHUB_REF_NAME"
+          current_head=$(git rev-parse FETCH_HEAD)
           if [ "$current_head" != "$GITHUB_SHA" ]; then
-            echo "A newer curriculum is queued; retain this build as a reusable artifact and cache."
+            echo "The selected branch changed during synthesis; keep this build as an artifact and rerun against the new head."
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add wordcraft/speech-natural wordcraft/speech-manifest.js
+          git add wordcraft/speech-natural wordcraft/speech-manifest.js wordcraft/sw.js qa/wordcraft-daily/audio-signal-report.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Build natural Thai and English teaching speech assets'
-          git push origin HEAD:refs/heads/feature/wordcraft-daily-1000
+          git commit -m 'Build verified teaching speech and matching offline cache'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -70,6 +87,8 @@ jobs:
             qa/speech-natural-probe/
             wordcraft/speech-natural/
             wordcraft/speech-manifest.js
+            wordcraft/sw.js
+            qa/wordcraft-daily/audio-signal-report.json
           if-no-files-found: error
           retention-days: 7
       - uses: actions/cache/save@v4

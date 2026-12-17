@@ -1,8 +1,8 @@
 (function(root){
  'use strict';
- const RELEASE='daily1000-v1';
+ const RELEASE='cinematic-v1';
  let status={state:'preparing',release:RELEASE,build:''},started=false;
- const messages={preparing:'กำลังเตรียมคำและเสียงสำหรับเล่นออฟไลน์…',ready:'พร้อมเล่นออฟไลน์ · 1,000 แบบฝึกพร้อมเสียง',unavailable:'เล่นออนไลน์ได้ · เชื่อมต่ออินเทอร์เน็ตเพื่อเตรียมเสียงออฟไลน์'};
+ const messages={preparing:'กำลังเตรียมคำและเสียงสำหรับเล่นออฟไลน์…',ready:'พร้อมเล่นออฟไลน์ · คำ บทเรียน และเสียงพร้อมแล้ว',unavailable:'เล่นออนไลน์ได้ · เชื่อมต่ออินเทอร์เน็ตเพื่อเตรียมเสียงออฟไลน์'};
  function snapshot(){return {...status};}
  function label(){return messages[status.state];}
  function start(onChange=()=>{}){

@@ -207,6 +207,94 @@ test('actual content-addressed natural pack paths play, but wrong language and t
   assert.equal(old.audio.voiceStatus().recordingCounts.total, 0, 'New filename alone cannot qualify legacy metadata');
 });
 
+test('mixed same-language natural pack uses the actual per-path Niwat voice and preserves unassigned Premwadee/Aria clips', async () => {
+  const premwadee = metadata.voices.th, niwat = 'th-TH-NiwatNeural';
+  const premPath = 'speech-natural/th/' + 'a'.repeat(24) + '.mp3';
+  const niwatPath = 'speech-natural/th/' + 'b'.repeat(24) + '.mp3';
+  const ariaPath = 'speech-natural/en/6a036cf59b8bf778719fd485.mp3';
+  const h = harness({ recordings: { 'th|แมว': premPath, 'th|4 หน่วย': niwatPath, 'en|cat': ariaPath },
+    metadata: { ...metadata, voicesUsed: { th: [premwadee, niwat], en: [metadata.voices.en] }, voiceAssignments: { [niwatPath]: niwat } } });
+  await h.audio.unlock();
+  const status = h.audio.voiceStatus();
+  assert.equal(status.recordingCounts.total, 3); assert.equal(status.recordingCounts.th, 2);
+  assert.equal(status.pack.voices.th, premwadee, 'The default is still the original voice');
+  assert.deepEqual(Array.from(status.pack.voicesUsed.th).sort(), [premwadee, niwat].sort());
+  for (const [text, lang, path, voice] of [['4 หน่วย', 'th', niwatPath, niwat], ['แมว', 'th', premPath, premwadee], ['cat', 'en', ariaPath, metadata.voices.en]]) {
+    const pending = h.audio.speak(text, lang), media = h.media[0];
+    assert.equal(media.src, path); assert.equal(h.audio.getSpeechDiagnostics().voice, voice);
+    assert.equal(h.audio.getSpeechDiagnostics().source, 'recorded');
+    media.onplaying(); media.onended(); assert.equal(await pending, true);
+    assert.equal(h.audio.getSpeechDiagnostics().voice, voice, 'Completed playback keeps its actual recording voice');
+  }
+  assert.equal(h.utterances.length, 0); assert.deepEqual(h.completed, [true, true, true]);
+});
+
+test('a wrong-language path override excludes that recording without relabelling it as the default voice', async () => {
+  const validPath = 'speech-natural/th/' + 'a'.repeat(24) + '.mp3';
+  const wrongPath = 'speech-natural/th/' + 'b'.repeat(24) + '.mp3';
+  const h = harness({ native: false, recordings: { 'th|แมว': validPath, 'th|4 หน่วย': wrongPath },
+    metadata: { ...metadata, voicesUsed: { th: [metadata.voices.th, 'en-US-AriaNeural'] },
+      voiceAssignments: { [wrongPath]: 'en-US-AriaNeural' } } });
+  await h.audio.unlock();
+  assert.equal(h.audio.voiceStatus().recordingCounts.th, 1);
+  assert.deepEqual(Array.from(h.audio.voiceStatus().pack.voicesUsed.th), [metadata.voices.th]);
+  assert.equal(h.audio.canSpeak('4 หน่วย', 'th'), false);
+  assert.equal(await h.audio.speak('4 หน่วย', 'th'), false);
+  assert.equal(h.audio.getSpeechDiagnostics().reason, 'no-language-voice');
+  assert.equal(h.media[0].history.includes(wrongPath), false);
+  const valid = h.audio.speak('แมว', 'th');
+  h.media[0].onplaying(); h.media[0].onended(); assert.equal(await valid, true);
+});
+
+test('malformed assigned voices and nonlocal assignment targets cannot qualify a recording', () => {
+  const path = 'speech-natural/th/' + 'b'.repeat(24) + '.mp3';
+  for (const voice of [null, false, 42, {}, [], '', 'th-TH-Niwat', 'th-NiwatNeural',
+    ' th-TH-NiwatNeural', 'th-TH-NiwatNeural ', 'th-TH-NiwatNeural<script>', 'th-TH-voice Neural']) {
+    const h = harness({ native: false, recordings: { 'th|4 หน่วย': path },
+      metadata: { ...metadata, voiceAssignments: { [path]: voice } } });
+    assert.equal(h.audio.voiceStatus().recordingCounts.total, 0, String(voice));
+    assert.equal(h.audio.canSpeak('4 หน่วย', 'th'), false);
+  }
+  for (const target of ['https://example.com/th.mp3', 'speech-natural/th/../' + 'b'.repeat(24) + '.mp3',
+    'speech-natural/en/' + 'b'.repeat(24) + '.mp3', 'data:audio/mpeg;base64,QUJD']) {
+    const h = harness({ native: false, recordings: { 'th|4 หน่วย': target },
+      metadata: { ...metadata, voiceAssignments: { [target]: 'th-TH-NiwatNeural' } } });
+    assert.equal(h.audio.voiceStatus().recordingCounts.total, 0, target);
+  }
+});
+
+test('malformed assignment maps fail the pack gate and valid assignments never bypass MMS or default-language gates', () => {
+  const path = 'speech-natural/th/' + 'b'.repeat(24) + '.mp3';
+  for (const voiceAssignments of [null, undefined, [], 'th-TH-NiwatNeural', 1]) {
+    const h = harness({ recordings: { 'th|4 หน่วย': path }, metadata: { ...metadata, voiceAssignments } });
+    assert.equal(h.audio.voiceStatus().pack.qualified, false);
+    assert.equal(h.audio.voiceStatus().recordingCounts.total, 0);
+  }
+  const assignment = { [path]: 'th-TH-NiwatNeural' };
+  const mms = harness({ recordings: { 'th|4 หน่วย': path }, metadata: { ...metadata, engine: 'facebook/mms-tts-tha', voiceAssignments: assignment } });
+  assert.equal(mms.audio.voiceStatus().legacyDisabled, true);
+  assert.equal(mms.audio.voiceStatus().recordingCounts.total, 0);
+  const wrongDefault = harness({ recordings: { 'th|4 หน่วย': path }, metadata: {
+    ...metadata, voices: { ...metadata.voices, th: 'en-US-AriaNeural' }, voiceAssignments: assignment } });
+  assert.equal(wrongDefault.audio.voiceStatus().recordingCounts.total, 0);
+});
+
+test('voice inventory alone cannot reassign a clip; replacing metadata refreshes accepted per-path voices', async () => {
+  const path = 'speech-natural/th/' + 'b'.repeat(24) + '.mp3';
+  const h = harness({ recordings: { 'th|4 หน่วย': path }, metadata: {
+    ...metadata, voicesUsed: { th: ['th-TH-NiwatNeural'], en: [metadata.voices.en] } } });
+  await h.audio.unlock();
+  const first = h.audio.speak('4 หน่วย', 'th');
+  assert.equal(h.audio.getSpeechDiagnostics().voice, metadata.voices.th);
+  h.media[0].onended(); await first;
+  h.context.WORDCRAFT_SPEECH_META = { ...metadata, voiceAssignments: { [path]: 'th-TH-NiwatNeural' } };
+  h.audio.refreshVoices();
+  const next = h.audio.speak('4 หน่วย', 'th');
+  assert.equal(h.audio.getSpeechDiagnostics().voice, 'th-TH-NiwatNeural');
+  assert.deepEqual(Array.from(h.audio.voiceStatus().pack.voicesUsed.th), ['th-TH-NiwatNeural']);
+  h.media[0].onended(); assert.equal(await next, true);
+});
+
 test('unavailable Audio construction falls back once, and native constructor failures resolve false', async () => {
   const h = harness({ audioThrows: true }); await h.audio.unlock();
   const pending = h.audio.speak('cat', 'en'); assert.equal(h.utterances.length, 1);
