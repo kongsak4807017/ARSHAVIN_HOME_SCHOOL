@@ -13,14 +13,29 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 // Gallery images alone use a TEST-ONLY presentation-clock hold at 45% so slow
 // SwiftShader cannot finish a short scene between screenshot round trips.
 // Correct-answer and reduced-motion timing checks always use the native clock.
+// Split CI jobs can select gameplay or the full 60-preview gallery. Both retain
+// the genuine tier-1 word and tier-2 sentence flows as their common foundation.
+function executionPlan(args) {
+  const allowed = ['--gameplay-only', '--gallery-only'];
+  if (args.some(arg => !allowed.includes(arg)) || allowed.every(flag => args.includes(flag))) {
+    throw Error('Usage: node tests/wordcraft-cinematic-browser.mjs [--gameplay-only | --gallery-only]');
+  }
+  const mode = args.includes('--gameplay-only') ? 'gameplay-only' : args.includes('--gallery-only') ? 'gallery-only' : 'all';
+  return { mode, runGallery: mode !== 'gameplay-only', runGameplay: mode !== 'gallery-only' };
+}
+const { mode, runGallery, runGameplay } = executionPlan(process.argv.slice(2));
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'qa/wordcraft-cinematic');
 await mkdir(resolve(output, 'moves'), { recursive: true });
 const began = Date.now();
-const report = { checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [], answerRuns: [],
-  evidence: { gallerySnapshots: 'Real WebGL geometry with test-only preview presentation clock held at 45%, then native completion.',
+const report = { mode, passed: false, success: false,
+  suites: { foundation: { required: true, status: 'pending' },
+    gallery: { required: runGallery, status: runGallery ? 'pending' : 'not-selected' },
+    gameplay: { required: runGameplay, status: runGameplay ? 'pending' : 'not-selected' } },
+  checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [], answerRuns: [],
+  evidence: { gallerySnapshots: runGallery ? 'Real WebGL geometry with test-only preview presentation clock held at 45%, then native completion.' : 'Not selected in gameplay-only mode.',
     answerTiming: 'Native world/FX wall clock; no speed override or hold. Passive completion callbacks avoid transient-state polling races.',
-    reducedMotionTiming: 'Native wall clock with reduced-motion preference; no preview hold.' } };
+    reducedMotionTiming: runGameplay ? 'Native wall clock with reduced-motion preference; no preview hold.' : 'Not selected in gallery-only mode.' } };
 const mime = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
@@ -307,292 +322,311 @@ try {
   await page.locator('#panel-close').click();
   assert.deepEqual(ledger(await snapshot()), ledger(afterSentence), 'Closing sentence success cannot duplicate its reward');
   passed('Correct sentence automatically plays tier 2 and returns with one saved reward/cast');
+  report.suites.foundation.status = 'passed';
 
-  await openMoves();
-  const previewLedger = ledger(await snapshot());
-  for (const tier of [1, 2, 3, 4]) {
-    await page.locator(`[data-power-tier="${tier}"]`).click();
-    const moves = content.moves.filter(m => m.tier === tier);
-    assert.deepEqual((await page.locator('[data-preview-move]').evaluateAll(nodes => nodes.map(n => n.dataset.previewMove))).sort(), moves.map(m => m.id).sort());
-    for (let index = 0; index < moves.length; index++) {
-      const move = moves[index], camera = (await diagnose()).world.camera;
+  if (runGallery) {
+    await openMoves();
+    const previewLedger = ledger(await snapshot());
+    for (const tier of [1, 2, 3, 4]) {
+      await page.locator(`[data-power-tier="${tier}"]`).click();
+      const moves = content.moves.filter(m => m.tier === tier);
+      assert.deepEqual((await page.locator('[data-preview-move]').evaluateAll(nodes => nodes.map(n => n.dataset.previewMove))).sort(), moves.map(m => m.id).sort());
+      for (let index = 0; index < moves.length; index++) {
+        const move = moves[index], camera = (await diagnose()).world.camera;
+        const marker = await page.evaluate(() => { window.__qaCapturePreview = true; return window.__qaFxRuns.length; });
+        try {
+          await page.locator(`[data-preview-move="${move.id}"]`).click();
+          await page.waitForFunction(id => {
+            const d = WordcraftGame.diagnostics().adventure;
+            return d.cinematic && d.fx.moveId === id && Math.abs(d.fx.progress - .45) < .00001 && d.fx.voxelCount > 0 && d.fx.meshCount > 0;
+          }, move.id, { timeout: 15000 });
+          const during = await diagnose();
+          assert.equal(during.adventure.fx.mode, 'webgl'); assert.equal(during.adventure.fx.preview, true);
+          assert.ok(during.adventure.fx.liveResources > 0); assert.ok(during.world.drawCalls >= 4);
+          if (tier >= 3) assert.ok(during.world.camera.zoom > camera.zoom, 'Upper-tier cinematic camera actually moves');
+          const frame = await page.screenshot({ type: 'jpeg', quality: 78 });
+          const file = `moves/${move.id}.jpg`; await writeFile(resolve(output, file), frame);
+          const image = await loadImage(frame), crop = createCanvas(640, 320), paint = crop.getContext('2d');
+          // Exclude the title banner and controls: this digest samples rendered
+          // world/effect pixels, while live voxel/mesh counts establish geometry.
+          paint.drawImage(image, 160, 255, 960, 420, 0, 0, 640, 320);
+          const sceneHash = createHash('sha256').update(paint.getImageData(0, 0, 640, 320).data).digest('hex');
+          report.moves.push({ id: move.id, tier, pattern: move.pattern, signature: move.signature,
+            voxelCount: during.adventure.fx.voxelCount, budget: during.adventure.fx.budget,
+            drawCalls: during.world.drawCalls, sceneHash, file, captureClock: 'test-only-preview-hold', captureProgress: during.adventure.fx.progress });
+          if (report.moves.length % 10 === 0) console.log(`Wordcraft cinematic: captured ${report.moves.length}/60 rendered moves at controlled 45% presentation time`);
+          if (index === 0) await writeFile(resolve(output, `tier-${tier}-cinematic.jpg`), frame);
+        } finally {
+          await page.evaluate(() => { window.__qaCapturePreview = false; });
+        }
+        const previewRun = await completedFx(marker, { preview: true, stage: move.id + '-preview' });
+        assert.ok(previewRun.controlledUpdates > 0 && previewRun.nativeUpdates > 0, 'Capture hold is released for native preview completion');
+        await idle(); await page.locator(`[data-preview-move="${move.id}"]`).waitFor({ state: 'visible' });
+        const done = await diagnose();
+        assert.equal(done.adventure.fx.liveResources, 0, move.id + ' must release temporary GPU resources');
+        assert.equal(done.adventure.fx.impactDelivered, false, move.id + ' preview never delivers gameplay damage');
+        assert.ok(done.adventure.fx.peakVoxels > 0 && done.adventure.fx.peakVoxels <= done.adventure.fx.budget);
+        compareCamera(camera, done.world.camera, move.id);
+        assert.deepEqual(ledger(await snapshot()), previewLedger, move.id + ' preview cannot change progress');
+      }
+      passed(`All tier-${tier} previews render actual geometry and preserve score, kills, casts and camera`);
+    }
+    assert.equal(new Set(report.moves.map(m => m.sceneHash)).size, 60, '60 distinct rendered scene crops');
+    await makeContactSheets();
+    report.suites.gallery.status = 'passed';
+  }
+
+  if (runGameplay) {
+    // Every checked-in lesson must be reachable in both comprehension tiers.
+    // Enter explicitly: gameplay-only has not opened the move gallery above.
+    await openLessons(3);
+    for (const tier of [3, 4]) {
+      await page.locator(`[data-lesson-tier="${tier}"]`).click();
+      const ids = await page.locator('[data-knowledge-id]').evaluateAll(nodes => nodes.map(n => n.dataset.knowledgeId));
+      assert.equal(ids.length, 52);
+      assert.deepEqual(ids.sort(), content.questions.filter(q => q.tier === tier).map(q => q.id).sort());
+      assert.equal(new Set(ids.map(id => content.questions.find(q => q.id === id).lessonId)).size, 52);
+    }
+    const subjects = [...new Set(content.questions.map(q => q.subject))];
+    for (const subject of subjects) {
+      await page.locator('#lesson-subject').selectOption(subject);
+      assert.equal(await page.locator('[data-knowledge-id]').count(), content.questions.filter(q => q.tier === 4 && q.subject === subject).length);
+    }
+    await page.locator('#lesson-subject').selectOption('all');
+    for (const [width, height] of [[768, 1024], [390, 844]]) {
+      await page.setViewportSize({ width, height }); await noOverflow('.menu-card', `Lesson gallery ${width}`);
+      await page.screenshot({ path: resolve(output, `lesson-gallery-${width}.png`) });
+    }
+    passed('All 52 lessons reachable at tiers 3 and 4, subject filters and tablet galleries');
+
+    const completedQuestions = [];
+    for (const tier of [3, 4]) {
+      await page.setViewportSize({ width: 768, height: 1024 }); await openLessons(tier);
+      const question = content.questions.filter(q => q.tier === tier).sort((a, b) => (b.prompt.length + Math.max(...b.choices.map(c => c.length))) - (a.prompt.length + Math.max(...a.choices.map(c => c.length))))[0];
+      await page.evaluate(mode => { window.__qaSpeechMode = mode; }, tier === 3 ? 'failure' : 'success');
+      const before = await snapshot();
+      await page.locator(`[data-knowledge-id="${question.id}"]`).click();
+      await page.locator('#knowledge-dialog').waitFor({ state: 'visible' });
+      assert.equal((await diagnose()).adventure.lesson.id, question.id);
+      assert.equal(await page.locator('.knowledge-answer').count(), question.choices.length);
+      if (tier === 3) {
+        await page.waitForFunction(() => document.querySelector('#knowledge-feedback').textContent.includes('ไม่ต้องเดา'));
+        await page.locator(`[data-answer="${(question.correctIndex + 1) % question.choices.length}"]`).click();
+        assert.equal((await diagnose()).adventure.lesson.wrong, 1);
+        assert.deepEqual(ledger(await snapshot()), ledger(before), 'Wrong answer never grants score/casts');
+        await page.locator('#knowledge-hint').click();
+        assert.ok((await page.locator('#knowledge-hint-text').textContent()).includes(question.hint));
+        await page.locator('#knowledge-slow').click();
+        assert.ok(await page.evaluate(() => __qaSpeechCalls.at(-1).rate < __qaSpeechCalls[__qaSpeechCalls.length - 2].rate));
+        await page.evaluate(() => { window.__qaSpeechMode = 'pending'; });
+        await page.locator('#knowledge-chunks').click();
+        await page.locator('[data-reading-chunk="0"].reading-now').waitFor({ state: 'visible' });
+        assert.equal(await page.locator('[data-reading-chunk="0"]').getAttribute('aria-current'), 'true');
+        await page.locator('#knowledge-stop').click();
+        assert.equal(await page.locator('#knowledge-dialog .reading-now').count(), 0);
+      }
+      for (const [width, height] of [[768, 1024], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        await noOverflow('.knowledge-card', `Tier ${tier} question ${width}`);
+        await noOverflow('.knowledge-choices', `Tier ${tier} answers ${width}`);
+        assert.ok(await page.locator('.knowledge-prompt').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 26));
+        await page.screenshot({ path: resolve(output, `knowledge-tier-${tier}-${width}.png`) });
+      }
+      const questionMarker = await fxMarker();
+      await page.locator(`[data-answer="${question.correctIndex}"]`).click();
+      await completedFx(questionMarker, { stage: 'knowledge-tier-' + tier });
+      await idle(); await page.locator('#knowledge-next').waitFor({ state: 'visible' });
+      const after = await snapshot(), row = after.combat.questions[question.id];
+      assert.equal(after.score, before.score + (tier === 4 ? 80 : 60));
+      assert.equal(after.stars, before.stars + 1); assert.equal(after.kills, before.kills);
+      assert.equal(row.correct, (before.combat.questions[question.id]?.correct || 0) + 1);
+      assert.equal(after.combat.casts[tier - 1], before.combat.casts[tier - 1] + 1);
+      if (tier === 3) { assert.equal(row.assisted, 1); assert.equal(row.wrong, 1); assert.equal(row.hints, 1); assert.ok(row.reads >= 3); }
+      assert.equal(await page.locator('.knowledge-answer:not([disabled])').count(), 0);
+      assert.ok((await page.locator('#knowledge-explanation').textContent()).includes(question.explanation));
+      await page.keyboard.press('Escape');
+      assert.deepEqual(ledger(await snapshot()), ledger(after), 'Closing completed lesson must not grant a second reward/cast');
+      completedQuestions.push({ id: question.id, row, tier });
+    }
+    passed('Wrong answer, read failure, slow reading, chunk highlighting and hints lead to one stored reward/cast; Escape does not duplicate');
+
+    // An unfinished retry must preserve the earlier completion without adding it.
+    await openLessons(4); const cancelledBefore = ledger(await snapshot());
+    await page.locator(`[data-knowledge-id="${completedQuestions[1].id}"]`).click();
+    await page.keyboard.press('Escape'); assert.deepEqual(ledger(await snapshot()), cancelledBefore);
+    await page.reload(); await page.waitForFunction(() => !!window.WordcraftGame); await page.locator('#start-btn').click();
+    assert.deepEqual(ledger(await snapshot()), cancelledBefore, 'Reload preserves question records and casts exactly');
+    passed('Question progress survives reload and an abandoned retry never changes prior rewards');
+
+    // Hold only the preview presentation for deterministic user skip actions.
+    // The following reduced-motion completion still runs on its native clock.
+    await page.setViewportSize({ width: 1280, height: 840 });
+    const skipLedger = ledger(await snapshot());
+    for (const [tier, method] of [[4, 'button'], [3, 'Escape']]) {
+      await openMoves(tier);
+      const cameraBeforeSkip = (await diagnose()).world.camera;
       const marker = await page.evaluate(() => { window.__qaCapturePreview = true; return window.__qaFxRuns.length; });
       try {
-        await page.locator(`[data-preview-move="${move.id}"]`).click();
-        await page.waitForFunction(id => {
-          const d = WordcraftGame.diagnostics().adventure;
-          return d.cinematic && d.fx.moveId === id && Math.abs(d.fx.progress - .45) < .00001 && d.fx.voxelCount > 0 && d.fx.meshCount > 0;
-        }, move.id, { timeout: 15000 });
-        const during = await diagnose();
-        assert.equal(during.adventure.fx.mode, 'webgl'); assert.equal(during.adventure.fx.preview, true);
-        assert.ok(during.adventure.fx.liveResources > 0); assert.ok(during.world.drawCalls >= 4);
-        if (tier >= 3) assert.ok(during.world.camera.zoom > camera.zoom, 'Upper-tier cinematic camera actually moves');
-        const frame = await page.screenshot({ type: 'jpeg', quality: 78 });
-        const file = `moves/${move.id}.jpg`; await writeFile(resolve(output, file), frame);
-        const image = await loadImage(frame), crop = createCanvas(640, 320), paint = crop.getContext('2d');
-        // Exclude the title banner and controls: this digest samples rendered
-        // world/effect pixels, while live voxel/mesh counts establish geometry.
-        paint.drawImage(image, 160, 255, 960, 420, 0, 0, 640, 320);
-        const sceneHash = createHash('sha256').update(paint.getImageData(0, 0, 640, 320).data).digest('hex');
-        report.moves.push({ id: move.id, tier, pattern: move.pattern, signature: move.signature,
-          voxelCount: during.adventure.fx.voxelCount, budget: during.adventure.fx.budget,
-          drawCalls: during.world.drawCalls, sceneHash, file, captureClock: 'test-only-preview-hold', captureProgress: during.adventure.fx.progress });
-        if (report.moves.length % 10 === 0) console.log(`Wordcraft cinematic: captured ${report.moves.length}/60 rendered moves at controlled 45% presentation time`);
-        if (index === 0) await writeFile(resolve(output, `tier-${tier}-cinematic.jpg`), frame);
+        await page.locator(`[data-preview-move="t${tier}-01"]`).click();
+        await page.waitForFunction(() => { const f = WordcraftGame.diagnostics().adventure.fx; return f.active && Math.abs(f.progress - .45) < .00001; });
+        if (method === 'button') await page.locator('.combat-fx-skip').click();
+        else await page.keyboard.press('Escape');
       } finally {
         await page.evaluate(() => { window.__qaCapturePreview = false; });
       }
-      const previewRun = await completedFx(marker, { preview: true, stage: move.id + '-preview' });
-      assert.ok(previewRun.controlledUpdates > 0 && previewRun.nativeUpdates > 0, 'Capture hold is released for native preview completion');
-      await idle(); await page.locator(`[data-preview-move="${move.id}"]`).waitFor({ state: 'visible' });
-      const done = await diagnose();
-      assert.equal(done.adventure.fx.liveResources, 0, move.id + ' must release temporary GPU resources');
-      assert.equal(done.adventure.fx.impactDelivered, false, move.id + ' preview never delivers gameplay damage');
-      assert.ok(done.adventure.fx.peakVoxels > 0 && done.adventure.fx.peakVoxels <= done.adventure.fx.budget);
-      compareCamera(camera, done.world.camera, move.id);
-      assert.deepEqual(ledger(await snapshot()), previewLedger, move.id + ' preview cannot change progress');
+      const skipped = await completedFx(marker, { preview: true, stage: 'preview-skip-' + method, reason: 'skip' });
+      assert.equal(skipped.skipped, true); await idle();
+      compareCamera(cameraBeforeSkip, (await diagnose()).world.camera, 'Explicit ' + method + ' skip');
+      assert.deepEqual(ledger(await snapshot()), skipLedger);
     }
-    passed(`All tier-${tier} previews render actual geometry and preserve score, kills, casts and camera`);
-  }
-  assert.equal(new Set(report.moves.map(m => m.sceneHash)).size, 60, '60 distinct rendered scene crops');
-  await makeContactSheets();
+    await dismiss(); await page.locator('#settings-btn').click();
+    await page.locator('[data-setting="reducedMotion"]').check(); await page.locator('#panel-close').click();
+    await openMoves(4); const reducedCamera = (await diagnose()).world.camera;
+    const reducedMarker = await fxMarker();
+    await page.locator('[data-preview-move="t4-04"]').click();
+    const reducedRun = await completedFx(reducedMarker, { preview: true, stage: 'reduced-motion-native-clock' });
+    const reduced = reducedRun.final;
+    assert.equal(reducedRun.controlledUpdates, 0); assert.ok(reducedRun.nativeUpdates > 0);
+    assert.equal(reduced.mode, 'reduced'); assert.ok(reduced.peakVoxels > 0 && reduced.peakVoxels <= 24);
+    assert.ok(reduced.budget <= 24 && reduced.duration <= .6 && reduced.elapsed >= reduced.duration - .001);
+    assert.ok(reducedRun.finishedAt - reducedRun.startedAt < 15000);
+    report.reducedMotionRun = { ...reduced, controlledUpdates: reducedRun.controlledUpdates,
+      wallSeconds: (reducedRun.finishedAt - reducedRun.startedAt) / 1000 };
+    await idle(); compareCamera(reducedCamera, (await diagnose()).world.camera, 'Reduced motion');
+    assert.equal((await diagnose()).adventure.fx.liveResources, 0);
+    assert.deepEqual(ledger(await snapshot()), skipLedger);
+    passed('Full-motion skip and reduced-motion equivalent restore the camera and release resources');
 
-  // Every checked-in lesson must be reachable in both comprehension tiers.
-  await page.locator('.adventure-tabs [data-adventure-tab="lessons"]').click();
-  for (const tier of [3, 4]) {
-    await page.locator(`[data-lesson-tier="${tier}"]`).click();
-    const ids = await page.locator('[data-knowledge-id]').evaluateAll(nodes => nodes.map(n => n.dataset.knowledgeId));
-    assert.equal(ids.length, 52);
-    assert.deepEqual(ids.sort(), content.questions.filter(q => q.tier === tier).map(q => q.id).sort());
-    assert.equal(new Set(ids.map(id => content.questions.find(q => q.id === id).lessonId)).size, 52);
-  }
-  const subjects = [...new Set(content.questions.map(q => q.subject))];
-  for (const subject of subjects) {
-    await page.locator('#lesson-subject').selectOption(subject);
-    assert.equal(await page.locator('[data-knowledge-id]').count(), content.questions.filter(q => q.tier === 4 && q.subject === subject).length);
-  }
-  await page.locator('#lesson-subject').selectOption('all');
-  for (const [width, height] of [[768, 1024], [390, 844]]) {
-    await page.setViewportSize({ width, height }); await noOverflow('.menu-card', `Lesson gallery ${width}`);
-    await page.screenshot({ path: resolve(output, `lesson-gallery-${width}.png`) });
-  }
-  passed('All 52 lessons reachable at tiers 3 and 4, subject filters and tablet galleries');
-
-  const completedQuestions = [];
-  for (const tier of [3, 4]) {
-    await page.setViewportSize({ width: 768, height: 1024 }); await openLessons(tier);
-    const question = content.questions.filter(q => q.tier === tier).sort((a, b) => (b.prompt.length + Math.max(...b.choices.map(c => c.length))) - (a.prompt.length + Math.max(...a.choices.map(c => c.length))))[0];
-    await page.evaluate(mode => { window.__qaSpeechMode = mode; }, tier === 3 ? 'failure' : 'success');
-    const before = await snapshot();
-    await page.locator(`[data-knowledge-id="${question.id}"]`).click();
-    await page.locator('#knowledge-dialog').waitFor({ state: 'visible' });
-    assert.equal((await diagnose()).adventure.lesson.id, question.id);
-    assert.equal(await page.locator('.knowledge-answer').count(), question.choices.length);
-    if (tier === 3) {
-      await page.waitForFunction(() => document.querySelector('#knowledge-feedback').textContent.includes('ไม่ต้องเดา'));
-      await page.locator(`[data-answer="${(question.correctIndex + 1) % question.choices.length}"]`).click();
-      assert.equal((await diagnose()).adventure.lesson.wrong, 1);
-      assert.deepEqual(ledger(await snapshot()), ledger(before), 'Wrong answer never grants score/casts');
-      await page.locator('#knowledge-hint').click();
-      assert.ok((await page.locator('#knowledge-hint-text').textContent()).includes(question.hint));
-      await page.locator('#knowledge-slow').click();
-      assert.ok(await page.evaluate(() => __qaSpeechCalls.at(-1).rate < __qaSpeechCalls[__qaSpeechCalls.length - 2].rate));
-      await page.evaluate(() => { window.__qaSpeechMode = 'pending'; });
-      await page.locator('#knowledge-chunks').click();
-      await page.locator('[data-reading-chunk="0"].reading-now').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('[data-reading-chunk="0"]').getAttribute('aria-current'), 'true');
-      await page.locator('#knowledge-stop').click();
-      assert.equal(await page.locator('#knowledge-dialog .reading-now').count(), 0);
+    await page.locator('.adventure-tabs [data-adventure-tab="sounds"]').click();
+    assert.equal(await page.locator('[data-sfx]').count(), 50);
+    await page.waitForFunction(() => WordcraftGame.diagnostics().sound.activeVoices === 0);
+    for (const effect of content.effects) {
+      const before = (await diagnose()).sound.sfxPlayed;
+      await page.evaluate(() => { window.__qaAudio.peak = 0; });
+      await page.locator(`[data-sfx="${effect.id}"]`).click();
+      await page.waitForFunction(({ id, before }) => {
+        const s = WordcraftGame.diagnostics().sound;
+        return s.lastSfx?.id === id && s.sfxPlayed === before + 1 && __qaAudio.peak > .00001;
+      }, { id: effect.id, before }, { timeout: 5000 });
+      const signal = await page.evaluate(() => ({ ...__qaAudio })), sound = (await diagnose()).sound;
+      assert.equal(signal.contextState, 'running'); assert.ok(Number.isFinite(signal.peak) && signal.peak < 1);
+      assert.equal(sound.lastSfx.voices, effect.events.length);
+      report.effects.push({ id: effect.id, peak: signal.peak, voices: sound.lastSfx.voices });
+      await page.waitForFunction(() => WordcraftGame.diagnostics().sound.activeVoices === 0, null, { timeout: 4000 });
+    }
+    for (const music of content.music) {
+      await page.locator('#music-track').selectOption(music.id);
+      await page.evaluate(() => { window.__qaAudio.peak = 0; });
+      await page.locator('#music-play').click();
+      await page.waitForFunction(id => {
+        const m = WordcraftGame.diagnostics().sound.music;
+        return m.id === id && m.playing && __qaAudio.peak > .00001;
+      }, music.id, { timeout: 5000 });
+      report.tracks.push({ id: music.id, ...await page.evaluate(() => ({ peak: __qaAudio.peak, samples: __qaAudio.samples })) });
+    }
+    let previous = (await diagnose()).sound.music.id;
+    for (let i = 0; i < 12; i++) {
+      await page.locator('#music-next').click();
+      const selected = (await diagnose()).sound.music.id; assert.notEqual(selected, previous); previous = selected;
     }
     for (const [width, height] of [[768, 1024], [390, 844]]) {
-      await page.setViewportSize({ width, height });
-      await noOverflow('.knowledge-card', `Tier ${tier} question ${width}`);
-      await noOverflow('.knowledge-choices', `Tier ${tier} answers ${width}`);
-      assert.ok(await page.locator('.knowledge-prompt').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 26));
-      await page.screenshot({ path: resolve(output, `knowledge-tier-${tier}-${width}.png`) });
+      await page.setViewportSize({ width, height }); await noOverflow('.menu-card', `Sound gallery ${width}`);
+      await page.screenshot({ path: resolve(output, `sound-gallery-${width}.png`) });
     }
-    const questionMarker = await fxMarker();
-    await page.locator(`[data-answer="${question.correctIndex}"]`).click();
-    await completedFx(questionMarker, { stage: 'knowledge-tier-' + tier });
-    await idle(); await page.locator('#knowledge-next').waitFor({ state: 'visible' });
-    const after = await snapshot(), row = after.combat.questions[question.id];
-    assert.equal(after.score, before.score + (tier === 4 ? 80 : 60));
-    assert.equal(after.stars, before.stars + 1); assert.equal(after.kills, before.kills);
-    assert.equal(row.correct, (before.combat.questions[question.id]?.correct || 0) + 1);
-    assert.equal(after.combat.casts[tier - 1], before.combat.casts[tier - 1] + 1);
-    if (tier === 3) { assert.equal(row.assisted, 1); assert.equal(row.wrong, 1); assert.equal(row.hints, 1); assert.ok(row.reads >= 3); }
-    assert.equal(await page.locator('.knowledge-answer:not([disabled])').count(), 0);
-    assert.ok((await page.locator('#knowledge-explanation').textContent()).includes(question.explanation));
-    await page.keyboard.press('Escape');
-    assert.deepEqual(ledger(await snapshot()), ledger(after), 'Closing completed lesson must not grant a second reward/cast');
-    completedQuestions.push({ id: question.id, row, tier });
-  }
-  passed('Wrong answer, read failure, slow reading, chunk highlighting and hints lead to one stored reward/cast; Escape does not duplicate');
+    passed('All 50 SFX produce real finite Web Audio output; all 10 BGM selections play and next-track never immediately repeats');
 
-  // An unfinished retry must preserve the earlier completion without adding it.
-  await openLessons(4); const cancelledBefore = ledger(await snapshot());
-  await page.locator(`[data-knowledge-id="${completedQuestions[1].id}"]`).click();
-  await page.keyboard.press('Escape'); assert.deepEqual(ledger(await snapshot()), cancelledBefore);
-  await page.reload(); await page.waitForFunction(() => !!window.WordcraftGame); await page.locator('#start-btn').click();
-  assert.deepEqual(ledger(await snapshot()), cancelledBefore, 'Reload preserves question records and casts exactly');
-  passed('Question progress survives reload and an abandoned retry never changes prior rewards');
+    await dismiss(); await page.locator('#book-btn').click(); await page.locator('[data-book-tab="words"]').click();
+    await page.locator('#book-search').fill('cat');
+    const cat = await page.evaluate(() => WORDCRAFT_CONTENT.words.find(w => w.lang === 'en' && w.word === 'cat'));
+    await page.evaluate(() => { window.__qaSpeechMode = 'pending'; });
+    await page.locator(`[data-practice="${cat.id}"]`).click();
+    await page.waitForFunction(() => WordcraftGame.diagnostics().sound.music.pausedReason === 'speech');
+    assert.equal((await diagnose()).sound.activeVoices, 0);
+    await page.waitForFunction(() => __qaAudio.rms < .000001);
+    await page.locator('#audio-help-btn').click(); await page.locator('#challenge-close').click();
+    await page.evaluate(() => { window.__qaSpeechMode = 'success'; });
+    await page.waitForFunction(() => WordcraftGame.diagnostics().sound.music.playing && __qaAudio.rms > .000001);
+    passed('Listening immediately silences real synth output; completion/cancellation safely resumes music');
 
-  // Hold only the preview presentation for deterministic user skip actions.
-  // The following reduced-motion completion still runs on its native clock.
-  await page.setViewportSize({ width: 1280, height: 840 });
-  const skipLedger = ledger(await snapshot());
-  for (const [tier, method] of [[4, 'button'], [3, 'Escape']]) {
-    await openMoves(tier);
-    const cameraBeforeSkip = (await diagnose()).world.camera;
-    const marker = await page.evaluate(() => { window.__qaCapturePreview = true; return window.__qaFxRuns.length; });
-    try {
-      await page.locator(`[data-preview-move="t${tier}-01"]`).click();
-      await page.waitForFunction(() => { const f = WordcraftGame.diagnostics().adventure.fx; return f.active && Math.abs(f.progress - .45) < .00001; });
-      if (method === 'button') await page.locator('.combat-fx-skip').click();
-      else await page.keyboard.press('Escape');
-    } finally {
-      await page.evaluate(() => { window.__qaCapturePreview = false; });
-    }
-    const skipped = await completedFx(marker, { preview: true, stage: 'preview-skip-' + method, reason: 'skip' });
-    assert.equal(skipped.skipped, true); await idle();
-    compareCamera(cameraBeforeSkip, (await diagnose()).world.camera, 'Explicit ' + method + ' skip');
-    assert.deepEqual(ledger(await snapshot()), skipLedger);
-  }
-  await dismiss(); await page.locator('#settings-btn').click();
-  await page.locator('[data-setting="reducedMotion"]').check(); await page.locator('#panel-close').click();
-  await openMoves(4); const reducedCamera = (await diagnose()).world.camera;
-  const reducedMarker = await fxMarker();
-  await page.locator('[data-preview-move="t4-04"]').click();
-  const reducedRun = await completedFx(reducedMarker, { preview: true, stage: 'reduced-motion-native-clock' });
-  const reduced = reducedRun.final;
-  assert.equal(reducedRun.controlledUpdates, 0); assert.ok(reducedRun.nativeUpdates > 0);
-  assert.equal(reduced.mode, 'reduced'); assert.ok(reduced.peakVoxels > 0 && reduced.peakVoxels <= 24);
-  assert.ok(reduced.budget <= 24 && reduced.duration <= .6 && reduced.elapsed >= reduced.duration - .001);
-  assert.ok(reducedRun.finishedAt - reducedRun.startedAt < 15000);
-  report.reducedMotionRun = { ...reduced, controlledUpdates: reducedRun.controlledUpdates,
-    wallSeconds: (reducedRun.finishedAt - reducedRun.startedAt) / 1000 };
-  await idle(); compareCamera(reducedCamera, (await diagnose()).world.camera, 'Reduced motion');
-  assert.equal((await diagnose()).adventure.fx.liveResources, 0);
-  assert.deepEqual(ledger(await snapshot()), skipLedger);
-  passed('Full-motion skip and reduced-motion equivalent restore the camera and release resources');
-
-  await page.locator('.adventure-tabs [data-adventure-tab="sounds"]').click();
-  assert.equal(await page.locator('[data-sfx]').count(), 50);
-  await page.waitForFunction(() => WordcraftGame.diagnostics().sound.activeVoices === 0);
-  for (const effect of content.effects) {
-    const before = (await diagnose()).sound.sfxPlayed;
-    await page.evaluate(() => { window.__qaAudio.peak = 0; });
-    await page.locator(`[data-sfx="${effect.id}"]`).click();
-    await page.waitForFunction(({ id, before }) => {
-      const s = WordcraftGame.diagnostics().sound;
-      return s.lastSfx?.id === id && s.sfxPlayed === before + 1 && __qaAudio.peak > .00001;
-    }, { id: effect.id, before }, { timeout: 5000 });
-    const signal = await page.evaluate(() => ({ ...__qaAudio })), sound = (await diagnose()).sound;
-    assert.equal(signal.contextState, 'running'); assert.ok(Number.isFinite(signal.peak) && signal.peak < 1);
-    assert.equal(sound.lastSfx.voices, effect.events.length);
-    report.effects.push({ id: effect.id, peak: signal.peak, voices: sound.lastSfx.voices });
-    await page.waitForFunction(() => WordcraftGame.diagnostics().sound.activeVoices === 0, null, { timeout: 4000 });
-  }
-  for (const music of content.music) {
-    await page.locator('#music-track').selectOption(music.id);
-    await page.evaluate(() => { window.__qaAudio.peak = 0; });
-    await page.locator('#music-play').click();
-    await page.waitForFunction(id => {
-      const m = WordcraftGame.diagnostics().sound.music;
-      return m.id === id && m.playing && __qaAudio.peak > .00001;
-    }, music.id, { timeout: 5000 });
-    report.tracks.push({ id: music.id, ...await page.evaluate(() => ({ peak: __qaAudio.peak, samples: __qaAudio.samples })) });
-  }
-  let previous = (await diagnose()).sound.music.id;
-  for (let i = 0; i < 12; i++) {
-    await page.locator('#music-next').click();
-    const selected = (await diagnose()).sound.music.id; assert.notEqual(selected, previous); previous = selected;
-  }
-  for (const [width, height] of [[768, 1024], [390, 844]]) {
-    await page.setViewportSize({ width, height }); await noOverflow('.menu-card', `Sound gallery ${width}`);
-    await page.screenshot({ path: resolve(output, `sound-gallery-${width}.png`) });
-  }
-  passed('All 50 SFX produce real finite Web Audio output; all 10 BGM selections play and next-track never immediately repeats');
-
-  await dismiss(); await page.locator('#book-btn').click(); await page.locator('[data-book-tab="words"]').click();
-  await page.locator('#book-search').fill('cat');
-  const cat = await page.evaluate(() => WORDCRAFT_CONTENT.words.find(w => w.lang === 'en' && w.word === 'cat'));
-  await page.evaluate(() => { window.__qaSpeechMode = 'pending'; });
-  await page.locator(`[data-practice="${cat.id}"]`).click();
-  await page.waitForFunction(() => WordcraftGame.diagnostics().sound.music.pausedReason === 'speech');
-  assert.equal((await diagnose()).sound.activeVoices, 0);
-  await page.waitForFunction(() => __qaAudio.rms < .000001);
-  await page.locator('#audio-help-btn').click(); await page.locator('#challenge-close').click();
-  await page.evaluate(() => { window.__qaSpeechMode = 'success'; });
-  await page.waitForFunction(() => WordcraftGame.diagnostics().sound.music.playing && __qaAudio.rms > .000001);
-  passed('Listening immediately silences real synth output; completion/cancellation safely resumes music');
-
-  await context.close();
-  // Only isolated fixture RNG is controlled. Production spawn and encounter
-  // code, world raycasting, navigation, lessons and HP logic remain untouched.
-  for (const [seed, rarity, tier] of [[.7, 'uncommon', 2], [.9, 'elite', 3], [.99, 'boss', 4]]) {
-    const seeded = await browser.newContext({ viewport: { width: 1280, height: 840 }, hasTouch: true, serviceWorkers: 'block' });
-    await seeded.addInitScript(installFixture, { seed, reduced: true, muted: true });
-    page = await startPage(seeded);
-    const initial = await diagnose();
-    assert.ok(initial.world.rarityCounts[rarity] > 0, `Actual ${rarity} spawn`);
-    assert.ok(initial.world.rarityCounts.elite <= 2 && initial.world.rarityCounts.boss <= 1, 'Living rare encounter caps');
-    const candidate = await page.evaluate(rarity => WordcraftGame.diagnostics().world.encounters.find(e =>
-      e.rarity === rarity && e.screen?.inViewport && e.screen.y > 130 && e.screen.y < innerHeight - 150 &&
-      document.elementFromPoint(e.screen.x, e.screen.y)?.closest('#world')), rarity);
-    assert.ok(candidate, `${rarity}: visible world target must be available to tap`);
-    const before = await snapshot();
-    await page.mouse.click(candidate.screen.x, candidate.screen.y);
-    if (tier === 2) await solveWord();
-    else {
-      await page.waitForFunction(id => WordcraftGame.diagnostics().adventure.lesson?.entityId === id, candidate.id, { timeout: 20000 });
-      const lesson = (await diagnose()).adventure.lesson;
-      assert.equal(lesson.tier, tier);
-      const q = content.questions.find(q => q.id === lesson.id);
-      const marker = await fxMarker();
-      await page.locator(`[data-answer="${q.correctIndex}"]`).click();
-      await completedFx(marker, { stage: 'roaming-' + rarity }); await idle();
-      await page.locator('#knowledge-next').waitFor({ state: 'visible' });
-    }
-    let after = await snapshot(), d = await diagnose();
-    assert.equal(d.adventure.lastAttack.tier, tier); assert.equal(d.adventure.lastAttack.preview, false);
-    assert.equal(after.combat.casts[tier - 1], before.combat.casts[tier - 1] + 1);
-    let survivor = d.world.encounters.find(e => e.id === candidate.id);
-    assert.equal(survivor?.hp || 0, Math.max(0, candidate.hp - tier), `${rarity}: exactly one tier-appropriate hit`);
-    assert.equal(after.kills - before.kills, candidate.hp <= tier ? 1 : 0);
-    if (rarity === 'boss') {
-      let casts = 1;
-      while (survivor && casts < 4) {
-        const priorHp = survivor.hp;
-        await page.locator('#knowledge-next').click();
-        await page.waitForFunction(() => WordcraftGame.diagnostics().adventure.lesson?.done === false);
-        const activeId = (await diagnose()).adventure.lesson.id;
-        const activeQuestion = content.questions.find(q => q.id === activeId);
+    await context.close();
+    // Only isolated fixture RNG is controlled. Production spawn and encounter
+    // code, world raycasting, navigation, lessons and HP logic remain untouched.
+    for (const [seed, rarity, tier] of [[.7, 'uncommon', 2], [.9, 'elite', 3], [.99, 'boss', 4]]) {
+      const seeded = await browser.newContext({ viewport: { width: 1280, height: 840 }, hasTouch: true, serviceWorkers: 'block' });
+      await seeded.addInitScript(installFixture, { seed, reduced: true, muted: true });
+      page = await startPage(seeded);
+      const initial = await diagnose();
+      assert.ok(initial.world.rarityCounts[rarity] > 0, `Actual ${rarity} spawn`);
+      assert.ok(initial.world.rarityCounts.elite <= 2 && initial.world.rarityCounts.boss <= 1, 'Living rare encounter caps');
+      const candidate = await page.evaluate(rarity => WordcraftGame.diagnostics().world.encounters.find(e =>
+        e.rarity === rarity && e.screen?.inViewport && e.screen.y > 130 && e.screen.y < innerHeight - 150 &&
+        document.elementFromPoint(e.screen.x, e.screen.y)?.closest('#world')), rarity);
+      assert.ok(candidate, `${rarity}: visible world target must be available to tap`);
+      const before = await snapshot();
+      await page.mouse.click(candidate.screen.x, candidate.screen.y);
+      if (tier === 2) await solveWord();
+      else {
+        await page.waitForFunction(id => WordcraftGame.diagnostics().adventure.lesson?.entityId === id, candidate.id, { timeout: 20000 });
+        const lesson = (await diagnose()).adventure.lesson;
+        assert.equal(lesson.tier, tier);
+        const q = content.questions.find(q => q.id === lesson.id);
         const marker = await fxMarker();
-        await page.locator(`[data-answer="${activeQuestion.correctIndex}"]`).click();
-        await completedFx(marker, { stage: 'roaming-boss-next-hit' }); await idle();
+        await page.locator(`[data-answer="${q.correctIndex}"]`).click();
+        await completedFx(marker, { stage: 'roaming-' + rarity }); await idle();
         await page.locator('#knowledge-next').waitFor({ state: 'visible' });
-        d = await diagnose(); after = await snapshot(); survivor = d.world.encounters.find(e => e.id === candidate.id); casts++;
-        assert.equal(survivor?.hp || 0, Math.max(0, priorHp - 4));
       }
-      assert.equal(survivor, undefined, 'The actual roaming boss must be defeated');
-      assert.equal(after.combat.casts[3], before.combat.casts[3] + casts);
-      assert.equal(after.combat.wins.boss, before.combat.wins.boss + 1);
-      assert.equal(after.kills, before.kills + 1);
-      assert.equal(after.bosses, before.bosses, 'Roaming boss cannot increment legacy guardian completion');
-      assert.deepEqual(after.bossCleared, before.bossCleared, 'Roaming boss cannot unlock a guardian biome');
-      const won = ledger(after); await page.locator('#knowledge-next').click();
-      assert.deepEqual(ledger(await snapshot()), won, 'Closing boss victory cannot award it twice');
+      let after = await snapshot(), d = await diagnose();
+      assert.equal(d.adventure.lastAttack.tier, tier); assert.equal(d.adventure.lastAttack.preview, false);
+      assert.equal(after.combat.casts[tier - 1], before.combat.casts[tier - 1] + 1);
+      let survivor = d.world.encounters.find(e => e.id === candidate.id);
+      assert.equal(survivor?.hp || 0, Math.max(0, candidate.hp - tier), `${rarity}: exactly one tier-appropriate hit`);
+      assert.equal(after.kills - before.kills, candidate.hp <= tier ? 1 : 0);
+      if (rarity === 'boss') {
+        let casts = 1;
+        while (survivor && casts < 4) {
+          const priorHp = survivor.hp;
+          await page.locator('#knowledge-next').click();
+          await page.waitForFunction(() => WordcraftGame.diagnostics().adventure.lesson?.done === false);
+          const activeId = (await diagnose()).adventure.lesson.id;
+          const activeQuestion = content.questions.find(q => q.id === activeId);
+          const marker = await fxMarker();
+          await page.locator(`[data-answer="${activeQuestion.correctIndex}"]`).click();
+          await completedFx(marker, { stage: 'roaming-boss-next-hit' }); await idle();
+          await page.locator('#knowledge-next').waitFor({ state: 'visible' });
+          d = await diagnose(); after = await snapshot(); survivor = d.world.encounters.find(e => e.id === candidate.id); casts++;
+          assert.equal(survivor?.hp || 0, Math.max(0, priorHp - 4));
+        }
+        assert.equal(survivor, undefined, 'The actual roaming boss must be defeated');
+        assert.equal(after.combat.casts[3], before.combat.casts[3] + casts);
+        assert.equal(after.combat.wins.boss, before.combat.wins.boss + 1);
+        assert.equal(after.kills, before.kills + 1);
+        assert.equal(after.bosses, before.bosses, 'Roaming boss cannot increment legacy guardian completion');
+        assert.deepEqual(after.bossCleared, before.bossCleared, 'Roaming boss cannot unlock a guardian biome');
+        const won = ledger(after); await page.locator('#knowledge-next').click();
+        assert.deepEqual(ledger(await snapshot()), won, 'Closing boss victory cannot award it twice');
+      }
+      await page.screenshot({ path: resolve(output, `encounter-${rarity}.png`) });
+      report.encounters.push({ rarity, tier, speciesId: candidate.speciesId, beforeHp: candidate.hp, afterHp: survivor?.hp || 0 });
+      await seeded.close(); passed(`Seeded ${rarity} spawns in the actual world and routes to tier-${tier} learning/combat`);
     }
-    await page.screenshot({ path: resolve(output, `encounter-${rarity}.png`) });
-    report.encounters.push({ rarity, tier, speciesId: candidate.speciesId, beforeHp: candidate.hp, afterHp: survivor?.hp || 0 });
-    await seeded.close(); passed(`Seeded ${rarity} spawns in the actual world and routes to tier-${tier} learning/combat`);
+    assert.equal(report.effects.length, 50, 'Gameplay suite requires every real SFX check');
+    assert.equal(report.tracks.length, 10, 'Gameplay suite requires every BGM selection');
+    assert.deepEqual(report.encounters.map(entry => entry.rarity), ['uncommon', 'elite', 'boss']);
+    assert.ok(report.reducedMotionRun, 'Gameplay suite requires native reduced-motion completion');
+    report.suites.gameplay.status = 'passed';
+  } else {
+    await context.close();
+  }
+
+  assert.equal(report.moves.length, runGallery ? 60 : 0, 'Selected gallery evidence must have its complete scope');
+  for (const [name, suite] of Object.entries(report.suites)) {
+    assert.equal(suite.status, suite.required ? 'passed' : 'not-selected', name + ': selected suite must finish');
   }
   assert.deepEqual(report.errors, [], 'No browser runtime errors');
   assert.deepEqual(report.consoleErrors, [], 'No caught cinematic/render errors');
-  report.success = true;
+  report.passed = report.success = true;
 } catch (error) {
-  failure = error; report.success = false; report.failure = error.stack || String(error);
+  failure = error; report.passed = report.success = false; report.failure = error.stack || String(error);
   try { if (page && !page.isClosed()) report.failureDiagnostics = await diagnose(); } catch {}
   try { if (page && !page.isClosed()) await page.screenshot({ path: resolve(output, 'failure.png') }); } catch {}
   console.error(report.failure);
@@ -603,4 +637,4 @@ try {
   await new Promise(r => server.close(r));
 }
 if (failure) throw failure;
-console.log(`WORDCRAFT_CINEMATIC_PASS ${report.checks.length} checks, ${report.moves.length} rendered moves, ${report.effects.length} real SFX, ${report.tracks.length} BGM tracks`);
+console.log(`WORDCRAFT_CINEMATIC_PASS mode=${report.mode}: ${report.checks.length} checks, ${report.moves.length} rendered moves, ${report.effects.length} real SFX, ${report.tracks.length} BGM tracks`);

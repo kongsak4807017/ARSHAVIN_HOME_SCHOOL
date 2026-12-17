@@ -1,4 +1,4 @@
-const CACHE='arshavin-grade4-v59';
+const CACHE='arshavin-grade4-v60';
 const CORE=[
 './assets/fonts/NotoSansThai.ttf','./assets/css/biome-home.css','./assets/js/biome-preview.js',
 './','./index.html','./assets/css/site.css','./assets/css/worksheet-print.css','./assets/js/learning-shell.js','./assets/js/pixel-adventure-home.js','./manifest.webmanifest',

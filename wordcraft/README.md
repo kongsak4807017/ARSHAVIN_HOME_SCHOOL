@@ -1,7 +1,17 @@
-# ARSHAVIN Wordcraft — Daily 1,000 / Biome Edition
+# ARSHAVIN Wordcraft — Cinematic Adventures
 
 เกมผจญภัยสะกดคำภาษาไทยและอังกฤษสำหรับบ้านเรียนอาชวิน เปิดเล่นที่
 [wordcraft/index.html](https://kongsak4807017.github.io/ARSHAVIN_HOME_SCHOOL/wordcraft/index.html)
+
+## รุ่น 1.3 — Cinematic Adventures
+
+ตอบถูกแล้วเปิดฉากท่าโจมตี 4 ระดับ รวม **60 แบบ (32 / 16 / 8 / 4)** พร้อมมอนสเตอร์สุ่มใหม่ **35 ตัว (Uncommon 20 / Elite 10 / Boss 5)** เพิ่มเสียงเอฟเฟกต์ที่สร้างด้วย JavaScript **50 แบบ** และเพลง cozy เบา ๆ **10 เพลง** ที่สลับโดยไม่เล่นซ้ำทันที
+
+ระดับ 3–4 ใช้ **104 คำถามจากครบ 52 บทเรียน** มีโจทย์แนวคิดและการประยุกต์อย่างละหนึ่งข้อต่อบท พร้อมอ่านโจทย์ อ่านช้า อ่านทีละช่วง ฟังตัวเลือก และคำใบ้ เปิด **สมุด → ✨ พลังใหม่** เพื่อเลือกฝึกบทเรียน ดูแกลเลอรีท่าโจมตี และเปิดห้องเสียง
+
+เสียงอ่านทั้งชุดมี **2,669 คลิป** รวมเสียงบทเรียนใหม่ 891 คลิปด้วยเสียงไทย `th-TH-NiwatNeural` ใช้รูปอ่านภาษาไทยสำหรับตัวเลข เวลา และคำย่อ โดยคงข้อความโจทย์ตามเดิม รายละเอียดเสียงและขอบเขตการตรวจอยู่ใน [เครดิตเสียง](speech-natural/ATTRIBUTION.md)
+
+ดูวิธีเล่นและข้อกำหนดของระบบอย่างละเอียดใน [คู่มือ Cinematic Adventures](../docs/WORDCRAFT_CINEMATIC_V1_TH.md) คลังคำและประโยค 1,000 รายการ ภูมิประเทศไบโอม และความก้าวหน้าเดิมยังใช้ต่อได้
 
 ## รุ่น 1.2 — 17 ธันวาคม 2569
 
@@ -42,11 +52,12 @@
 หลังแก้ไฟล์ที่ใช้ในเกม ให้สร้างรายการตรวจสอบออฟไลน์ใหม่เสมอ:
 
 ```sh
-node tools/build-wordcraft-cache.mjs
+python tools/build-wordcraft-offline.py
 node --test tests/biome-assets.test.mjs
-node --test tests/wordcraft-content.test.mjs tests/wordcraft-audio.test.mjs tests/wordcraft-persistence.test.mjs
+node --test tests/wordcraft-*.test.mjs
 node tests/wordcraft-browser.mjs
 node tests/wordcraft-daily-browser.mjs
+node tests/wordcraft-cinematic-browser.mjs
 node tests/wordcraft-upgrade-browser.mjs
 ```
 

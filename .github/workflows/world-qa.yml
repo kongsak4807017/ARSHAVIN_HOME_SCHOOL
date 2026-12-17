@@ -43,7 +43,7 @@ jobs:
             qa/wordcraft-daily/report.json
           if-no-files-found: ignore
           retention-days: 7
-  cinematic-browser:
+  cinematic-gameplay:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -54,12 +54,66 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: node tests/wordcraft-cinematic-browser.mjs
+      - run: node tests/wordcraft-cinematic-browser.mjs --gameplay-only
       - name: Save cinematic, lesson, monster and sound evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wordcraft-cinematic-evidence
+          name: wordcraft-cinematic-gameplay-evidence
           path: qa/wordcraft-cinematic/**
+          if-no-files-found: ignore
+          retention-days: 7
+  cinematic-gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/wordcraft-cinematic-browser.mjs --gallery-only
+      - name: Save all 60 real rendered cutscenes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-cinematic-gallery-evidence
+          path: qa/wordcraft-cinematic/**
+          if-no-files-found: ignore
+          retention-days: 7
+  curriculum-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5
+      - name: Ensure decoder for every public speech file
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - run: python tests/wordcraft-spoken-text.test.py
+      - run: python tools/audit-natural-speech.py
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/wordcraft-curriculum-audio.mjs
+      - name: Save complete speech integrity and real playback evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-curriculum-audio-evidence
+          path: |
+            qa/wordcraft-curriculum-audio/report.json
+            qa/wordcraft-daily/audio-signal-report.json
           if-no-files-found: ignore
           retention-days: 7

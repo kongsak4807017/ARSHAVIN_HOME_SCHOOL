@@ -1,13 +1,25 @@
 {
   "passed": true,
-  "filesDecoded": 1778,
+  "filesDecoded": 2669,
   "textLanguageAndSHA256Validated": true,
-  "nonEmptyFiniteWaveforms": 1778,
+  "runtimeManifestAndVoiceAssignmentsValidated": true,
+  "voicesUsed": {
+    "th": [
+      "th-TH-NiwatNeural",
+      "th-TH-PremwadeeNeural"
+    ],
+    "en": [
+      "en-US-AriaNeural"
+    ]
+  },
+  "nonEmptyFiniteWaveforms": 2669,
   "sampleRate": 24000,
+  "spokenTextRulesValidated": "th-spoken-v1",
+  "normalizedReadings": 74,
   "minimumActiveMilliseconds": 140.67,
   "maximumPeak": 0.84683,
-  "minimumRMS": 0.03362,
-  "totalDurationSeconds": 4229.57,
+  "minimumRMS": 0.026863,
+  "totalDurationSeconds": 6956.35,
   "examples": [
     {
       "key": "en|cat",

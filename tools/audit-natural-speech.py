@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import subprocess
 
 import numpy as np
@@ -22,6 +23,22 @@ corpus = json.loads((ROOT / "tools/wordcraft-speech-corpus.json").read_text(enco
 expected = {row["lang"] + "|" + row["text"] for row in corpus}
 if len(rows) != len(expected) or {row["key"] for row in rows} != expected:
     raise ValueError("The audio pack does not match the complete public speech corpus")
+
+meta = json.loads((PACK / "meta.json").read_text(encoding="utf-8"))
+manifest_text = (ROOT / "wordcraft/speech-manifest.js").read_text(encoding="utf-8")
+manifest_match = re.fullmatch(r"window\.WORDCRAFT_SPEECH_META = (.*);\nwindow\.WORDCRAFT_SPEECH = ([\s\S]*);\n?", manifest_text)
+if not manifest_match:
+    raise ValueError("Unexpected speech manifest format")
+manifest_meta = json.loads(manifest_match[1])
+manifest = json.loads(manifest_match[2])
+if manifest_meta != meta or manifest != {row["key"]: row["path"] for row in rows}:
+    raise ValueError("Runtime speech manifest differs from audited recordings")
+if meta.get("schemaVersion") != 2 or meta.get("engine") != "edge-tts" or meta.get("recordings") != len(rows):
+    raise ValueError("Speech pack identity/count metadata is invalid")
+actual_voices = {lang: sorted({row["voice"] for row in rows if row["lang"] == lang}) for lang in ("th", "en")}
+assignments = {row["path"]: row["voice"] for row in rows if row["voice"] != meta["voices"][row["lang"]]}
+if meta.get("voicesUsed") != actual_voices or meta.get("voiceAssignments") != assignments:
+    raise ValueError("Runtime per-recording voice attribution does not match synthesis provenance")
 
 
 def inspect(row):
@@ -65,6 +82,8 @@ summary = {
     "passed": True,
     "filesDecoded": len(measurements),
     "textLanguageAndSHA256Validated": True,
+    "runtimeManifestAndVoiceAssignmentsValidated": True,
+    "voicesUsed": actual_voices,
     "nonEmptyFiniteWaveforms": len(measurements),
     "sampleRate": 24000,
     "spokenTextRulesValidated": spoken_helper.VERSION,

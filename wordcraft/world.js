@@ -66,6 +66,7 @@
       this._cameraTarget = { x: 0, z: 1.4 };
       this._focus = null;
       this._lastFrame = 0;
+      this._renderDirty = true;
       this._pointers = new Map();
       this._listeners = [];
 
@@ -457,6 +458,7 @@
     }
 
     _generateWorld() {
+      this._invalidateRender();
       this.worldGroup.traverse(o => { if (o.isInstancedMesh && o.dispose) o.dispose(); });
       while (this.worldGroup.children.length) this.worldGroup.remove(this.worldGroup.children[0]);
       this._disposable.forEach(o => o.dispose && o.dispose());
@@ -895,6 +897,7 @@
       this.entityViews.set(e.id, view);
       this.actorGroup.add(view.group);
       this._actorPartsDirty = true;
+      this._invalidateRender();
       return e;
     }
 
@@ -1098,6 +1101,7 @@
       this._listen(document, 'visibilitychange', () => {
         this._lastFrame = 0;
         if (document.hidden) { this.keys.clear(); this.move.x = 0; this.move.y = 0; }
+        else this._invalidateRender();
       });
       this._listen(window, 'keydown', e => {
         if (!this.started || this.paused || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -1129,7 +1133,7 @@
       this._listen(canvas, 'pointercancel', release);
       this._listen(canvas, 'wheel', e => { if (this.started && !this.paused) { e.preventDefault(); this.zoom(e.deltaY * 0.008); } }, { passive: false });
       this._listen(canvas, 'webglcontextlost', e => { e.preventDefault(); this._contextLost = true; if(this.combatFX?.active)this.combatFX.cancel('context-lost'); this._error('ภาพหยุดชั่วคราว กำลังกู้คืนภาพ 3 มิติ'); });
-      this._listen(canvas, 'webglcontextrestored', () => { this._contextLost = false; this._lastFrame = 0; });
+      this._listen(canvas, 'webglcontextrestored', () => { this._contextLost = false; this._lastFrame = 0; this._invalidateRender(); });
     }
 
     _tap(clientX, clientY) {
@@ -1362,6 +1366,7 @@
       const cap = this.quality === 'low' ? 100 : 220;
       if (this._particles.length >= cap) this._particles.splice(0, this._particles.length - cap + 1);
       this._particles.push({ x, y, z, color, vx, vy, vz, life, total: life, scale, gravity: gravity === undefined ? 4.4 : gravity, spin: Math.random() * TAU });
+      this._invalidateRender();
     }
 
     _burst(x, y, z, color, count) {
@@ -1385,6 +1390,7 @@
       mesh.scale.setScalar(0.2);
       this.effectsGroup.add(mesh);
       this._rings.push({ mesh, life: 0.6, size: size || 2 });
+      this._invalidateRender();
     }
 
     _updateEffects(dt) {
@@ -1482,6 +1488,8 @@
       });
     }
 
+    _invalidateRender() { this._renderDirty = true; }
+
     _resize() {
       if (!this.renderer) return;
       const width = Math.max(1, this.container.clientWidth || window.innerWidth);
@@ -1494,17 +1502,26 @@
       this.camera.top = half;
       this.camera.bottom = -half;
       this.camera.updateProjectionMatrix();
+      this._invalidateRender();
     }
 
     _animate(now) {
       if (this.disposed) return;
       this._frame = requestAnimationFrame(this._animate);
       if (document.hidden || this._contextLost) { this._lastFrame = 0; return; }
-      const elapsed = this._lastFrame ? (now - this._lastFrame) / 1000 : 1 / 60;
-      const dt = Math.min(0.05, elapsed);
+      const elapsed = this._lastFrame ? Math.max(0, (now - this._lastFrame) / 1000) : 1 / 60;
       this._lastFrame = now;
+      const cinematic = !!this.combatFX?.active;
+      const still = this.paused && !cinematic;
+      // Questions and menus keep their last world frame. A lightweight RAF
+      // still notices a new cinematic, without spending GPU time behind UI.
+      if (still && this._renderDirty === false) return;
+      // Keep one refresh pending after a cinematic, including a skip/cancel
+      // between frames, so restored camera and removed effects are painted.
+      this._renderDirty = cinematic;
+      const dt = still ? 0 : Math.min(0.05, elapsed);
       this._age += dt;
-      this._fps = lerp(this._fps, 1 / Math.max(0.001, elapsed), 0.04);
+      if (!still) this._fps = lerp(this._fps, 1 / Math.max(0.001, elapsed), 0.04);
       const active = this.started && !this.paused && !this._pendingEncounter && !this.combatFX?.active;
       this._encounterCooldown = Math.max(0, this._encounterCooldown - dt);
       this._gatherCooldown = Math.max(0, this._gatherCooldown - dt);
@@ -1519,11 +1536,11 @@
         }
       }
       this._updateActors(dt, active);
-      this._updateAmbient(dt);
+      if (!still) this._updateAmbient(dt);
       this._updateEffects(dt);
       this._syncActorInstances();
       if (this._buildBirths.some(v => this._age - v < 0.4)) this._updateBuilds();
-      this._updateCamera(dt);
+      if (!still) this._updateCamera(dt);
       // Cinematics use wall time; capped physics steps must not stretch a
       // 1–4 second celebration into a long wait on a slower tablet/GPU.
       if (this.combatFX?.active) this.combatFX.update(elapsed);
@@ -1533,6 +1550,10 @@
         const nearest = this.nearestMonster();
         if (typeof this.callbacks.onNearby === 'function') this.callbacks.onNearby(nearest ? { type: 'monster', kind: 'monster', name: nearest.name, id: nearest.id, distance: dist2(this.player, nearest), hp: nearest.hp, maxHp: nearest.maxHp, boss: nearest.boss, entity: nearest } : null);
       }
+      // Canvas throttles continuous animation internally. This single redraw
+      // must bypass that throttle after resize (which clears the bitmap) or
+      // after FX cleanup; there may be no subsequent frame to repair it.
+      if (this.renderer.isSoftwareRenderer && this.paused && !this.combatFX?.active) this.renderer._lastRender = 0;
       this.renderer.render(this.scene, this.camera);
     }
 
@@ -1543,7 +1564,11 @@
     }
 
     setPaused(value) {
+      const changed = this.paused !== !!value;
+      const markerWasVisible = !!this.targetMarker?.visible;
       this.paused = !!value;
+      if (changed) this._lastFrame = 0;
+      if (changed || markerWasVisible) this._invalidateRender();
       this.move.x = 0; this.move.y = 0;
       this.keys.clear(); this._pointers.clear();
       this.target = null; this.path = [];
@@ -1567,7 +1592,10 @@
       this._resize();
     }
 
-    setReducedMotion(value) { this.reducedMotion = !!value; }
+    setReducedMotion(value) {
+      if (this.reducedMotion !== !!value) this._invalidateRender();
+      this.reducedMotion = !!value;
+    }
     setEquipment(value) {
       const input = value || {};
       const next = {};
@@ -1605,9 +1633,14 @@
       // rebuild both instance lists so GPU and software paths stay identical.
       this._actorPartsDirty = true;
       this._appliedEquipment = { ...next };
+      this._invalidateRender();
       return { ...next };
     }
-    rotate(delta) { this._azimuth += clamp(Number(delta) || 0, -0.6, 0.6); }
+    rotate(delta) {
+      this._azimuth += clamp(Number(delta) || 0, -0.6, 0.6);
+      if (this.paused && !this.combatFX?.active) this._updateCamera(0);
+      this._invalidateRender();
+    }
     zoom(delta) { this._viewHeight = clamp(this._viewHeight + (Number(delta) || 0), 6.8, 18); this._resize(); }
 
     nearestMonster() {
@@ -1724,6 +1757,7 @@
       this._buildRecords = (Array.isArray(list) ? list : []).slice(0, 128).filter(b => b && [b.x, b.y, b.z].every(Number.isFinite) && Object.prototype.hasOwnProperty.call(BLOCK_COLORS, b.type)).map(b => ({ x: clamp(b.x, -12, 12), y: clamp(b.y, 0, 10), z: clamp(b.z, -12, 12), type: b.type }));
       this._buildBirths = this._buildRecords.map(() => -10);
       this._updateBuilds();
+      this._invalidateRender();
     }
 
     _updateBuilds() {
