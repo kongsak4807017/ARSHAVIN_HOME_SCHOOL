@@ -147,7 +147,7 @@
   const q=sentenceWork;if(!q||panel!=='sentence')return;audio.unlock();const request=++q.speechRequest;
   const ok=await audio.speak(q.s.text,q.s.lang,slow);
   if(sentenceWork!==q||panel!=='sentence'||request!==q.speechRequest)return;
-  if(ok){q.listenPlayed=true;return;}
+  if(ok){q.listenPlayed=true;if(q.audioError){q.audioError=false;if(!q.done&&$('sentence-feedback'))$('sentence-feedback').textContent='เสียงเล่นได้แล้ว ฟังซ้ำได้ หรือเรียงต่อจากตัวอย่าง';}return;}
   q.assisted=true;q.audioError=true;
   if($('sentence-model'))$('sentence-model').textContent=q.s.text;
   if($('sentence-feedback'))$('sentence-feedback').textContent='เสียงยังเล่นไม่ได้ ดูตัวอย่างแล้วเรียงได้เลย ไม่ต้องเดา';

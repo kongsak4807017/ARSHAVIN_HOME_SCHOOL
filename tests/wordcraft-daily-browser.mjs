@@ -211,8 +211,12 @@ try {
   await page.waitForFunction(text => document.querySelector('#sentence-model')?.textContent === text, sentence.text);
   assert.ok((await page.locator('#sentence-feedback').textContent()).includes('ไม่ต้องเดา'));
   assert.equal(await page.evaluate(() => WordcraftGame.diagnostics().sentence.assisted), true);
+  const normalSpeech = await page.evaluate(() => ({ count: window.__qaSpeechCalls.length, last: window.__qaSpeechCalls.at(-1) }));
   await page.locator('#sentence-slow').click();
-  assert.ok(await page.evaluate(() => window.__qaSpeechCalls.at(-1).rate < 1), 'Slow sentence uses the slow speech path');
+  await page.waitForFunction(count => window.__qaSpeechCalls.length > count, normalSpeech.count);
+  const slowSpeech = await page.evaluate(() => window.__qaSpeechCalls.at(-1));
+  assert.equal(slowSpeech.text, sentence.text);
+  assert.ok(slowSpeech.rate < normalSpeech.last.rate, 'Slow button must start a new utterance slower than normal replay');
   await page.locator('#sentence-hint').click();
   for (const [width, height] of [[768, 1024], [1024, 768], [390, 844]]) {
     await page.setViewportSize({ width, height });
@@ -221,14 +225,21 @@ try {
     await noOverflow('.sentence-tiles', `Sentence tiles ${width}x${height}`);
     await page.screenshot({ path: resolve(output, `sentence-${width}x${height}.png`) });
   }
+  await page.evaluate(() => { window.__qaSpeechMode = 'success'; });
+  await page.locator('#sentence-listen').click();
+  await page.waitForFunction(() => !document.querySelector('#sentence-feedback').textContent.includes('ยังเล่นไม่ได้'));
+  assert.equal(await page.locator('#sentence-model').textContent(), sentence.text, 'Recovered audio retains the model already shown');
+  assert.equal(await page.evaluate(() => WordcraftGame.diagnostics().sentence.assisted), true, 'Recovered audio cannot erase assistance');
   const sentencesBefore = await page.evaluate(() => WordcraftGame.snapshot().sentences);
   for (const part of sentence.parts) await page.getByRole('button', { name: part, exact: true })
     .and(page.locator('[data-sent-tile]:not([disabled])')).first().click();
+  assert.ok(!(await page.locator('#sentence-feedback').textContent()).includes('ยังเล่นไม่ได้'), 'Tile rerender must not restore a stale audio failure message');
+  assert.equal(await page.locator('#sentence-model').textContent(), sentence.text);
   await page.locator('#sentence-check').click();
   assert.equal(await page.evaluate(() => WordcraftGame.snapshot().sentences), sentencesBefore + 1);
   assert.equal(await page.evaluate(() => WordcraftGame.diagnostics().sentence.assisted), true);
   assert.equal(await page.evaluate(() => WordcraftGame.diagnostics().sentence.done), true);
-  passed('Failed sentence speech always reveals the model; slow/replay/help and long sentence assembly remain usable');
+  passed('Sentence failure/recovery preserves assistance, clears stale failure feedback, and supports slower replay and long sentence assembly');
 
   await page.locator('#panel-close').click(); await page.setViewportSize({ width: 1024, height: 768 });
   await page.evaluate(() => { window.__qaSpeechMode = 'success'; });
