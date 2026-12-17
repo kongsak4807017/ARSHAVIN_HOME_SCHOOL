@@ -112,6 +112,8 @@ async function finishWord(word) {
   }
   await page.locator('#submit-word').click();
   await page.waitForFunction(() => WordcraftGame.diagnostics().phase === 'success');
+  await page.waitForFunction(() => !WordcraftGame.diagnostics().adventure.cinematic);
+  await page.locator('#success-next').waitFor({ state: 'visible' });
 }
 async function noOverflow(selector, label) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: page overflow`);

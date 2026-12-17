@@ -10,11 +10,17 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 // Release integration: real DOM gestures, WebGL cinematics and Web Audio.
 // Native speech is deterministic here; the daily browser suite separately
 // gates actual natural-voice MP3 decoding, playback and service-worker ranges.
+// Gallery images alone use a TEST-ONLY presentation-clock hold at 45% so slow
+// SwiftShader cannot finish a short scene between screenshot round trips.
+// Correct-answer and reduced-motion timing checks always use the native clock.
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'qa/wordcraft-cinematic');
 await mkdir(resolve(output, 'moves'), { recursive: true });
 const began = Date.now();
-const report = { checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [] };
+const report = { checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [], answerRuns: [],
+  evidence: { gallerySnapshots: 'Real WebGL geometry with test-only preview presentation clock held at 45%, then native completion.',
+    answerTiming: 'Native world/FX wall clock; no speed override or hold. Passive completion callbacks avoid transient-state polling races.',
+    reducedMotionTiming: 'Native wall clock with reduced-motion preference; no preview hold.' } };
 const mime = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
@@ -102,6 +108,52 @@ function installFixture({ seed, reduced = false, muted = false }) {
       return node;
     };
   }
+
+  window.__qaCapturePreview = false;
+  window.__qaFxRuns = [];
+  const installFxProbe = () => {
+    const prototype = window.WordcraftCombatFX?.prototype;
+    if (!prototype || prototype.__qaObserved) return;
+    Object.defineProperty(prototype, '__qaObserved', { value: true });
+    const play = prototype.play, update = prototype.update, runs = new WeakMap();
+    prototype.play = function (spec = {}) {
+      const fx = this;
+      const run = { sequence: window.__qaFxRuns.length, preview: !!spec.preview, moveId: spec.moveId,
+        startedAt: performance.now(), finishedAt: null, controlledUpdates: 0, nativeUpdates: 0,
+        maxNativeDt: 0, impactCallbacks: 0, completeCallbacks: 0, start: null, final: null };
+      window.__qaFxRuns.push(run); runs.set(this, run);
+      const onImpact = spec.onImpact, onComplete = spec.onComplete;
+      const result = play.call(this, { ...spec,
+        onImpact(payload) {
+          run.impactCallbacks++;
+          if (typeof onImpact === 'function') onImpact.call(this, payload);
+        },
+        onComplete(payload) {
+          run.completeCallbacks++; run.finishedAt = performance.now();
+          run.reason = payload.reason; run.skipped = !!payload.skipped; run.cancelled = !!payload.cancelled;
+          run.final = fx.diagnostics();
+          if (typeof onComplete === 'function') onComplete.call(this, payload);
+        }
+      });
+      run.start = fx.diagnostics();
+      return result;
+    };
+    prototype.update = function (dt) {
+      const state = this.diagnostics(), run = runs.get(this);
+      let elapsed = dt;
+      if (window.__qaCapturePreview === true && state.active && state.preview === true) {
+        // Only constrain time supplied to the shipped update. Its phase/SFX,
+        // geometry, materials, camera, rendering and callbacks remain intact.
+        elapsed = Math.min(dt, Math.max(0, state.duration * .45 - state.elapsed));
+        if (run) run.controlledUpdates++;
+      } else if (run && state.active) {
+        run.nativeUpdates++; run.maxNativeDt = Math.max(run.maxNativeDt, dt);
+      }
+      return update.call(this, elapsed);
+    };
+  };
+  document.addEventListener('DOMContentLoaded', installFxProbe, { once: true });
+  installFxProbe();
 }
 
 const diagnose = () => page.evaluate(() => WordcraftGame.diagnostics());
@@ -110,6 +162,29 @@ const ledger = state => ({ score: state.score, stars: state.stars, round: state.
   sentences: state.sentences, bosses: state.bosses, bossCleared: state.bossCleared,
   words: state.words, combat: state.combat, wood: state.wood, stone: state.stone, crystal: state.crystal });
 const idle = () => page.waitForFunction(() => !WordcraftGame.diagnostics().adventure.cinematic, null, { timeout: 15000 });
+const fxMarker = () => page.evaluate(() => window.__qaFxRuns.length);
+async function completedFx(marker, { preview = false, stage = 'answer', reason = 'complete' } = {}) {
+  await page.waitForFunction(({ marker, preview }) => window.__qaFxRuns.slice(marker).some(run =>
+    run.preview === preview && run.finishedAt !== null), { marker, preview }, { timeout: 15000 });
+  const runs = await page.evaluate(({ marker, preview }) => window.__qaFxRuns.slice(marker).filter(run =>
+    run.preview === preview), { marker, preview });
+  assert.equal(runs.length, 1, stage + ': one FX run');
+  const run = runs[0];
+  assert.equal(run.completeCallbacks, 1, stage + ': one completion callback');
+  assert.equal(run.reason, reason); assert.equal(run.cancelled, false);
+  assert.equal(run.impactCallbacks, preview ? 0 : 1, stage + ': one gameplay impact; previews have none');
+  if (!preview) {
+    assert.equal(run.controlledUpdates, 0, stage + ': answer clock must never be controlled');
+    assert.ok(run.nativeUpdates > 0);
+    assert.ok(run.final.elapsed >= run.final.duration - .001, stage + ': native scene reaches its full duration');
+    assert.ok(run.finishedAt - run.startedAt < 15000, stage + ': completion cannot stall on physics-clamped time');
+    report.answerRuns.push({ stage, moveId: run.final.moveId, tier: run.final.tier, mode: run.final.mode,
+      duration: run.final.duration, elapsed: run.final.elapsed, wallSeconds: (run.finishedAt - run.startedAt) / 1000,
+      nativeUpdates: run.nativeUpdates, maxNativeDt: run.maxNativeDt, controlledUpdates: run.controlledUpdates,
+      impactCallbacks: run.impactCallbacks, completeCallbacks: run.completeCallbacks });
+  }
+  return run;
+}
 async function observe(p) {
   p.on('pageerror', error => { const detail = error.stack || error.message; if (!report.errors.includes(detail)) report.errors.push(detail); });
   p.on('console', message => {
@@ -145,15 +220,15 @@ async function noOverflow(selector, label) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: viewport overflow`);
   assert.ok(await page.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${label}: ${selector} overflow`);
 }
-async function solveWord({ skip = false } = {}) {
+async function solveWord() {
   await page.waitForFunction(() => WordcraftGame.diagnostics().phase === 'listen', null, { timeout: 20000 });
   const word = await page.evaluate(() => WORDCRAFT_CONTENT.words.find(w => w.id === WordcraftGame.diagnostics().wordId));
   await page.waitForFunction(() => ['played', 'fallback'].includes(document.querySelector('#challenge').dataset.audio));
   await page.getByRole('button', { name: word.word, exact: true }).and(page.locator('.word-choice')).click();
   for (const tile of word.tiles) await page.getByRole('button', { name: 'ชิ้นคำ ' + tile, exact: true }).and(page.locator('.letter-tile:not([disabled])')).first().click();
+  const marker = await fxMarker();
   await page.locator('#submit-word').click();
-  await page.waitForFunction(() => WordcraftGame.diagnostics().adventure.cinematic);
-  if (skip) await page.keyboard.press('Escape');
+  await completedFx(marker, { stage: 'word-correct' });
   await idle(); await page.locator('#success-next').waitFor({ state: 'visible' });
   return word;
 }
@@ -219,8 +294,9 @@ try {
   const beforeSentence = await snapshot();
   for (const part of sentence.parts) await page.getByRole('button', { name: part, exact: true })
     .and(page.locator('[data-sent-tile]:not([disabled])')).first().click();
+  const sentenceMarker = await fxMarker();
   await page.locator('#sentence-check').click();
-  await page.waitForFunction(() => WordcraftGame.diagnostics().adventure.cinematic);
+  await completedFx(sentenceMarker, { stage: 'sentence-correct' });
   assert.equal((await diagnose()).adventure.lastAttack.tier, 2);
   await idle(); await page.locator('#sentence-check').waitFor({ state: 'visible' });
   const afterSentence = await snapshot();
@@ -240,27 +316,34 @@ try {
     assert.deepEqual((await page.locator('[data-preview-move]').evaluateAll(nodes => nodes.map(n => n.dataset.previewMove))).sort(), moves.map(m => m.id).sort());
     for (let index = 0; index < moves.length; index++) {
       const move = moves[index], camera = (await diagnose()).world.camera;
-      await page.locator(`[data-preview-move="${move.id}"]`).click();
-      await page.waitForFunction(id => {
-        const d = WordcraftGame.diagnostics().adventure;
-        return d.cinematic && d.fx.moveId === id && d.fx.progress >= .32 && d.fx.voxelCount > 0 && d.fx.meshCount > 0;
-      }, move.id, { timeout: 12000 });
-      const during = await diagnose();
-      assert.equal(during.adventure.fx.mode, 'webgl'); assert.equal(during.adventure.fx.preview, true);
-      assert.ok(during.adventure.fx.liveResources > 0); assert.ok(during.world.drawCalls >= 4);
-      if (tier >= 3) assert.ok(during.world.camera.zoom > camera.zoom, 'Upper-tier cinematic camera actually moves');
-      const frame = await page.screenshot({ type: 'jpeg', quality: 78 });
-      const file = `moves/${move.id}.jpg`; await writeFile(resolve(output, file), frame);
-      const image = await loadImage(frame), crop = createCanvas(640, 320), paint = crop.getContext('2d');
-      // Exclude the title banner and controls: this digest samples rendered
-      // world/effect pixels, while live voxel/mesh counts establish geometry.
-      paint.drawImage(image, 160, 255, 960, 420, 0, 0, 640, 320);
-      const sceneHash = createHash('sha256').update(paint.getImageData(0, 0, 640, 320).data).digest('hex');
-      report.moves.push({ id: move.id, tier, pattern: move.pattern, signature: move.signature,
-        voxelCount: during.adventure.fx.voxelCount, budget: during.adventure.fx.budget,
-        drawCalls: during.world.drawCalls, sceneHash, file });
-      if (report.moves.length % 10 === 0) console.log(`Wordcraft cinematic: captured ${report.moves.length}/60 rendered moves`);
-      if (index === 0) await writeFile(resolve(output, `tier-${tier}-cinematic.jpg`), frame);
+      const marker = await page.evaluate(() => { window.__qaCapturePreview = true; return window.__qaFxRuns.length; });
+      try {
+        await page.locator(`[data-preview-move="${move.id}"]`).click();
+        await page.waitForFunction(id => {
+          const d = WordcraftGame.diagnostics().adventure;
+          return d.cinematic && d.fx.moveId === id && Math.abs(d.fx.progress - .45) < .00001 && d.fx.voxelCount > 0 && d.fx.meshCount > 0;
+        }, move.id, { timeout: 15000 });
+        const during = await diagnose();
+        assert.equal(during.adventure.fx.mode, 'webgl'); assert.equal(during.adventure.fx.preview, true);
+        assert.ok(during.adventure.fx.liveResources > 0); assert.ok(during.world.drawCalls >= 4);
+        if (tier >= 3) assert.ok(during.world.camera.zoom > camera.zoom, 'Upper-tier cinematic camera actually moves');
+        const frame = await page.screenshot({ type: 'jpeg', quality: 78 });
+        const file = `moves/${move.id}.jpg`; await writeFile(resolve(output, file), frame);
+        const image = await loadImage(frame), crop = createCanvas(640, 320), paint = crop.getContext('2d');
+        // Exclude the title banner and controls: this digest samples rendered
+        // world/effect pixels, while live voxel/mesh counts establish geometry.
+        paint.drawImage(image, 160, 255, 960, 420, 0, 0, 640, 320);
+        const sceneHash = createHash('sha256').update(paint.getImageData(0, 0, 640, 320).data).digest('hex');
+        report.moves.push({ id: move.id, tier, pattern: move.pattern, signature: move.signature,
+          voxelCount: during.adventure.fx.voxelCount, budget: during.adventure.fx.budget,
+          drawCalls: during.world.drawCalls, sceneHash, file, captureClock: 'test-only-preview-hold', captureProgress: during.adventure.fx.progress });
+        if (report.moves.length % 10 === 0) console.log(`Wordcraft cinematic: captured ${report.moves.length}/60 rendered moves at controlled 45% presentation time`);
+        if (index === 0) await writeFile(resolve(output, `tier-${tier}-cinematic.jpg`), frame);
+      } finally {
+        await page.evaluate(() => { window.__qaCapturePreview = false; });
+      }
+      const previewRun = await completedFx(marker, { preview: true, stage: move.id + '-preview' });
+      assert.ok(previewRun.controlledUpdates > 0 && previewRun.nativeUpdates > 0, 'Capture hold is released for native preview completion');
       await idle(); await page.locator(`[data-preview-move="${move.id}"]`).waitFor({ state: 'visible' });
       const done = await diagnose();
       assert.equal(done.adventure.fx.liveResources, 0, move.id + ' must release temporary GPU resources');
@@ -328,10 +411,9 @@ try {
       assert.ok(await page.locator('.knowledge-prompt').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 26));
       await page.screenshot({ path: resolve(output, `knowledge-tier-${tier}-${width}.png`) });
     }
+    const questionMarker = await fxMarker();
     await page.locator(`[data-answer="${question.correctIndex}"]`).click();
-    await page.waitForFunction(() => WordcraftGame.diagnostics().adventure.cinematic);
-    // Escape is a user-visible skip, not a bypass of the effect's hit callback.
-    if (tier === 3) await page.keyboard.press('Escape');
+    await completedFx(questionMarker, { stage: 'knowledge-tier-' + tier });
     await idle(); await page.locator('#knowledge-next').waitFor({ state: 'visible' });
     const after = await snapshot(), row = after.combat.questions[question.id];
     assert.equal(after.score, before.score + (tier === 4 ? 80 : 60));
@@ -355,22 +437,40 @@ try {
   assert.deepEqual(ledger(await snapshot()), cancelledBefore, 'Reload preserves question records and casts exactly');
   passed('Question progress survives reload and an abandoned retry never changes prior rewards');
 
-  // Reduced-motion preference uses a still, bounded equivalent. The explicit
-  // skip button is also checked on a full-motion upper-tier camera transition.
-  await page.setViewportSize({ width: 1280, height: 840 }); await openMoves(4);
-  const cameraBeforeSkip = (await diagnose()).world.camera, skipLedger = ledger(await snapshot());
-  await page.locator('[data-preview-move="t4-01"]').click();
-  await page.waitForFunction(() => WordcraftGame.diagnostics().adventure.fx.progress >= .28);
-  await page.locator('.combat-fx-skip').click(); await idle();
-  compareCamera(cameraBeforeSkip, (await diagnose()).world.camera, 'Explicit skip');
-  assert.deepEqual(ledger(await snapshot()), skipLedger);
+  // Hold only the preview presentation for deterministic user skip actions.
+  // The following reduced-motion completion still runs on its native clock.
+  await page.setViewportSize({ width: 1280, height: 840 });
+  const skipLedger = ledger(await snapshot());
+  for (const [tier, method] of [[4, 'button'], [3, 'Escape']]) {
+    await openMoves(tier);
+    const cameraBeforeSkip = (await diagnose()).world.camera;
+    const marker = await page.evaluate(() => { window.__qaCapturePreview = true; return window.__qaFxRuns.length; });
+    try {
+      await page.locator(`[data-preview-move="t${tier}-01"]`).click();
+      await page.waitForFunction(() => { const f = WordcraftGame.diagnostics().adventure.fx; return f.active && Math.abs(f.progress - .45) < .00001; });
+      if (method === 'button') await page.locator('.combat-fx-skip').click();
+      else await page.keyboard.press('Escape');
+    } finally {
+      await page.evaluate(() => { window.__qaCapturePreview = false; });
+    }
+    const skipped = await completedFx(marker, { preview: true, stage: 'preview-skip-' + method, reason: 'skip' });
+    assert.equal(skipped.skipped, true); await idle();
+    compareCamera(cameraBeforeSkip, (await diagnose()).world.camera, 'Explicit ' + method + ' skip');
+    assert.deepEqual(ledger(await snapshot()), skipLedger);
+  }
   await dismiss(); await page.locator('#settings-btn').click();
   await page.locator('[data-setting="reducedMotion"]').check(); await page.locator('#panel-close').click();
   await openMoves(4); const reducedCamera = (await diagnose()).world.camera;
+  const reducedMarker = await fxMarker();
   await page.locator('[data-preview-move="t4-04"]').click();
-  await page.waitForFunction(() => { const f = WordcraftGame.diagnostics().adventure.fx; return f.active && f.mode === 'reduced' && f.voxelCount > 0; });
-  const reduced = (await diagnose()).adventure.fx;
-  assert.ok(reduced.budget <= 24 && reduced.duration <= .6);
+  const reducedRun = await completedFx(reducedMarker, { preview: true, stage: 'reduced-motion-native-clock' });
+  const reduced = reducedRun.final;
+  assert.equal(reducedRun.controlledUpdates, 0); assert.ok(reducedRun.nativeUpdates > 0);
+  assert.equal(reduced.mode, 'reduced'); assert.ok(reduced.peakVoxels > 0 && reduced.peakVoxels <= 24);
+  assert.ok(reduced.budget <= 24 && reduced.duration <= .6 && reduced.elapsed >= reduced.duration - .001);
+  assert.ok(reducedRun.finishedAt - reducedRun.startedAt < 15000);
+  report.reducedMotionRun = { ...reduced, controlledUpdates: reducedRun.controlledUpdates,
+    wallSeconds: (reducedRun.finishedAt - reducedRun.startedAt) / 1000 };
   await idle(); compareCamera(reducedCamera, (await diagnose()).world.camera, 'Reduced motion');
   assert.equal((await diagnose()).adventure.fx.liveResources, 0);
   assert.deepEqual(ledger(await snapshot()), skipLedger);
@@ -449,7 +549,9 @@ try {
       const lesson = (await diagnose()).adventure.lesson;
       assert.equal(lesson.tier, tier);
       const q = content.questions.find(q => q.id === lesson.id);
-      await page.locator(`[data-answer="${q.correctIndex}"]`).click(); await idle();
+      const marker = await fxMarker();
+      await page.locator(`[data-answer="${q.correctIndex}"]`).click();
+      await completedFx(marker, { stage: 'roaming-' + rarity }); await idle();
       await page.locator('#knowledge-next').waitFor({ state: 'visible' });
     }
     let after = await snapshot(), d = await diagnose();
@@ -466,7 +568,9 @@ try {
         await page.waitForFunction(() => WordcraftGame.diagnostics().adventure.lesson?.done === false);
         const activeId = (await diagnose()).adventure.lesson.id;
         const activeQuestion = content.questions.find(q => q.id === activeId);
-        await page.locator(`[data-answer="${activeQuestion.correctIndex}"]`).click(); await idle();
+        const marker = await fxMarker();
+        await page.locator(`[data-answer="${activeQuestion.correctIndex}"]`).click();
+        await completedFx(marker, { stage: 'roaming-boss-next-hit' }); await idle();
         await page.locator('#knowledge-next').waitFor({ state: 'visible' });
         d = await diagnose(); after = await snapshot(); survivor = d.world.encounters.find(e => e.id === candidate.id); casts++;
         assert.equal(survivor?.hp || 0, Math.max(0, priorHp - 4));

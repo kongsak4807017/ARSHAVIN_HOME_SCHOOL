@@ -990,11 +990,21 @@
       const accessories = Array.isArray(spec.accessories) ? spec.accessories : Array.isArray(spec.accessory) ? spec.accessory : [spec.accessory];
       const cube = (c, x, y, z, sx, sy, sz, glow = false) => this._cube(group, c, x, y, z, sx, sy, sz, glow);
       for (const accessory of accessories) {
-        if (accessory === 'leaf-crown' || accessory === 'antlers' || accessory === 'horns' || accessory === 'crystal-horns') {
+        if (accessory === 'leaf-crown' && accessories.includes('antlers')) {
+          // A low leaf wreath leaves the taller brown antlers visible. The
+          // generic horn placement would put both accessories on the same faces.
+          for (let i = 0; i < 6; i++) {
+            const a = i / 6 * TAU;
+            const leaf = cube(0x8dcd6d, Math.cos(a) * .47, top - .14, Math.sin(a) * .34, .27, .13, .2);
+            leaf.rotation.y = -a;
+            leaf.rotation.z = i % 2 ? .18 : -.18;
+          }
+        } else if (accessory === 'leaf-crown' || accessory === 'antlers' || accessory === 'horns' || accessory === 'crystal-horns') {
+          const hornColor = accessory === 'antlers' ? 0xb79865 : color;
           for (const sign of [-1, 1]) {
-            const antler = cube(accessory === 'antlers' ? 0xb79865 : color, sign * .34, top + .2, -.04, .16, .6, .17);
+            const antler = cube(hornColor, sign * .34, top + .2, -.04, .16, .6, .17);
             antler.rotation.z = sign * -.3;
-            cube(color, sign * .5, top + .39, -.04, .34, .12, .15, accessory === 'crystal-horns');
+            cube(hornColor, sign * .5, top + .39, -.04, .34, .12, .15, accessory === 'crystal-horns');
             if (accessory === 'leaf-crown') cube(0x8dcd6d, sign * .26, top + .25, .15, .29, .13, .21);
           }
         } else if (accessory === 'flower' || accessory === 'halo' || accessory === 'crown') {
@@ -1020,11 +1030,14 @@
             cube(0x9be0ed, sign * .22, faceY + .03, faceZ + .19, .22, .2, .04, true);
           }
         } else if (accessory === 'satchel' || accessory === 'book' || accessory === 'lantern') {
-          cube(dark, .53, .95, .05, .11, .7, .12);
-          cube(color, .55, .48, .15, .4, .43, .38);
+          // Keep both carried objects readable when a creature has a lantern
+          // and a book, including their straps and front faces.
+          const side = accessory === 'book' && accessories.includes('lantern') ? -1 : 1;
+          cube(dark, side * .53, .95, .05, .11, .7, .12);
+          cube(color, side * .55, .48, .15, .4, .43, .38);
           if (accessory === 'book') {
-            cube(0xfff5ce, .55, .55, .36, .32, .28, .06);
-            cube(0x697e79, .55, .55, .4, .03, .28, .02);
+            cube(0xfff5ce, side * .55, .55, .36, .32, .28, .06);
+            cube(0x697e79, side * .55, .55, .4, .03, .28, .02);
           } else if (accessory === 'lantern') {
             cube(0xffe59c, .55, .52, .36, .24, .26, .12, true);
             cube(dark, .55, .77, .15, .49, .1, .43);
@@ -1048,12 +1061,14 @@
             wing.rotation.z = sign * .2;
           }
         } else if (accessory === 'gears') {
+          const gearY = entity.shape === 'mushroom' ? 1.12 : .75;
+          const gearZ = entity.shape === 'mushroom' ? .67 : faceZ + .09;
           for (let i = 0; i < 8; i++) {
             const a = i / 8 * TAU;
-            const cog = cube(color, Math.cos(a) * .29, .75 + Math.sin(a) * .29, faceZ + .09, .17, .17, .1);
+            const cog = cube(color, Math.cos(a) * .29, gearY + Math.sin(a) * .29, gearZ, .17, .17, .1);
             cog.rotation.z = a;
           }
-          cube(0xa6eeec, 0, .75, faceZ + .14, .2, .2, .07, true);
+          cube(0xa6eeec, 0, gearY, gearZ + .05, .2, .2, .07, true);
         } else if (accessory === 'comet-tail') {
           for (let i = 0; i < 5; i++) cube(i % 2 ? pale : color, Math.sin(i * .6) * .2, .5 + i * .08, -.55 - i * .24, .26 - i * .03, .21, .32, i > 2);
         }
@@ -1509,7 +1524,9 @@
       this._syncActorInstances();
       if (this._buildBirths.some(v => this._age - v < 0.4)) this._updateBuilds();
       this._updateCamera(dt);
-      if (this.combatFX?.active) this.combatFX.update(dt);
+      // Cinematics use wall time; capped physics steps must not stretch a
+      // 1–4 second celebration into a long wait on a slower tablet/GPU.
+      if (this.combatFX?.active) this.combatFX.update(elapsed);
       this._nearbyTime -= dt;
       if (this._nearbyTime <= 0) {
         this._nearbyTime = 0.4;

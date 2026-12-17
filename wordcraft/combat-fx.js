@@ -199,7 +199,7 @@
         impactFired: false, impactDelivered: false, done: false, reduced, software, low, budget,
         detail: software ? .32 : low ? .58 : 1, resources: [], count: 0, peakCount: 0,
         cinematic: !reduced && !software && move.tier >= 3 && this.options.cinematic !== false,
-        camera: null, group: null, meshes: [], counts: [0, 0], dropped: 0,
+        camera: null, shadowState: null, group: null, meshes: [], counts: [0, 0], dropped: 0,
         source: new this.T.Vector3(), target: new this.T.Vector3(), length: 4,
         dx: 0, dz: -1, sideX: 1, sideZ: 0, slope: 0, basis: new this.T.Quaternion()
       };
@@ -207,6 +207,7 @@
       try {
         this._anchors(session);
         if (session.cinematic) session.camera = this._cameraSnapshot();
+        this._reuseShadows(session);
         this._makeResources(session);
         this._showOverlay(session);
         this._advancePhases(session);
@@ -307,6 +308,7 @@
       if (s.done) return;
       s.done = true;
       if (result.skipped) s.skipped = true;
+      this._restoreShadows(s);
       this._restoreCamera(s);
       if (s.group?.parent) s.group.parent.remove(s.group);
       // InstancedMesh.dispose() also releases r128's instance attribute buffers.
@@ -352,6 +354,25 @@
     }
 
     _own(s, resource) { s.resources.push(resource); this._created++; return resource; }
+
+    _reuseShadows(s) {
+      const map = this.world.renderer?.shadowMap;
+      if (s.software || !map || map.enabled !== true) return;
+      // Gameplay is paused and these effects do not cast shadows. Refresh the
+      // existing map once, then retain it instead of redrawing the whole world
+      // for every cinematic frame. The caller may request a refresh at impact.
+      s.shadowState = { map, autoUpdate: map.autoUpdate };
+      map.autoUpdate = false;
+      map.needsUpdate = true;
+    }
+
+    _restoreShadows(s) {
+      const saved = s.shadowState;
+      if (!saved) return;
+      s.shadowState = null;
+      saved.map.autoUpdate = saved.autoUpdate;
+      saved.map.needsUpdate = true;
+    }
 
     _makeResources(s) {
       const T = this.T;

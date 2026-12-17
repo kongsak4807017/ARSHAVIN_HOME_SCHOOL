@@ -302,6 +302,109 @@ test('errors in presentation callbacks clean up and surface cancellation without
   assert.equal(fx.diagnostics().liveResources, 0); assert.deepEqual(cameraSnapshot(world.camera), before);
 });
 
+test('cutscenes request one initial shadow refresh and preserve a caller-requested impact refresh', () => {
+  const { fx, world } = setup();
+  const map = world.renderer.shadowMap = { enabled: true, autoUpdate: true, needsUpdate: false };
+  fx.play({ tier: 4, onImpact: () => { map.needsUpdate = true; } });
+  assert.equal(map.enabled, true); assert.equal(map.autoUpdate, false); assert.equal(map.needsUpdate, true);
+  // The renderer consumes the initial request. Subsequent frames must reuse
+  // it; this test observes the flags rather than substituting a fake GPU.
+  map.needsUpdate = false;
+  for (let i = 0; i < 8; i++) {
+    fx.update(.25);
+    assert.equal(map.autoUpdate, false); assert.equal(map.needsUpdate, false);
+  }
+  fx.update(.7);
+  assert.equal(map.autoUpdate, false); assert.equal(map.needsUpdate, true, 'caller can refresh after the actual hit');
+  map.needsUpdate = false; fx.update(.3);
+  assert.equal(map.needsUpdate, false, 'the effect does not repeatedly re-request the hit refresh');
+  fx.update(2);
+  assert.equal(map.autoUpdate, true); assert.equal(map.needsUpdate, true, 'normal gameplay resumes with a refreshed map');
+});
+
+test('every exit restores the original shadow update policy before completion callbacks', () => {
+  for (const original of [true, false]) {
+    for (const exit of ['complete', 'skip', 'cancel', 'dispose', 'error-play', 'error-update', 'context-loss']) {
+      const { fx, world } = setup();
+      const map = world.renderer.shadowMap = { enabled: true, autoUpdate: original, needsUpdate: false };
+      const observed = [];
+      const spec = { tier: 3, onComplete: result => observed.push({ autoUpdate: map.autoUpdate, needsUpdate: map.needsUpdate, reason: result.reason }) };
+      if (exit.startsWith('error')) fx.options.onPhase = event => {
+        if (event.phase === (exit === 'error-play' ? 'telegraph' : 'release')) throw new Error('shadow lifecycle error');
+      };
+      if (exit === 'error-play') assert.throws(() => fx.play(spec), /shadow lifecycle error/);
+      else {
+        fx.play(spec); map.needsUpdate = false;
+        if (exit === 'complete') fx.update(10);
+        else if (exit === 'error-update') assert.throws(() => fx.update(1), /shadow lifecycle error/);
+        else if (exit === 'context-loss') { world._contextLost = true; fx.update(.1); }
+        else fx[exit]();
+      }
+      assert.equal(map.enabled, true, exit);
+      assert.equal(map.autoUpdate, original, exit + ' must preserve manual-update policy too');
+      assert.equal(map.needsUpdate, true, exit);
+      assert.equal(observed.length, 1, exit);
+      assert.equal(observed[0].autoUpdate, original, exit + ' restores before callback');
+      assert.equal(observed[0].needsUpdate, true, exit + ' refreshes before callback');
+      assert.equal(fx.active, false, exit); assert.equal(fx.diagnostics().liveResources, 0, exit);
+      // Repeated terminal calls must not alter a restored caller-owned map.
+      map.needsUpdate = false; fx.skip(); fx.cancel(); fx.dispose();
+      assert.equal(map.autoUpdate, original, exit); assert.equal(map.needsUpdate, false, exit);
+    }
+  }
+});
+
+test('absent, disabled and Canvas shadow maps are left untouched', () => {
+  for (const config of [
+    {}, { shadowMap: null },
+    { shadowMap: { enabled: false, autoUpdate: true, needsUpdate: false } },
+    { shadowMap: { enabled: false, autoUpdate: false, needsUpdate: true } },
+    { software: true, shadowMap: { enabled: true, autoUpdate: true, needsUpdate: false } }
+  ]) {
+    const { fx, world } = setup({ software: config.software });
+    if ('shadowMap' in config) world.renderer.shadowMap = { ...config.shadowMap };
+    if (config.shadowMap === null) world.renderer.shadowMap = null;
+    const before = JSON.stringify(world.renderer);
+    fx.play({ tier: 4 }); fx.update(1); fx.skip(); fx.dispose();
+    assert.equal(JSON.stringify(world.renderer), before);
+  }
+});
+
+test('shadow reuse restores after allocation failure without retaining owned resources', () => {
+  const { fx, world } = setup();
+  const map = world.renderer.shadowMap = { enabled: true, autoUpdate: true, needsUpdate: false };
+  const allocate = fx._makeResources;
+  fx._makeResources = function (session) { allocate.call(this, session); throw new Error('allocation interrupted'); };
+  assert.throws(() => fx.play({ tier: 4 }), /allocation interrupted/);
+  assert.equal(map.autoUpdate, true); assert.equal(map.needsUpdate, true);
+  assert.equal(fx.diagnostics().liveResources, 0); assert.equal(fxGroups(world).length, 0);
+});
+
+test('replacement and reentrant completion keep each shadow snapshot owned by its own cutscene', () => {
+  const { fx, world } = setup();
+  const map = world.renderer.shadowMap = { enabled: true, autoUpdate: true, needsUpdate: false };
+  const observed = [];
+  fx.play({ tier: 1, onComplete: () => {
+    observed.push(map.autoUpdate);
+    fx.play({ tier: 2, onComplete: () => observed.push(map.autoUpdate) });
+  } });
+  fx.play({ tier: 4 });
+  assert.deepEqual(observed, [true]);
+  assert.equal(fx.diagnostics().tier, 2); assert.equal(map.autoUpdate, false);
+  fx.update(10);
+  assert.deepEqual(observed, [true, true]);
+  assert.equal(map.autoUpdate, true); assert.equal(map.needsUpdate, true);
+  assert.equal(fx.diagnostics().liveResources, 0);
+});
+
+test('disabling shadows mid-cutscene is respected on exit', () => {
+  const { fx, world } = setup();
+  const map = world.renderer.shadowMap = { enabled: true, autoUpdate: false, needsUpdate: false };
+  fx.play({ tier: 3 }); map.enabled = false;
+  fx.skip();
+  assert.equal(map.enabled, false); assert.equal(map.autoUpdate, false); assert.equal(map.needsUpdate, true);
+});
+
 class Element {
   constructor(tag) { this.tagName = tag; this.children = []; this.dataset = {}; this.attributes = {}; this.listeners = new Map(); this.style = { setProperty(key, value) { this[key] = value; } }; }
   setAttribute(key, value) { this.attributes[key] = value; }

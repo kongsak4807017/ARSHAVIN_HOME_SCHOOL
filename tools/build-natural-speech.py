@@ -21,11 +21,13 @@ _spoken_spec = importlib.util.spec_from_file_location("wordcraft_spoken_text", R
 spoken_helper = importlib.util.module_from_spec(_spoken_spec)
 _spoken_spec.loader.exec_module(spoken_helper)
 VOICES = {"th": "th-TH-PremwadeeNeural", "en": "en-US-AriaNeural"}
+NEW_VOICES = {"th": "th-TH-NiwatNeural", "en": VOICES["en"]}
 RATE = "-8%"
 PROBE = [
     {"lang": "th", "text": text} for text in
     ["กา", "ปลา", "กล้วย", "กรอบ", "ขวา", "หมา", "หนู", "เหนื่อย", "ฉันขอน้ำหน่อย",
-     "4 หน่วย", "6 ชั่วโมง", "12 หน่วย", "นอนเวลา 20:30", "ตามหลัก 5R", "AI"]
+     "4 หน่วย", "6 ชั่วโมง", "12 หน่วย", "นอนเวลา 20:30", "ตามหลัก 5R", "AI",
+     "ทำไมเราควรล้างมือก่อนกินอาหาร"]
 ] + [{"lang": "en", "text": text} for text in
      ["cat", "pig", "hen", "log", "Please help me.", "I would like some water."]]
 
@@ -35,7 +37,7 @@ async def build(args):
     output = ROOT / ("qa/speech-natural-probe" if args.probe else "wordcraft/speech-natural")
     output.mkdir(parents=True, exist_ok=True)
     voices = {voice["ShortName"] for voice in await edge_tts.list_voices()}
-    if not set(VOICES.values()) <= voices:
+    if not set(NEW_VOICES.values()) <= voices:
         raise RuntimeError("Required Thai and English voices are unavailable")
     # Keep bulk synthesis serial and leave space between requests. A closed
     # connection must reduce service pressure, never increase retry volume.
@@ -51,8 +53,19 @@ async def build(args):
             raise ValueError("Invalid speech corpus entry")
         prepared = spoken_helper.prepare_spoken_text(lang, text)
         key = prepared["key"]
-        token = spoken_helper.cache_token(prepared, VOICES[lang], RATE, "+0Hz")
+        # Preserve existing reviewed-provenance recordings. New Thai lesson
+        # clips use the normally listed alternate Thai voice; no protocol,
+        # network identity or authentication changes are made.
+        voice = NEW_VOICES[lang]
+        token = spoken_helper.cache_token(prepared, voice, RATE, "+0Hz")
         target = output / lang / (token + ".mp3")
+        if not args.probe:
+            for previous_voice in dict.fromkeys([VOICES[lang], NEW_VOICES[lang]]):
+                previous_token = spoken_helper.cache_token(prepared, previous_voice, RATE, "+0Hz")
+                previous = output / lang / (previous_token + ".mp3")
+                if previous.exists() and previous.stat().st_size >= 1500:
+                    voice, target = previous_voice, previous
+                    break
         target.parent.mkdir(parents=True, exist_ok=True)
         async with semaphore:
             if failed.is_set():
@@ -65,7 +78,7 @@ async def build(args):
                     temporary = target.with_suffix('.partial')
                     for attempt in range(2):
                         try:
-                            await edge_tts.Communicate(spoken_text, VOICES[lang], rate=RATE, pitch="+0Hz").save(str(temporary))
+                            await edge_tts.Communicate(spoken_text, voice, rate=RATE, pitch="+0Hz").save(str(temporary))
                             info = MP3(temporary).info
                             if info.length < .35 or temporary.stat().st_size < 1500:
                                 raise RuntimeError('Unexpectedly short recording for ' + key)
@@ -86,7 +99,7 @@ async def build(args):
                 data = target.read_bytes()
                 if duration < .35 or len(data) < 1500:
                     raise RuntimeError("Unexpectedly short or empty recording for " + key)
-                record = {"key": key, "lang": lang, "text": text, "voice": VOICES[lang],
+                record = {"key": key, "lang": lang, "text": text, "voice": voice,
                           "spokenText": prepared["spokenText"], "synthesisText": prepared["synthesisText"],
                           "normalizationVersion": prepared["normalizationVersion"],
                           "normalizationRules": prepared["normalizationRules"],
@@ -114,7 +127,10 @@ async def build(args):
             ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if len(records) != len(rows) or len({r["key"] for r in records}) != len(rows):
         raise RuntimeError("Incomplete or duplicate speech corpus")
-    meta = {"schemaVersion": 2, "engine": "edge-tts", "clientVersion": "7.4.2", "voices": VOICES,
+    default_voices = NEW_VOICES if args.probe else VOICES
+    meta = {"schemaVersion": 2, "engine": "edge-tts", "clientVersion": "7.4.2", "voices": default_voices,
+            "voicesUsed": {lang: sorted({r["voice"] for r in records if r["lang"] == lang}) for lang in VOICES},
+            "voiceAssignments": {r["path"]: r["voice"] for r in records if r["voice"] != default_voices[r["lang"]]},
             "rate": RATE, "pitch": "+0Hz", "recordings": len(records), "spokenTextRules": spoken_helper.VERSION,
             "generatedAt": datetime.now(timezone.utc).isoformat(),
             "humanPronunciationReviewed": False}

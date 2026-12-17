@@ -25,6 +25,9 @@ if len(rows) != len(expected) or {row["key"] for row in rows} != expected:
 
 
 def inspect(row):
+    allowed_voices = {"th": {"th-TH-PremwadeeNeural", "th-TH-NiwatNeural"}, "en": {"en-US-AriaNeural"}}
+    if row["voice"] not in allowed_voices.get(row["lang"], set()):
+        raise ValueError("Unapproved or wrong-language voice: " + row["key"])
     prepared = spoken_helper.prepare_spoken_text(row["lang"], row["text"])
     token = spoken_helper.cache_token(prepared, row["voice"], "-8%", "+0Hz")
     for field in ("key", "spokenText", "synthesisText", "normalizationVersion", "normalizationRules", "normalizationChanges"):

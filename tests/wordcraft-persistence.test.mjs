@@ -335,3 +335,89 @@ test('a missing primary migrates from the previous daily backup and keeps its wo
   assert.equal(storage.values.get(previousBackup), dailyText, 'migration must not destroy the older protected copy');
   assert.deepEqual(plain(P.read(storage)), marked(migrated));
 });
+
+test('first cinematic launch recovers daily words when a legacy tab already downgraded the unmarked primary', () => {
+  const previousBackup = PRIMARY + '.backup.daily1000-v1';
+  const dailyPage = curriculumRuntime(false), current = curriculumRuntime(true);
+  const state = dailyPage.WordcraftRules.fresh();
+  for (const id of ['th-001', 'th-560', 'en-153']) {
+    dailyPage.WordcraftRules.record(state, dailyPage.WORDCRAFT_CONTENT.words.find(word => word.id === id),
+      { listenPlayed: true, guided: false, mode: 'spell' }, dailyPage.WORDCRAFT_CONTENT);
+  }
+  const protectedDaily = { ...plain(state), contentRelease: 'daily1000-v1' };
+  const protectedText = JSON.stringify(protectedDaily);
+
+  // Load the shipped base content without the daily packs to reproduce an
+  // actual 240-word whitelist. Run the real normalizer, rather than manually
+  // deleting the progress this regression is intended to protect.
+  const legacyContext = vm.createContext({ window: {} });
+  for (const file of ['content.js', 'rules.js']) {
+    vm.runInContext(readFileSync(new URL('../wordcraft/' + file, import.meta.url), 'utf8'), legacyContext, { filename: file });
+  }
+  const legacyPage = legacyContext.window;
+  assert.equal(legacyPage.WORDCRAFT_CONTENT.words.length, 240);
+  const downgraded = legacyPage.WordcraftRules.normalize(protectedDaily, legacyPage.WORDCRAFT_CONTENT);
+  assert.equal(downgraded.contentRelease, undefined);
+  assert.equal(downgraded.words['th-560'], undefined);
+  assert.equal(downgraded.words['en-153'], undefined);
+  assert.equal(downgraded.words['th-001'].correct, 1);
+  const storage = memoryStorage({ [PRIMARY]: JSON.stringify(downgraded), [previousBackup]: protectedText });
+  assert.equal(storage.values.has(BACKUP), false, 'this is the first cinematic launch');
+  const beforeRead = [...storage.values];
+
+  const recovered = P.read(storage);
+  assert.deepEqual(plain(recovered), protectedDaily, 'the daily protected copy must outrank the lossy unmarked primary');
+  assert.equal(recovered.words['th-560'].correct, 1);
+  assert.equal(recovered.words['en-153'].correct, 1);
+  assert.deepEqual(plain(recovered.recent), protectedDaily.recent);
+  assert.deepEqual(plain(recovered.history), protectedDaily.history);
+  assert.deepEqual([...storage.values], beforeRead, 'recovery itself must not overwrite either release');
+  assert.ok(storage.calls.every(([method]) => method === 'get'));
+
+  const migrated = current.WordcraftRules.normalize(recovered, current.WORDCRAFT_CONTENT);
+  assert.deepEqual(plain(migrated.words), protectedDaily.words);
+  assert.deepEqual(plain(migrated.combat), plain(current.WordcraftCombatRules.fresh()));
+  P.write(storage, migrated);
+  assert.equal(JSON.parse(storage.values.get(BACKUP)).words['th-560'].correct, 1);
+  assert.equal(JSON.parse(storage.values.get(PRIMARY)).contentRelease, RELEASE);
+  assert.equal(storage.values.get(previousBackup), protectedText);
+});
+
+test('a marked daily primary stays authoritative over its older protected backup', () => {
+  const previousBackup = PRIMARY + '.backup.daily1000-v1';
+  // Fewer stars can be an intentional reset/import, so a larger backup cannot
+  // override a primary that already identifies itself as the daily release.
+  const primary = { ...progress(3), contentRelease: 'daily1000-v1' };
+  const olderBackup = { ...progress(99), contentRelease: 'daily1000-v1' };
+  const storage = memoryStorage({ [PRIMARY]: JSON.stringify(primary), [previousBackup]: JSON.stringify(olderBackup) });
+  const beforeRead = [...storage.values];
+  assert.equal(storage.values.has(BACKUP), false);
+  assert.deepEqual(plain(P.read(storage)), primary);
+  assert.deepEqual([...storage.values], beforeRead);
+  assert.ok(storage.calls.every(([method]) => method === 'get'));
+});
+
+test('invalid or unmarked previous-release backups cannot replace a valid unmarked legacy primary', () => {
+  const previousBackup = PRIMARY + '.backup.daily1000-v1';
+  const legacy = { version: 1, stars: 7, words: { 'th-001': { attempts: 2, correct: 2 } } };
+  const invalidBackups = [
+    null,
+    '{unfinished JSON',
+    'null',
+    '[]',
+    '17',
+    JSON.stringify({ version: '1', contentRelease: 'daily1000-v1', stars: 99 }),
+    JSON.stringify({ version: 2, contentRelease: 'daily1000-v1', stars: 99 }),
+    JSON.stringify({ version: 1, stars: 99 }),
+    JSON.stringify({ version: 1, contentRelease: RELEASE, stars: 99 }),
+    JSON.stringify({ version: 1, contentRelease: 'unknown-release', stars: 99 })
+  ];
+  for (const text of invalidBackups) {
+    const storage = memoryStorage({ [PRIMARY]: JSON.stringify(legacy) });
+    if (text !== null) storage.values.set(previousBackup, text);
+    const beforeRead = [...storage.values];
+    assert.deepEqual(plain(P.read(storage)), legacy, String(text));
+    assert.deepEqual([...storage.values], beforeRead, String(text));
+    assert.ok(storage.calls.every(([method]) => method === 'get'), String(text));
+  }
+});

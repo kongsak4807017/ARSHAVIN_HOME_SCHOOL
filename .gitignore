@@ -4,3 +4,5 @@ node_modules/
 qa/a4-previews/
 qa/a4-contact-sheets/**/*.png
 .superpowers/
+__pycache__/
+*.pyc

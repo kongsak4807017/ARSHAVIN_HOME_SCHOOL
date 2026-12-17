@@ -107,6 +107,7 @@
   const damage=Math.max(1,Math.ceil(R.tier(state,C,'weapon')/2),power);
   if(!c.cinematicEffect)audio.sfx('cast');
   const result=world.hit(c.entity.id,damage);
+  if(world.renderer.shadowMap?.enabled)world.renderer.shadowMap.needsUpdate=true;
   if(result?.defeated){
    const e=result.entity||c.entity,random=e.species?.encounter==='random',rarity=e.rarity||'common';
    state.kills++;state.biomeKills[state.biome]++;state.wood+=2;state.stone++;

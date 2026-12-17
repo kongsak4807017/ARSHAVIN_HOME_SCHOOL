@@ -70,6 +70,8 @@
       this._speechSource = 'auto';
       this._lastSpeech = { source: 'none', status: 'idle', reason: '', lang: '', text: '', voice: '', recording: '', completed: false };
       this._recordings = Object.create(null);
+      this._recordingVoices = Object.create(null);
+      this._recordingVoicesUsed = { th: [], en: [] };
       this._recordedLanguages = { th: false, en: false };
       this._recordingCounts = { th: 0, en: 0 };
       this._recordingManifest = null;
@@ -627,6 +629,8 @@
       this._recordingManifest = source;
       this._recordingMetadata = metadata;
       this._recordings = Object.create(null);
+      this._recordingVoices = Object.create(null);
+      this._recordingVoicesUsed = { th: [], en: [] };
       this._recordedLanguages = { th: false, en: false };
       this._recordingCounts = { th: 0, en: 0 };
       // Old MMS files decoded successfully even when the actual word lasted
@@ -635,6 +639,12 @@
       this._qualifiedPack = !!(metadata && metadata.schemaVersion === 2 && metadata.engine === 'edge-tts' &&
         metadata.voices && typeof metadata.voices === 'object');
       if (!this._qualifiedPack) return;
+      const hasAssignments = Object.prototype.hasOwnProperty.call(metadata, 'voiceAssignments');
+      const assignments = hasAssignments ? metadata.voiceAssignments : null;
+      if (hasAssignments && (!assignments || typeof assignments !== 'object' || Array.isArray(assignments))) {
+        this._qualifiedPack = false;
+        return;
+      }
       if (!source || typeof source !== 'object' || Array.isArray(source)) return;
       for (const [key, value] of Object.entries(source)) {
         const match = /^(th|en)\|(.+)$/u.exec(key);
@@ -643,12 +653,26 @@
         if (!packVoice.startsWith(match[1] + '-') || !packVoice.endsWith('neural')) continue;
         const recording = this._normalizeRecordingSource(value, match[1]);
         if (!recording) continue;
+        let recordingVoice = String(metadata.voices[match[1]]);
+        if (assignments && Object.prototype.hasOwnProperty.call(assignments, recording)) {
+          const assigned = assignments[recording];
+          const voiceTag = typeof assigned === 'string' && /^(th|en)-[a-z]{2}-[a-z][a-z0-9]*Neural$/i.exec(assigned);
+          // Overrides describe local pack files only. A bad override must not
+          // silently relabel that clip with the language's default voice.
+          if (recording.startsWith(MP3_DATA_PREFIX) || !voiceTag || voiceTag[1].toLowerCase() !== match[1]) continue;
+          recordingVoice = assigned;
+        }
         const text = match[2].trim().normalize('NFC');
         if (!text) continue;
         const lookup = match[1] + '|' + text;
         if (!this._recordings[lookup]) this._recordingCounts[match[1]] += 1;
         this._recordings[lookup] = recording;
+        this._recordingVoices[lookup] = recordingVoice;
         this._recordedLanguages[match[1]] = true;
+      }
+      for (const language of ['th', 'en']) {
+        this._recordingVoicesUsed[language] = [...new Set(Object.entries(this._recordingVoices)
+          .filter(([key]) => key.startsWith(language + '|')).map(([, voice]) => voice))];
       }
     }
 
@@ -778,7 +802,8 @@
           qualityGate: this._qualifiedPack ? 'natural-voice-pack' : 'legacy-or-missing-pack',
           pronunciationReviewed: !!(this._qualifiedPack && this._recordingMetadata.humanPronunciationReviewed),
           engine: this._qualifiedPack ? this._recordingMetadata.engine : null,
-          voices: this._qualifiedPack ? { ...this._recordingMetadata.voices } : {} }
+          voices: this._qualifiedPack ? { ...this._recordingMetadata.voices } : {},
+          voicesUsed: { th: [...this._recordingVoicesUsed.th], en: [...this._recordingVoicesUsed.en] } }
       };
     }
 
@@ -868,7 +893,7 @@
         this._lastSpeech.source = 'recorded';
         this._lastSpeech.status = 'queued';
         this._lastSpeech.recording = recording;
-        this._lastSpeech.voice = String(this._recordingMetadata.voices[language]);
+        this._lastSpeech.voice = this._recordingVoices[language + '|' + phrase];
         this._updateMix();
         if (!media) {
           this._fallbackToNative(job, 'recording-unavailable');
