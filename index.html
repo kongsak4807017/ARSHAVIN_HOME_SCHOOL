@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#173a36">
   <meta name="description" content="บ้านเรียนอาชวิน ป.4 ผจญภัยในโลกบล็อก ฝึกอ่านและสะกดคำไทย–อังกฤษ เล่น Wordcraft 3D และสำรวจ 52 ภารกิจบนแท็บเล็ต">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="wordcraft/icon192.png">
+  <link rel="apple-touch-icon" href="wordcraft/icon192.png">
   <link rel="stylesheet" href="assets/css/site.css">
   <link rel="stylesheet" href="assets/css/biome-home.css">
   <title>บ้านเรียนอาชวิน · Wordcraft &amp; Biome Adventures</title>
@@ -17,7 +19,7 @@
   <section class="hero biome-hero" aria-labelledby="hero-title">
     <div class="hero-heading">
       <div><p class="eyebrow"><span aria-hidden="true">✦</span> บ้านเรียนอาชวิน · LEARNING ADVENTURE</p><h1 id="hero-title">อ่านคำใหม่<br><span>แล้วออกไปสร้างโลก</span></h1><p class="hero-copy">สำรวจป่าบล็อก ต่อคำทีละชิ้น และสร้างเรื่องราวของเรา</p></div>
-      <div class="hero-entry"><a class="button start-wordcraft" href="wordcraft/index.html"><span aria-hidden="true">▶</span> เล่น Wordcraft 3D <small>1,000 แบบฝึก · ควบกล้ำ · ห นำ</small></a><a class="button secondary" href="world/index.html">เข้าโลก 52 ภารกิจ <span aria-hidden="true">↗</span></a><p>800 คำ + 200 ประโยค · 60 ท่าพลัง · 35 มอนสเตอร์ใหม่</p></div>
+      <div class="hero-entry"><button id="install-home" type="button" class="button start-wordcraft" hidden>📲 ติดตั้ง ARSHAVIN HOME SCHOOL</button><p id="install-home-status" role="status" aria-live="polite">กำลังตรวจการติดตั้งแอป…</p><a class="button start-wordcraft" href="wordcraft/index.html"><span aria-hidden="true">▶</span> เล่น Wordcraft 3D <small>1,000 แบบฝึก · ควบกล้ำ · ห นำ</small></a><a class="button secondary" href="world/index.html">เข้าโลก 52 ภารกิจ <span aria-hidden="true">↗</span></a><p>800 คำ + 200 ประโยค · 60 ท่าพลัง · 35 มอนสเตอร์ใหม่</p></div>
     </div>
     <div class="pixel-world" data-biome-scene="plains">
       <canvas id="biome-preview" width="1440" height="760" role="img" aria-label="ฉากไบโอมทุ่งหญ้า มีป่าโอ๊ก ภูเขาบล็อก แม่น้ำ สะพาน และบ้านไม้">ภาพทุ่งหญ้าบล็อกและป่าโอ๊ก เลือกดูไบโอมอื่นได้ด้วยปุ่มด้านล่าง</canvas>
@@ -131,4 +133,5 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 <script src="assets/js/learning-shell.js"></script>
 <script src="assets/js/pixel-adventure-home.js"></script>
 <script src="assets/js/biome-preview.js"></script>
+<script src="assets/js/install-home.js" defer></script>
 </body></html>
