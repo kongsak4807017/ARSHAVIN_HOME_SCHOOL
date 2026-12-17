@@ -301,6 +301,21 @@ test('all 10 tracks are directly selectable, and selection does not enable disab
   h.audio.dispose();
 });
 
+test('reselecting a paused song starts it immediately at its saved position without duplicate notes', async () => {
+  const h = harness(); await h.audio.unlock(); h.audio.selectMusic('meadow-window'); h.advance(700);
+  h.audio.setMusic(false);
+  const paused = h.audio.getMusicStatus(); h.advance(300);
+  h.audio.setMusic(true);
+  const selected = h.audio.selectMusic(paused.id);
+  assert.equal(selected.playing, true, 'One explicit preview must report the resumed song before the next timer');
+  assert.equal(selected.elapsedSeconds, paused.elapsedSeconds, 'Reselecting must not restart the score');
+  const sources = h.sources.length;
+  h.audio.selectMusic(paused.id); assert.equal(h.sources.length, sources, 'Repeated selection cannot duplicate notes');
+  assert.equal(h.timers.size, 1);
+  h.audio.setMuted(true); assert.equal(h.audio.selectMusic(paused.id).playing, false);
+  h.audio.dispose();
+});
+
 test('music schedules full layered scores, loops twice and then moves to another composition', async () => {
   const h = harness(); await h.audio.unlock(); h.audio.selectMusic('moss-teacup');
   const m = h.catalogue.music.find(t => t.id === 'moss-teacup');

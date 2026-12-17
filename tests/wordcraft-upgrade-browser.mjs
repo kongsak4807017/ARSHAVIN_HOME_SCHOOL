@@ -126,7 +126,7 @@ async function assertNewRelease(tab) {
   const state = await tab.evaluate(() => ({ version: WordcraftGame.version,
     words: WORDCRAFT_CONTENT.words.length, sentences: WORDCRAFT_CONTENT.sentences.length,
     metadata: WORDCRAFT_SPEECH_META, voices: WordcraftGame.diagnostics().voices }));
-  assert.equal(state.version, '1.3.0-cinematic');
+  assert.equal(state.version, '1.3.1-audio');
   assert.equal(state.words, 800); assert.equal(state.sentences, 200);
   assert.equal(state.metadata.schemaVersion, 2);
   assert.equal(state.voices.pack.qualified, true, 'The app accepts the actual recording metadata');

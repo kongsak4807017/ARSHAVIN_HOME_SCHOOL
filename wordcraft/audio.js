@@ -529,7 +529,12 @@
     selectMusic(id) {
       const track = this._musicTracks.find(candidate => candidate.id === id);
       if (this._disposed || !track) return false;
-      if (this._musicTrack && this._musicTrack.id === id) return this.getMusicStatus();
+      if (this._musicTrack && this._musicTrack.id === id) {
+        // An explicit replay should resume now, not report a false failure
+        // while waiting for the paused music timer's next tick.
+        if (!this._musicPlaying && !this._musicPauseReason()) this._musicTick();
+        return this.getMusicStatus();
+      }
       if (!this._musicBag.length) this._refillMusicBag();
       this._musicBag = this._musicBag.filter(candidate => candidate !== id);
       return this._changeMusic(track);
