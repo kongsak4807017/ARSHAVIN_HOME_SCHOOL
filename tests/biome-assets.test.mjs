@@ -54,6 +54,6 @@ test('Release-marked entry assets agree with the narrowly scoped offline worker 
   const html=await read('wordcraft/index.html');
   const sw=await read('wordcraft/sw.js');
   const release=sw.match(/const RELEASE = '([^']+)'/)[1];
-  for(const file of ['game.js','audio.js','rules.js','content.js','speech-manifest.js','ui.css'])assert.ok(html.includes(file+'?v='+release),file);
+  for(const file of ['game.js','audio.js','rules.js','content.js','content-th-daily.js','content-en-daily.js','persistence.js','offline.js','speech-manifest.js','ui.css'])assert.ok(html.includes(file+'?v='+release),file);
   assert.ok(sw.includes("url.search !== '?v=' + RELEASE"),'Only the exact public release query can use the static cache');
 });

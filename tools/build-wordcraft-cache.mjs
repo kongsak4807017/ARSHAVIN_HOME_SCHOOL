@@ -14,7 +14,7 @@ const context = vm.createContext({window: {}});
 vm.runInContext(await readFile(resolve(root, 'speech-manifest.js'), 'utf8'), context);
 if (context.window.WORDCRAFT_SPEECH_META?.schemaVersion !== 2) throw new Error('Natural voice pack is required before release');
 const paths = new Set(previous.filter(asset => !asset.path.startsWith('speech/') && !asset.path.startsWith('speech-natural/')).map(asset => asset.path));
-['content-th-daily.js', 'content-en-daily.js', 'speech-natural/ATTRIBUTION.md'].forEach(path => paths.add(path));
+['content-th-daily.js', 'content-en-daily.js', 'persistence.js', 'offline.js', 'speech-natural/ATTRIBUTION.md'].forEach(path => paths.add(path));
 Object.values(context.window.WORDCRAFT_SPEECH).forEach(path => paths.add(path));
 const assets = Array.from(paths).sort().map(path => ({path}));
 for (const asset of assets) {

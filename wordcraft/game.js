@@ -1,12 +1,11 @@
 (()=>{
  'use strict';
- const $=id=>document.getElementById(id), C=window.WORDCRAFT_CONTENT, R=window.WordcraftRules;
- if(!C||!R||!window.WordcraftWorld||!window.WordcraftAudio||!window.THREE){$('load-status').textContent='เปิดเกมไม่ครบ กรุณาโหลดหน้าใหม่ หรือเปิดผ่านลิงก์เกม';return;}
- const KEY='arshavin.wordcraft.save.v1';
+ const $=id=>document.getElementById(id), C=window.WORDCRAFT_CONTENT, R=window.WordcraftRules, P=window.WordcraftPersistence;
+ if(!C||!R||!P||!window.WordcraftOffline||!window.WordcraftWorld||!window.WordcraftAudio||!window.THREE){$('load-status').textContent='เปิดเกมไม่ครบ กรุณาโหลดหน้าใหม่ หรือเปิดผ่านลิงก์เกม';return;}
  let lastEquipmentKey='',voicePreviewRequest=0;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let state=R.fresh(), storageOK=true;
- try{const raw=localStorage.getItem(KEY);if(raw)state=R.normalize(JSON.parse(raw),C);}catch(e){storageOK=false;}
+ try{const raw=P.read(localStorage);if(raw)state=R.normalize(raw,C);}catch(e){storageOK=false;}
  let started=false,active=null,panel=null,lastFocus=null,toastTimer=0,rewardTimer=0,idleTimer=0,nearby=null,lastGather=0,sessionStart=0,breakOffered=false,bossSpawned=false,bookTab='words',bookLang='all',bookLimit=32,bookSkill='all',bookTopic='all',bookQuery='';
  let craftProgress=state.craftProgress;
  let audio;
@@ -19,7 +18,7 @@
  applySettings();world.setBiome(state.biome);world.restoreBuilds(state.builds.filter(b=>b.biome===state.biome));world.setPaused(true);
  $('load-status').classList.add('hidden');$('welcome').classList.remove('hidden');
  if(state.round>0){$('start-btn').innerHTML='ผจญภัยต่อ <span>✦</span>';$('welcome').querySelector('.start-card p').innerHTML=`สะสมแล้ว ${state.stars} ดาว · ผ่าน ${state.kills} มอนสเตอร์<br>โลกของเรารออยู่ พร้อมไปต่อไหม?`;}
- function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;}catch(e){if(storageOK)toast('พื้นที่บันทึกเต็มหรือเบราว์เซอร์ไม่อนุญาต เก็บไฟล์สำรองจากเมนูผู้ปกครองได้',6500);storageOK=false;}}
+ function save(){try{P.write(localStorage,state);storageOK=true;}catch(e){if(storageOK)toast('พื้นที่บันทึกเต็มหรือเบราว์เซอร์ไม่อนุญาต เก็บไฟล์สำรองจากเมนูผู้ปกครองได้',6500);storageOK=false;}}
  function toast(text,ms=3000){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').classList.add('show');toastTimer=setTimeout(()=>$('toast').classList.remove('show'),ms);}
  function reward(text,detail=''){clearTimeout(rewardTimer);$('reward-pop').innerHTML=esc(text)+(detail?`<small>${esc(detail)}</small>`:'');$('reward-pop').classList.remove('hidden');$('reward-pop').style.animation='none';void $('reward-pop').offsetWidth;$('reward-pop').style.animation='';rewardTimer=setTimeout(()=>$('reward-pop').classList.add('hidden'),2100);}
  function applySettings(){audio.setMuted(state.settings.muted);audio.setVolume(state.settings.volume);audio.setMusic(state.settings.music);audio.setSpeechSource(state.settings.speechSource);audio.setVoicePreference('th',state.settings.voiceTh);audio.setVoicePreference('en',state.settings.voiceEn);document.body.classList.toggle('large-text',state.settings.largeText);document.body.classList.toggle('reduced-motion',state.settings.reducedMotion);if(world){world.setQuality(state.settings.quality);world.setReducedMotion(state.settings.reducedMotion);}}
@@ -147,7 +146,7 @@
   const q=sentenceWork;if(!q||panel!=='sentence')return;audio.unlock();const request=++q.speechRequest;
   const ok=await audio.speak(q.s.text,q.s.lang,slow);
   if(sentenceWork!==q||panel!=='sentence'||request!==q.speechRequest)return;
-  if(ok){q.listenPlayed=true;return;}
+  if(ok){q.listenPlayed=true;if(q.audioError){q.audioError=false;if(!q.done&&$('sentence-feedback'))$('sentence-feedback').textContent='เสียงเล่นได้แล้ว ฟังซ้ำได้ หรือเรียงต่อจากตัวอย่าง';}return;}
   q.assisted=true;q.audioError=true;
   if($('sentence-model'))$('sentence-model').textContent=q.s.text;
   if($('sentence-feedback'))$('sentence-feedback').textContent='เสียงยังเล่นไม่ได้ ดูตัวอย่างแล้วเรียงได้เลย ไม่ต้องเดา';
@@ -189,7 +188,7 @@
    <div class="voice-status ${v.th&&v.en?'':'warning'}" id="voice-status"><b>เสียงที่พร้อมใช้</b><br>ไทย: ${v.th?'พร้อม ✓':'ยังไม่พบเสียง'} · English: ${v.en?'พร้อม ✓':'ยังไม่พบเสียง'}<br>${v.pack.qualified?'มีเสียงอ่านชุดใหม่ของเกม รองรับการเก็บไว้เล่นออฟไลน์':'กำลังใช้เสียงภาษาเดียวกันจากอุปกรณ์'}<br>หากยังฟังไม่ชัด กด “เสียงไม่ชัด / ดูคำ” ในโจทย์ได้ทันที</div>
    <div class="row-buttons"><button class="secondary" id="test-th">🔊 ทดสอบไทย: หนู</button><button class="secondary" id="test-en">🔊 Test: cat</button><button class="secondary" id="refresh-voices">ตรวจเสียงใหม่</button></div>
    <div class="notice" id="voice-diagnostic" role="status">กดทดสอบเพื่อดูว่าเสียงที่เล่นมาจากไหน</div>
-   <div class="notice">ความคืบหน้าเก็บในเบราว์เซอร์เครื่องนี้ การล้างข้อมูลเว็บหรือเปลี่ยนเครื่องจะใช้ข้อมูลคนละชุด หากเลือกเสียงจากอุปกรณ์ เสียงบางชนิดอาจต้องต่ออินเทอร์เน็ต</div>
+   <div class="notice" data-offline-status role="status">${esc(WordcraftOffline.label())}</div><div class="notice">ความคืบหน้าเก็บในเบราว์เซอร์เครื่องนี้ การล้างข้อมูลเว็บหรือเปลี่ยนเครื่องจะใช้ข้อมูลคนละชุด หากเลือกเสียงจากอุปกรณ์ เสียงบางชนิดอาจต้องต่ออินเทอร์เน็ต</div>
    <div class="row-buttons"><button class="secondary" id="export-save">บันทึกไฟล์สำรอง</button><button class="secondary" id="import-save">นำเข้าข้อมูลสำรอง</button></div><div class="row-buttons"><button class="danger-button" id="reset-save">เริ่มข้อมูลเกมนี้ใหม่…</button></div>
    <p class="a11y-note">Wordcraft รุ่น 1.2 · ${C.words.length+C.sentences.length} แบบฝึก (${C.words.length} คำ + ${C.sentences.length} ประโยค)<br>เสียงอ่านเป็นเสียงสังเคราะห์ ปุ่มฟังไม่ได้ตรวจการออกเสียงของเด็ก</p>`);
   document.querySelectorAll('[data-setting]').forEach(el=>el.onchange=()=>{const key=el.dataset.setting;state.settings[key]=el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value;applySettings();save();if(['speechSource','voiceTh','voiceEn'].includes(key)){const status=audio.voiceStatus();$('voice-status').classList.toggle('warning',!status.th||!status.en);$('voice-status').textContent='เสียงที่พร้อมใช้ — ไทย: '+(status.th?'พร้อม':'ยังไม่พบเสียง')+' · English: '+(status.en?'พร้อม':'ยังไม่พบเสียง')+' · หากฟังไม่ชัด ใช้ปุ่มดูคำในโจทย์ได้';$('voice-diagnostic').textContent='บันทึกการเลือกแล้ว กดทดสอบเพื่อฟังเสียง';}});
@@ -212,7 +211,8 @@
  document.addEventListener('keydown',e=>{if(e.key==='Tab'&&(active||panel)){const parent=active?$('challenge'):$('panel-overlay');const nodes=[...parent.querySelectorAll('button:not([disabled]),select,input,a[href]')].filter(x=>x.offsetParent!==null);const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}return;}if(e.key==='Escape'){if(active)closeChallenge();else if(panel)closePanel();else if(started)openSettings();return;}if(!started||active||panel||e.target.matches('input,select,textarea'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);keyboardMove();}if(!e.repeat){if(k==='e')$('attack-btn').click();if(k==='c')openCraft();if(k==='b')openBuild();if(k==='m')openMap();if(k==='f')$('gather-btn').click();}});
  document.addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());if(!active&&!panel)keyboardMove();});window.addEventListener('blur',()=>{keys.clear();releaseJoy();});document.addEventListener('visibilitychange',()=>{keys.clear();releaseJoy();if(document.hidden){save();audio.stopSpeech();}paused();});window.addEventListener('pagehide',save);
  setInterval(()=>{if(started&&!breakOffered&&Date.now()-sessionStart>=15*60*1000){breakOffered=true;$('session-prompt').classList.remove('hidden');}},30000);$('rest-btn').onclick=()=>{$('session-prompt').classList.add('hidden');openSettings();};$('keep-playing-btn').onclick=()=>{$('session-prompt').classList.add('hidden');};
- window.WordcraftGame=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(state)),diagnostics:()=>({started,panel,phase:active?.phase,wordId:active?.word.id,storageOK,world:world.getStats(),voices:audio.voiceStatus(),speech:audio.getSpeechDiagnostics(),sentence:sentenceWork?{id:sentenceWork.s.id,assisted:sentenceWork.assisted,done:sentenceWork.done}:null,content:{words:C.words.length,sentences:C.sentences.length}}),version:'1.2.0-daily1000'});
+ window.WordcraftGame=Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(state)),diagnostics:()=>({started,panel,phase:active?.phase,wordId:active?.word.id,storageOK,world:world.getStats(),offline:WordcraftOffline.snapshot(),voices:audio.voiceStatus(),speech:audio.getSpeechDiagnostics(),sentence:sentenceWork?{id:sentenceWork.s.id,assisted:sentenceWork.assisted,done:sentenceWork.done}:null,content:{words:C.words.length,sentences:C.sentences.length}}),version:'1.2.0-daily1000'});
  hud();
- if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+ const prepareOffline=()=>WordcraftOffline.start((status,label)=>document.querySelectorAll('[data-offline-status]').forEach(node=>{node.textContent=label;}));
+ if(document.readyState==='complete')prepareOffline();else window.addEventListener('load',prepareOffline,{once:true});
 })();

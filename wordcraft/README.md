@@ -30,11 +30,11 @@
 
 ## ความก้าวหน้าและออฟไลน์
 
-- ใช้คีย์บันทึก `arshavin.wordcraft.save.v1` และรหัสไบโอมเดิม 0–3
+- ใช้คีย์บันทึก `arshavin.wordcraft.save.v1` และรหัสไบโอมเดิม 0–3 พร้อมสำเนารุ่นใหม่ในเครื่อง ป้องกันแท็บออฟไลน์รุ่นเดิมเขียนทับคำที่เพิ่มใหม่ การนำเข้าหรือเริ่มเกมใหม่แทนทั้งข้อมูลหลักและสำเนาตามคำสั่งผู้ใช้
 - ความก้าวหน้า Wordcraft แยกจากเกม WORLD และบทเรียนเดิม
 - หากย้ายจากไฟล์ HTML ในเครื่องมาเว็บไซต์ ให้ส่งออกข้อมูลสำรองจากเมนูตั้งค่าในเกมเดิม แล้วนำเข้าที่เกมเว็บ; browser storage ของไฟล์และเว็บไซต์เป็นคนละพื้นที่
 - Service worker แยกขอบเขต `/wordcraft/` และตรวจ SHA-256 ของไฟล์ก่อนติดตั้งออฟไลน์ครบชุด
-- เปิดผ่าน HTTPS และรอให้โหลดไฟล์ครบก่อนใช้ออฟไลน์ การอัปเดต worker รุ่นเดิมเริ่มทำงานหลังปิดแท็บ Wordcraft เดิมทั้งหมดแล้วเปิดใหม่
+- เปิดผ่าน HTTPS และรอข้อความ **พร้อมเล่นออฟไลน์** ที่หน้าเริ่มหรือตั้งค่าก่อนใช้ออฟไลน์ รุ่นใหม่รับชุดไฟล์ที่ตรวจครบแล้วอัตโนมัติโดยไม่โหลดโจทย์ที่กำลังทำใหม่ เก็บแคชก่อนหน้าเพียงหนึ่งชุดให้เสียงในแท็บเก่าที่เปิดค้างอยู่ใช้ต่อได้
 - ตัวโหลดรุ่นนี้มีหมายเลขรุ่นบน URL ของโค้ดและเสียง manifest เพื่อเปิดชุดใหม่ในการเข้าเว็บออนไลน์ครั้งแรก โดย worker รุ่นใหม่รองรับเฉพาะหมายเลขรุ่นตรงกันสำหรับการเล่นออฟไลน์ ไม่ต้องล้างข้อมูลเกม
 
 ## ดูแลและตรวจสอบ
@@ -44,9 +44,10 @@
 ```sh
 node tools/build-wordcraft-cache.mjs
 node --test tests/biome-assets.test.mjs
-node --test tests/wordcraft-content.test.mjs tests/wordcraft-audio.test.mjs
+node --test tests/wordcraft-content.test.mjs tests/wordcraft-audio.test.mjs tests/wordcraft-persistence.test.mjs
 node tests/wordcraft-browser.mjs
 node tests/wordcraft-daily-browser.mjs
+node tests/wordcraft-upgrade-browser.mjs
 ```
 
 คำสั่งสุดท้ายต้องติดตั้ง Playwright และ Chromium อยู่ในสภาพแวดล้อมทดสอบแล้ว GitHub Actions ในโครงการเป็นผู้รัน browser checks พร้อมเก็บภาพผลทดสอบเป็น artifact
