@@ -18,6 +18,7 @@
       this.lessonSubject = 'all';
       this.soundCategory = 'all';
       this.lastAttack = null;
+      this._attackSoundPhases = new Set();
       this._soundTimer = null;
       this.fx = new root.WordcraftCombatFX(this.world, { onPhase: detail => this._phaseSound(detail) });
       this.world.combatFX = this.fx;
@@ -34,17 +35,14 @@
     get busy() { return !!this.lesson || this.cinematic; }
     _changed() { this.options.onBusy?.(); }
     _phaseSound(detail) {
-      const phase = typeof detail === 'string' ? detail : detail?.phase;
-      if (!this.cinematic || !phase) return;
-      const tier = this.lastAttack?.tier || 1;
-      const cues = [
-        ['seed-plant','slash-leaf','wood-chip'],
-        ['rune-draw','arrow-loose','arrow-impact'],
-        ['crystal-ring','wand-burst','crystal-chip'],
-        ['moon-warp','sword-combo','parry-star']
-      ][tier-1];
-      const cue = phase === 'telegraph' || phase === 'charge' ? cues[0] : phase === 'release' ? cues[1] : phase === 'impact' ? cues[2] : null;
-      if (cue) this.audio.sfx(cue);
+      let phase = typeof detail === 'string' ? detail : detail?.phase;
+      if (!this.cinematic || !this.lastAttack || !phase) return;
+      if (detail?.move?.id && detail.move.id !== this.lastAttack.id) return;
+      if (phase === 'charge') phase = 'telegraph';
+      const cue = root.WORDCRAFT_SOUND_CATALOG?.attackCues?.[this.lastAttack.pattern]?.[phase];
+      if (!cue || this._attackSoundPhases.has(phase)) return;
+      this._attackSoundPhases.add(phase);
+      this.audio.sfx(cue);
     }
     playAttack(entity, options = {}) {
       if (this.cinematic) return Promise.resolve(false);
@@ -53,7 +51,8 @@
       if (!move) { if(!options.preview)options.onImpact?.(); options.onComplete?.(); return Promise.resolve(false); }
       this.stopReading();
       this.cinematic = true;
-      this.lastAttack = { id: move.id, name: move.name, tier: move.tier, preview: !!options.preview, impacted: false };
+      this.lastAttack = { id: move.id, name: move.name, pattern: move.pattern, tier: move.tier, preview: !!options.preview, impacted: false };
+      this._attackSoundPhases.clear();
       this._changed();
       return new Promise(resolve => {
         let complete = false, impact = false;

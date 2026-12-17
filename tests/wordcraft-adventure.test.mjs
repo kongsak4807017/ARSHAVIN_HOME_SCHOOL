@@ -32,14 +32,14 @@ function setup({ playFailure = null, speechAvailable = true } = {}) {
   };
   const context = vm.createContext({ window: {}, document,
     console: { error: (...args) => calls.errors.push(args), log() {}, warn() {} } });
-  for (const file of ['combat-content.js', 'combat-rules.js', 'combat-fx.js']) {
+  for (const file of ['sound-catalog.js', 'combat-content.js', 'combat-rules.js', 'combat-fx.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   const catalog = context.window.WordcraftCombatFX;
   class FXBoundary {
     static get moves() { return catalog.moves; }
     static getMove(id) { return catalog.getMove(id); }
-    constructor() { this.sessions = []; this.active = false; }
+    constructor(world, options) { this.sessions = []; this.active = false; this.options = options; }
     play(spec) {
       if (playFailure === 'before-session') throw new Error('fixture: presentation unavailable before session');
       this.sessions.push(spec);
@@ -53,6 +53,7 @@ function setup({ playFailure = null, speechAvailable = true } = {}) {
     // Deliberately do not deduplicate here: Adventure must guard its own side
     // effects even when a callback is repeated or delivered after cancellation.
     impact(session = this.sessions.at(-1)) { session.onImpact({ phase: 'impact' }); }
+    phase(phase, session = this.sessions.at(-1)) { this.options.onPhase({ phase, move: catalog.getMove(session.moveId) }); }
     complete(detail = { cancelled: false, reason: 'complete' }, session = this.sessions.at(-1)) {
       this.active = false;
       session.onComplete(detail);
@@ -101,8 +102,56 @@ function setup({ playFailure = null, speechAvailable = true } = {}) {
     return { id: 'fixture-' + species.id, speciesId: species.id, species,
       tier, rarity: species.rarity, boss: species.boss, alive: true, hp: species.hp, name: species.name };
   };
-  return { adventure, fx: adventure.fx, state, calls, catalog, content, rules, entity, nodes, world };
+  return { adventure, fx: adventure.fx, state, calls, catalog, sounds: context.window.WORDCRAFT_SOUND_CATALOG, content, rules, entity, nodes, world };
 }
+
+test('all 60 gameplay attacks dispatch their authored sounds once per phase, including charge aliases', async () => {
+  const h = setup();
+  const reached = new Set();
+  for (const move of h.catalog.moves) {
+    const start = h.calls.sound.length;
+    const pending = h.adventure.playAttack(null, { moveId: move.id });
+    h.fx.phase('telegraph');
+    h.fx.phase('charge');
+    h.fx.phase('release');
+    h.fx.phase('release');
+    h.fx.phase('impact');
+    h.fx.phase('impact');
+    h.fx.phase('settle');
+    const cues = h.sounds.attackCues[move.pattern];
+    assert.deepEqual(h.calls.sound.slice(start), [cues.telegraph, cues.release, cues.impact], move.id);
+    h.calls.sound.slice(start).forEach(id => reached.add(id));
+    h.fx.impact();
+    h.fx.complete();
+    await pending;
+    assert.equal(h.adventure.lastAttack.preview, false, 'coverage comes from the actual gameplay cast path');
+    h.fx.phase('impact');
+    assert.equal(h.calls.sound.length, start + 3, 'no late cue after completion');
+  }
+  assert.equal(h.calls.sound.length, 180);
+  assert.equal(reached.size, 46, '46 new effects are reached by real attack phases; four menu cues have separate gameplay hooks');
+  assert.equal(h.state.combat.casts.reduce((total, count) => total + count, 0), 60);
+});
+
+test('stale phase callbacks cannot play sounds for a newer attack and phase guards reset for every cast', async () => {
+  const h = setup();
+  const first = h.adventure.playAttack(null, { moveId: 't1-01' });
+  h.fx.phase('charge');
+  h.fx.phase('telegraph');
+  assert.deepEqual(h.calls.sound, ['breeze-bell']);
+  const old = h.fx.sessions[0];
+  h.fx.complete(); await first;
+  const second = h.adventure.playAttack(null, { moveId: 't1-04' });
+  h.fx.phase('release', old);
+  assert.deepEqual(h.calls.sound, ['breeze-bell'], 'old move cannot borrow the current sound palette');
+  h.fx.phase('telegraph'); h.fx.phase('charge');
+  assert.deepEqual(h.calls.sound, ['breeze-bell', 'stitch-pull']);
+  h.fx.complete(); await second;
+  const third = h.adventure.playAttack(null, { moveId: 't1-04' });
+  h.fx.phase('telegraph');
+  assert.deepEqual(h.calls.sound, ['breeze-bell', 'stitch-pull', 'stitch-pull']);
+  h.fx.complete(); await third;
+});
 
 test('an asynchronous presentation failure delivers an authorized impact exactly once before completion', async () => {
   for (const reason of ['error', 'render-error', 'context-lost']) {

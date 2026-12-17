@@ -128,6 +128,72 @@
       noise(0, .65, 'bandpass', 900, 1800, .013, { attack: .12 }), tone(.07, hz(81), .52, 'sine', .028, { attack: .025, pan: -.25 }), tone(.3, hz(88), .45, 'sine', .023, { pan: .25 }), tone(.58, hz(84), .4, 'triangle', .017)], .4)
   ];
 
+  // Authored to match each visible action: tension/charge, flight, then contact.
+  // Pattern names come from the move catalogue, so rearranging its order never
+  // changes a move's sound. Menus retain their own cues in game.js.
+  const attackCues = Object.fromEntries([
+    ['crescent', 'breeze-bell', 'staff-swing', 'slash-leaf'],
+    ['uppercut', 'hop-small', 'slash-leaf', 'parry-star'],
+    ['zigzag', 'rune-draw', 'sword-combo', 'parry-star'],
+    ['dart', 'stitch-pull', 'arrow-loose', 'arrow-impact'],
+    ['shuriken', 'crystal-ring', 'dash-ribbon', 'crystal-chip'],
+    ['hammer', 'bridge-creak', 'slash-heavy', 'stone-chip'],
+    ['grass-wave', 'land-grass', 'leaf-spiral', 'crop-pick'],
+    ['seed-volley', 'seed-plant', 'arrow-loose', 'mushroom-bloom'],
+    ['chain', 'forge-tap', 'stitch-pull', 'shield-block'],
+    ['push-ring', 'water-bubble', 'staff-swing', 'shield-block'],
+    ['sky-stairs', 'climb-step', 'glide-feather', 'frost-chime'],
+    ['wind-top', 'breeze-bell', 'dash-ribbon', 'leaf-spiral'],
+    ['twin-claw', 'staff-swing', 'sword-combo', 'punch-soft'],
+    ['cross-cut', 'rune-draw', 'sword-combo', 'slash-heavy'],
+    ['shield-rush', 'shield-block', 'dash-ribbon', 'punch-soft'],
+    ['spark-rain', 'rain-drop', 'wand-burst', 'crystal-chip'],
+    ['diamond-drill', 'crystal-ring', 'staff-swing', 'crystal-chip'],
+    ['brave-heart', 'friendship', 'heal-spark', 'word-bloom'],
+    ['leaf-return', 'bird-pair', 'slash-leaf', 'leaf-spiral'],
+    ['echo-rings', 'frog-plop', 'water-bubble', 'splash-step'],
+    ['water-ribbon', 'water-bubble', 'dash-ribbon', 'splash-step'],
+    ['wind-sigil', 'rune-draw', 'glide-feather', 'breeze-bell'],
+    ['lucky-die', 'wood-chip', 'hop-small', 'stone-chip'],
+    ['block-fist', 'forge-tap', 'dash-ribbon', 'punch-soft'],
+    ['rainbow-bow', 'breeze-bell', 'arrow-loose', 'sunshine-pulse'],
+    ['snowball', 'frost-chime', 'hop-small', 'land-snow'],
+    ['crystal-row', 'shovel-scoop', 'mushroom-bloom', 'crystal-chip'],
+    ['little-comet', 'ember-pop', 'arrow-loose', 'slash-heavy'],
+    ['twin-return', 'stitch-pull', 'sword-combo', 'parry-star'],
+    ['earth-ripple', 'shovel-scoop', 'bridge-creak', 'land-grass'],
+    ['bell-pulse', 'breeze-bell', 'crystal-ring', 'parry-star'],
+    ['infinity-ribbon', 'stitch-pull', 'dash-ribbon', 'heal-spark'],
+    ['orbit-blades', 'crystal-ring', 'sword-combo', 'shield-block'],
+    ['leaf-cyclone', 'bird-pair', 'leaf-spiral', 'land-grass'],
+    ['thunder-hammer', 'forge-tap', 'slash-heavy', 'parry-star'],
+    ['diamond-fan', 'frost-chime', 'wand-burst', 'crystal-chip'],
+    ['water-serpent', 'frog-plop', 'moon-warp', 'splash-step'],
+    ['marching-wall', 'bridge-creak', 'climb-step', 'stone-chip'],
+    ['triple-comet', 'campfire-tick', 'ember-pop', 'slash-heavy'],
+    ['ice-crown', 'frost-chime', 'mushroom-bloom', 'land-snow'],
+    ['arrow-fan', 'leaf-spiral', 'arrow-loose', 'arrow-impact'],
+    ['hex-seal', 'rune-draw', 'moon-warp', 'shield-block'],
+    ['rolling-gear', 'forge-tap', 'bridge-creak', 'wood-chip'],
+    ['crystal-coil', 'stitch-pull', 'crystal-ring', 'crystal-chip'],
+    ['ember-jet', 'campfire-tick', 'dash-ribbon', 'ember-pop'],
+    ['four-beats', 'wood-chip', 'punch-soft', 'shield-block'],
+    ['butterfly-flight', 'bird-pair', 'glide-feather', 'friendship'],
+    ['spark-tower', 'climb-step', 'wand-burst', 'sunshine-pulse'],
+    ['four-winds', 'breeze-bell', 'leaf-spiral', 'shield-block'],
+    ['great-meteor', 'campfire-tick', 'slash-heavy', 'stone-chip'],
+    ['guardian-moons', 'owl-answer', 'moon-warp', 'frost-chime'],
+    ['crystal-temple', 'rune-draw', 'crystal-ring', 'crystal-chip'],
+    ['ocean-vortex', 'rain-drop', 'moon-warp', 'splash-step'],
+    ['phoenix', 'bird-pair', 'ember-pop', 'sunshine-pulse'],
+    ['clockwork', 'forge-tap', 'stitch-pull', 'parry-star'],
+    ['star-garden', 'seed-plant', 'mushroom-bloom', 'crop-pick'],
+    ['rainbow-dragon', 'owl-answer', 'moon-warp', 'word-bloom'],
+    ['cosmic-gate', 'door-latch', 'moon-warp', 'crystal-ring'],
+    ['four-biome-blades', 'rune-draw', 'sword-combo', 'sunshine-pulse'],
+    ['star-castle', 'bridge-creak', 'mushroom-bloom', 'quest-stamp']
+  ].map(([pattern, telegraph, release, impact]) => [pattern, { telegraph, release, impact }]));
+
   // Scores below are written in beats, with a distinct melody, harmony and
   // accompaniment pattern for each piece. Soft chip waves keep the mix light.
   function composition(id, name, description, bpm, beatsPerBar, melody, chords, sound) {
@@ -205,7 +271,7 @@
     if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); }
     return value;
   }
-  root.WORDCRAFT_SOUND_CATALOG = freeze({ version: 1,
+  root.WORDCRAFT_SOUND_CATALOG = freeze({ version: 2,
     categories: { combat: 'ต่อสู้แบบเบา ๆ', magic: 'พลังเวท', gather: 'เก็บของและงานฝีมือ', movement: 'เดินทาง', interface: 'เมนูและรางวัล', nature: 'เพื่อนในธรรมชาติ' },
-    effects, music });
+    effects, music, attackCues });
 })(typeof window !== 'undefined' ? window : globalThis);

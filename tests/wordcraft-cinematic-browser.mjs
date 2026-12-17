@@ -17,13 +17,24 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 // the genuine tier-1 word and tier-2 sentence flows as their common foundation.
 function executionPlan(args) {
   const allowed = ['--gameplay-only', '--gallery-only'];
-  if (args.some(arg => !allowed.includes(arg)) || allowed.every(flag => args.includes(flag))) {
-    throw Error('Usage: node tests/wordcraft-cinematic-browser.mjs [--gameplay-only | --gallery-only]');
+  const shardArgs = args.filter(arg => arg.startsWith('--gallery-shard='));
+  if (new Set(args).size !== args.length || shardArgs.length > 1 ||
+      args.some(arg => !allowed.includes(arg) && !/^--gallery-shard=[1-9]\d*\/[1-9]\d*$/.test(arg)) ||
+      allowed.every(flag => args.includes(flag))) {
+    throw Error('Usage: node tests/wordcraft-cinematic-browser.mjs [--gameplay-only | --gallery-only [--gallery-shard=1/6]]');
   }
   const mode = args.includes('--gameplay-only') ? 'gameplay-only' : args.includes('--gallery-only') ? 'gallery-only' : 'all';
-  return { mode, runGallery: mode !== 'gameplay-only', runGameplay: mode !== 'gallery-only' };
+  let galleryShard = null;
+  if (shardArgs.length) {
+    const [index, total] = shardArgs[0].slice('--gallery-shard='.length).split('/').map(Number);
+    if (mode !== 'gallery-only' || !Number.isSafeInteger(index) || !Number.isSafeInteger(total) || index > total || total > 60) {
+      throw Error('Gallery shards require --gallery-only and 1 <= index <= total <= 60');
+    }
+    galleryShard = { index, total };
+  }
+  return { mode, runGallery: mode !== 'gameplay-only', runGameplay: mode !== 'gallery-only', galleryShard };
 }
-const { mode, runGallery, runGameplay } = executionPlan(process.argv.slice(2));
+const { mode, runGallery, runGameplay, galleryShard } = executionPlan(process.argv.slice(2));
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'qa/wordcraft-cinematic');
 await mkdir(resolve(output, 'moves'), { recursive: true });
@@ -32,7 +43,7 @@ const report = { mode, passed: false, success: false,
   suites: { foundation: { required: true, status: 'pending' },
     gallery: { required: runGallery, status: runGallery ? 'pending' : 'not-selected' },
     gameplay: { required: runGameplay, status: runGameplay ? 'pending' : 'not-selected' } },
-  checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [], answerRuns: [],
+  checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [], encounterTaps: [], answerRuns: [],
   evidence: { gallerySnapshots: runGallery ? 'Real WebGL geometry with test-only preview presentation clock held at 45%, then native completion.' : 'Not selected in gameplay-only mode.',
     answerTiming: 'Native world/FX wall clock; no speed override or hold. Passive completion callbacks avoid transient-state polling races.',
     reducedMotionTiming: runGameplay ? 'Native wall clock with reduced-motion preference; no preview hold.' : 'Not selected in gallery-only mode.' } };
@@ -169,6 +180,30 @@ function installFixture({ seed, reduced = false, muted = false }) {
   };
   document.addEventListener('DOMContentLoaded', installFxProbe, { once: true });
   installFxProbe();
+
+  // Observe the native world without changing spawn, motion, raycasting,
+  // navigation or encounter decisions. A canvas test needs the rendered mesh
+  // position rather than a generic label anchor above every species.
+  window.__qaWorldProbe = { world: null, approaches: [] };
+  const installWorldProbe = () => {
+    const prototype = window.WordcraftWorld?.prototype;
+    if (!prototype || prototype.__qaEncounterObserved) return;
+    Object.defineProperty(prototype, '__qaEncounterObserved', { value: true });
+    const getStats = prototype.getStats, approach = prototype._approachEntity;
+    prototype.getStats = function (...args) {
+      window.__qaWorldProbe.world = this;
+      return getStats.apply(this, args);
+    };
+    prototype._approachEntity = function (entity, ...args) {
+      const accepted = approach.call(this, entity, ...args);
+      window.__qaWorldProbe.approaches.push({ id: entity?.id, accepted,
+        target: this.target ? { type: this.target.type, subject: this.target.subject } : null,
+        pending: this._pendingEncounter });
+      return accepted;
+    };
+  };
+  document.addEventListener('DOMContentLoaded', installWorldProbe, { once: true });
+  installWorldProbe();
 }
 
 const diagnose = () => page.evaluate(() => WordcraftGame.diagnostics());
@@ -208,12 +243,63 @@ async function observe(p) {
 }
 async function startPage(context) {
   const p = await context.newPage(); await observe(p);
+  await p.bringToFront();
   await p.goto(base + '/wordcraft/index.html');
   await p.waitForFunction(() => !!window.WordcraftGame, null, { timeout: 45000 });
+  const beforeFrame = await p.evaluate(() => {
+    WordcraftGame.diagnostics();
+    return window.__qaWorldProbe.world.renderer.info.render.frame;
+  });
   await p.locator('#start-btn').click();
-  await p.waitForFunction(() => WordcraftGame.diagnostics().started && WordcraftGame.diagnostics().world.drawCalls >= 4);
+  await p.waitForFunction(previous => {
+    const d = WordcraftGame.diagnostics(), world = window.__qaWorldProbe.world;
+    return d.started && !document.hidden && world.started && !world.paused &&
+      d.world.drawCalls >= 4 && world.renderer.info.render.frame > previous;
+  }, beforeFrame);
   assert.equal(await p.evaluate(() => WordcraftGame.diagnostics().world.software), false, 'Release cinematics must render with actual WebGL');
   return p;
+}
+async function tapVisibleEncounter(rarity) {
+  const tap = await page.evaluate(rarity => {
+    const diagnostics = WordcraftGame.diagnostics(), probe = window.__qaWorldProbe, world = probe.world;
+    const rect = world.renderer.domElement.getBoundingClientRect();
+    const groups = world.entities.filter(entity => entity.alive).map(entity => world.entityViews.get(entity.id).group);
+    const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    function hitAt(x, y) {
+      pointer.set((x - rect.left) / rect.width * 2 - 1, -(y - rect.top) / rect.height * 2 + 1);
+      raycaster.setFromCamera(pointer, world.camera);
+      let object = raycaster.intersectObjects(groups, true)[0]?.object;
+      while (object && !object.userData.entityId) object = object.parent;
+      return object?.userData.entityId;
+    }
+    for (const candidate of diagnostics.world.encounters.filter(entity => entity.rarity === rarity)) {
+      const parts = [];
+      world.entityViews.get(candidate.id).group.traverse(part => {
+        if (part.isMesh && !part.material.isMeshBasicMaterial) parts.push(part);
+      });
+      // The largest real body voxels give a stable interior point; tiny eyes,
+      // horns and the floating encounter diamond are not suitable tap targets.
+      parts.sort((a, b) => Math.abs(b.matrixWorld.determinant()) - Math.abs(a.matrixWorld.determinant()));
+      for (const part of parts) {
+        const projected = new THREE.Vector3().setFromMatrixPosition(part.matrixWorld).project(world.camera);
+        const x = rect.left + (projected.x + 1) * rect.width / 2, y = rect.top + (1 - projected.y) * rect.height / 2;
+        if (Math.abs(projected.x) > 1 || projected.z < -1 || projected.z > 1 || y <= 130 || y >= innerHeight - 150 ||
+            !document.elementFromPoint(x, y)?.closest('#world')) continue;
+        if (![[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]].every(([dx, dy]) => hitAt(x + dx, y + dy) === candidate.id)) continue;
+        return { candidate, before: WordcraftGame.snapshot(), screen: { x, y }, approachCount: probe.approaches.length };
+      }
+    }
+    return null;
+  }, rarity);
+  assert.ok(tap, `${rarity}: a visible real body mesh must provide a verified native raycast target`);
+  // No extra browser round trip between locating a moving body and tapping it.
+  await page.mouse.click(tap.screen.x, tap.screen.y);
+  const approaches = await page.evaluate(start => window.__qaWorldProbe.approaches.slice(start), tap.approachCount);
+  report.encounterTaps.push({ rarity, id: tap.candidate.id, point: tap.screen, approaches });
+  assert.equal(approaches.length, 1, `${rarity}: the actual canvas tap must select exactly one creature`);
+  assert.equal(approaches[0].id, tap.candidate.id, `${rarity}: the native tap must select the body that was clicked`);
+  assert.equal(approaches[0].accepted, true, `${rarity}: the native approach must accept the selected creature`);
+  return tap;
 }
 async function dismiss() {
   await idle();
@@ -283,6 +369,10 @@ try {
   assert.equal(content.questions.length, 104); assert.equal(content.lessons.length, 52);
   assert.deepEqual([2, 3, 4].map(t => content.monsters.filter(m => m.tier === t).length), [20, 10, 5]);
   assert.equal(content.effects.length, 50); assert.equal(content.music.length, 10);
+  const galleryMoves = runGallery ? content.moves.filter((_, index) => !galleryShard || index % galleryShard.total === galleryShard.index - 1) : [];
+  const expectedGalleryIds = galleryMoves.map(move => move.id);
+  const galleryIds = new Set(expectedGalleryIds);
+  report.galleryShard = galleryShard ? { ...galleryShard, expectedIds: expectedGalleryIds } : null;
   report.counts = (await diagnose()).adventure.counts;
   passed('Exact 32/16/8/4 move, 20/10/5 creature, 104 question, 50 SFX and 10 BGM catalogues');
 
@@ -329,8 +419,9 @@ try {
     const previewLedger = ledger(await snapshot());
     for (const tier of [4, 3, 2, 1]) {
       await page.locator(`[data-power-tier="${tier}"]`).click();
-      const moves = content.moves.filter(m => m.tier === tier);
-      assert.deepEqual((await page.locator('[data-preview-move]').evaluateAll(nodes => nodes.map(n => n.dataset.previewMove))).sort(), moves.map(m => m.id).sort());
+      const tierMoves = content.moves.filter(m => m.tier === tier);
+      assert.deepEqual((await page.locator('[data-preview-move]').evaluateAll(nodes => nodes.map(n => n.dataset.previewMove))).sort(), tierMoves.map(m => m.id).sort());
+      const moves = tierMoves.filter(move => galleryIds.has(move.id));
       for (let index = 0; index < moves.length; index++) {
         const move = moves[index], camera = (await diagnose()).world.camera;
         const marker = await page.evaluate(() => { window.__qaCapturePreview = true; return window.__qaFxRuns.length; });
@@ -354,7 +445,7 @@ try {
           report.moves.push({ id: move.id, tier, pattern: move.pattern, signature: move.signature,
             voxelCount: during.adventure.fx.voxelCount, budget: during.adventure.fx.budget,
             drawCalls: during.world.drawCalls, sceneHash, file, captureClock: 'test-only-preview-hold', captureProgress: during.adventure.fx.progress });
-          if (report.moves.length % 10 === 0) console.log(`Wordcraft cinematic: captured ${report.moves.length}/60 rendered moves at controlled 45% presentation time`);
+          if (report.moves.length % 10 === 0) console.log(`Wordcraft cinematic: captured ${report.moves.length}/${galleryMoves.length} selected rendered moves at controlled 45% presentation time`);
           if (index === 0) await writeFile(resolve(output, `tier-${tier}-cinematic.jpg`), frame);
         } finally {
           await page.evaluate(() => { window.__qaCapturePreview = false; });
@@ -369,9 +460,10 @@ try {
         compareCamera(camera, done.world.camera, move.id);
         assert.deepEqual(ledger(await snapshot()), previewLedger, move.id + ' preview cannot change progress');
       }
-      passed(`All tier-${tier} previews render actual geometry and preserve score, kills, casts and camera`);
+      if (moves.length) passed(`All ${moves.length} selected tier-${tier} previews render actual geometry and preserve score, kills, casts and camera`);
     }
-    assert.equal(new Set(report.moves.map(m => m.sceneHash)).size, 60, '60 distinct rendered scene crops');
+    assert.deepEqual(report.moves.map(move => move.id).sort(), [...expectedGalleryIds].sort(), 'Every selected move must render exactly once');
+    assert.equal(new Set(report.moves.map(m => m.sceneHash)).size, galleryMoves.length, 'Every selected move has a distinct rendered scene crop');
     await makeContactSheets();
     report.suites.gallery.status = 'passed';
   }
@@ -558,12 +650,7 @@ try {
       const initial = await diagnose();
       assert.ok(initial.world.rarityCounts[rarity] > 0, `Actual ${rarity} spawn`);
       assert.ok(initial.world.rarityCounts.elite <= 2 && initial.world.rarityCounts.boss <= 1, 'Living rare encounter caps');
-      const candidate = await page.evaluate(rarity => WordcraftGame.diagnostics().world.encounters.find(e =>
-        e.rarity === rarity && e.screen?.inViewport && e.screen.y > 130 && e.screen.y < innerHeight - 150 &&
-        document.elementFromPoint(e.screen.x, e.screen.y)?.closest('#world')), rarity);
-      assert.ok(candidate, `${rarity}: visible world target must be available to tap`);
-      const before = await snapshot();
-      await page.mouse.click(candidate.screen.x, candidate.screen.y);
+      const { candidate, before } = await tapVisibleEncounter(rarity);
       if (tier === 2) await solveWord();
       else {
         await page.waitForFunction(id => WordcraftGame.diagnostics().adventure.lesson?.entityId === id, candidate.id, { timeout: 20000 });
@@ -618,7 +705,7 @@ try {
     await context.close();
   }
 
-  assert.equal(report.moves.length, runGallery ? 60 : 0, 'Selected gallery evidence must have its complete scope');
+  assert.equal(report.moves.length, galleryMoves.length, 'Selected gallery evidence must have its complete scope');
   for (const [name, suite] of Object.entries(report.suites)) {
     assert.equal(suite.status, suite.required ? 'passed' : 'not-selected', name + ': selected suite must finish');
   }

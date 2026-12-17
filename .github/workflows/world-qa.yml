@@ -64,8 +64,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   cinematic-gallery:
+    name: Cinematic gallery (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,14 +79,79 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: node tests/wordcraft-cinematic-browser.mjs --gallery-only
-      - name: Save all 60 real rendered cutscenes
+      - run: node tests/wordcraft-cinematic-browser.mjs --gallery-only --gallery-shard=${{ matrix.shard }}/6
+      - name: Save this shard's real rendered cutscenes
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wordcraft-cinematic-gallery-evidence
+          name: wordcraft-cinematic-gallery-evidence-${{ matrix.shard }}
           path: qa/wordcraft-cinematic/**
           if-no-files-found: ignore
+          retention-days: 7
+  cinematic-gallery-complete:
+    name: Verify all 60 cinematic previews
+    needs: cinematic-gallery
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wordcraft-cinematic-gallery-evidence-*
+          path: qa/gallery-shards
+      - name: Require complete, distinct evidence from every shard
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const path = require('node:path');
+          const exported = {};
+          vm.runInNewContext(fs.readFileSync('wordcraft/combat-fx.js', 'utf8'), { window: exported });
+          const expected = Array.from(exported.WordcraftCombatFX.moves, move => ({ id: move.id, tier: move.tier }));
+          const root = 'qa/gallery-shards';
+          const folders = fs.readdirSync(root).filter(name => fs.statSync(path.join(root, name)).isDirectory());
+          assert.equal(folders.length, 6, 'All six gallery jobs must supply evidence');
+          const indices = new Set(), moves = [], reports = [];
+          for (const folder of folders) {
+            const report = JSON.parse(fs.readFileSync(path.join(root, folder, 'report.json'), 'utf8'));
+            assert.equal(report.passed, true, folder + ': suite did not pass');
+            assert.equal(report.success, true, folder + ': incomplete suite');
+            assert.equal(report.mode, 'gallery-only');
+            assert.equal(report.suites.foundation.status, 'passed');
+            assert.equal(report.suites.gallery.status, 'passed');
+            const shard = report.galleryShard;
+            assert.ok(shard && Number.isInteger(shard.index) && shard.index >= 1 && shard.index <= 6);
+            assert.equal(shard.total, 6);
+            assert.ok(!indices.has(shard.index), 'Duplicate shard ' + shard.index);
+            indices.add(shard.index);
+            const ids = expected.filter((move, index) => index % 6 === shard.index - 1).map(move => move.id).sort();
+            assert.deepEqual([...shard.expectedIds].sort(), ids, folder + ': wrong declared selection');
+            assert.deepEqual(report.moves.map(move => move.id).sort(), ids, folder + ': missing or repeated previews');
+            for (const move of report.moves) {
+              assert.equal(move.tier, expected.find(item => item.id === move.id).tier);
+              assert.ok(move.voxelCount > 0 && move.voxelCount <= move.budget, move.id + ': no bounded real geometry');
+              assert.ok(move.drawCalls >= 4, move.id + ': no world rendering');
+              assert.match(move.sceneHash, /^[a-f0-9]{64}$/);
+            }
+            moves.push(...report.moves);
+            reports.push({ shard: shard.index, previews: report.moves.length, checks: report.checks.length });
+          }
+          assert.equal(moves.length, 60);
+          assert.deepEqual(moves.map(move => move.id).sort(), expected.map(move => move.id).sort());
+          assert.deepEqual([1, 2, 3, 4].map(tier => moves.filter(move => move.tier === tier).length), [32, 16, 8, 4]);
+          assert.equal(new Set(moves.map(move => move.sceneHash)).size, 60, 'All 60 rendered scene crops must remain distinct');
+          fs.writeFileSync('qa/wordcraft-cinematic-gallery-summary.json', JSON.stringify({ passed: true, previews: moves.length, tiers: [32, 16, 8, 4], shards: reports.sort((a, b) => a.shard - b.shard), moves }, null, 2));
+          console.log('WORDCRAFT_GALLERY_COMPLETE: all 60 previews, 32/16/8/4 tiers, six complete shards, 60 distinct rendered scenes');
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-cinematic-gallery-complete
+          path: qa/wordcraft-cinematic-gallery-summary.json
+          if-no-files-found: error
           retention-days: 7
   curriculum-audio:
     runs-on: ubuntu-latest

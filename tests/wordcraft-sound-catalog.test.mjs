@@ -135,6 +135,51 @@ test('every sound event has bounded frequencies, output levels and valid note po
   }
 });
 
+test('all 50 new SFX have reachable authored attack or production menu uses, with 60 distinct move palettes', () => {
+  const { catalogue: c } = harness();
+  const context = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../wordcraft/combat-fx.js', import.meta.url), 'utf8'), context);
+  const moves = context.WordcraftCombatFX.moves;
+  assert.deepEqual(Object.keys(c.attackCues).sort(), [...moves.map(move => move.pattern)].sort());
+  assert.equal(new Set(Object.values(c.attackCues).map(cues => JSON.stringify(cues))).size, 60);
+  const effectIds = new Set(c.effects.map(effect => effect.id));
+  const used = new Set();
+  for (const move of moves) {
+    const cues = c.attackCues[move.pattern];
+    assert.ok(Object.isFrozen(cues));
+    for (const phase of ['telegraph', 'release', 'impact']) {
+      assert.ok(effectIds.has(cues[phase]), move.id + ' ' + phase + ': existing synthesizable cue');
+      used.add(cues[phase]);
+    }
+  }
+  // Execute the production panel handlers with a minimal DOM boundary: merely
+  // listing effects in the gallery or an unused mapping cannot pass coverage.
+  const game = readFileSync(new URL('../wordcraft/game.js', import.meta.url), 'utf8');
+  const begin = game.indexOf(' function openPanel(');
+  const end = game.indexOf("\n $('panel-close').onclick=", begin);
+  assert.ok(begin >= 0 && end > begin);
+  const calls = [], nodes = new Map();
+  const panelContext = vm.createContext({ active: null, adventure: { busy: false }, panel: null,
+    lastFocus: null, document: { activeElement: null }, paused() {}, updateNearby() {},
+    audio: { stopSpeech() {}, sfx(id) { calls.push(id); used.add(id); } },
+    $(id) {
+      if (!nodes.has(id)) nodes.set(id, { classList: { add() {}, remove() {} }, focus() {} });
+      return nodes.get(id);
+    }
+  });
+  vm.runInContext(game.slice(begin, end), panelContext);
+  for (const [kind, cue] of [['settings', 'menu-peek'], ['book', 'page-flip'], ['map', 'map-pin']]) {
+    const before = calls.length;
+    panelContext.openPanel(kind, '', '');
+    panelContext.openPanel(kind, '', '');
+    assert.deepEqual(calls.slice(before), [cue], 're-rendering a panel does not repeat its open sound');
+    panelContext.closePanel();
+    panelContext.closePanel();
+    assert.deepEqual(calls.slice(before), [cue, 'menu-back'], 'only an actually open panel plays a close cue');
+  }
+  assert.deepEqual([...used].sort(), [...effectIds].sort(), 'every new sound is used outside the sound gallery');
+});
+
 test('all 50 catalogue effects schedule their actual tone/noise recipes through Web Audio', async () => {
   const h = harness(); h.audio.setMusic(false); await h.audio.unlock();
   for (const e of h.catalogue.effects) {
