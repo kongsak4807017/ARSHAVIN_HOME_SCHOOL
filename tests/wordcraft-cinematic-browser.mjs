@@ -43,7 +43,7 @@ const report = { mode, passed: false, success: false,
   suites: { foundation: { required: true, status: 'pending' },
     gallery: { required: runGallery, status: runGallery ? 'pending' : 'not-selected' },
     gameplay: { required: runGameplay, status: runGameplay ? 'pending' : 'not-selected' } },
-  checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [], encounterTaps: [], answerRuns: [],
+  checks: [], errors: [], consoleErrors: [], moves: [], effects: [], tracks: [], encounters: [], encounterTaps: [], encounterNavigation: [], answerRuns: [],
   evidence: { gallerySnapshots: runGallery ? 'Real WebGL geometry with test-only preview presentation clock held at 45%, then native completion.' : 'Not selected in gameplay-only mode.',
     answerTiming: 'Native world/FX wall clock; no speed override or hold. Passive completion callbacks avoid transient-state polling races.',
     reducedMotionTiming: runGameplay ? 'Native wall clock with reduced-motion preference; no preview hold.' : 'Not selected in gallery-only mode.' } };
@@ -184,22 +184,52 @@ function installFixture({ seed, reduced = false, muted = false }) {
   // Observe the native world without changing spawn, motion, raycasting,
   // navigation or encounter decisions. A canvas test needs the rendered mesh
   // position rather than a generic label anchor above every species.
-  window.__qaWorldProbe = { world: null, approaches: [] };
+  window.__qaWorldProbe = { world: null, approaches: [], encounters: [], navigation: [], events: [] };
+  window.__qaNavigationSnapshot = () => {
+    const world = window.__qaWorldProbe.world;
+    if (!world) return null;
+    return { at: performance.now(), hidden: document.hidden, visibility: document.visibilityState,
+      focused: document.hasFocus(), started: world.started, paused: world.paused,
+      pending: world._pendingEncounter, contextLost: !!world._contextLost,
+      lastFrame: world._lastFrame, frame: world.renderer.info.render.frame,
+      age: world._age, fps: world._fps, player: { ...world.player },
+      target: world.target ? { ...world.target } : null, path: world.path.map(point => ({ ...point })),
+      move: { ...world.move }, keys: Array.from(world.keys) };
+  };
+  for (const name of ['webglcontextlost', 'webglcontextrestored', 'blur', 'focus', 'visibilitychange']) {
+    window.addEventListener(name, () => queueMicrotask(() => {
+      window.__qaWorldProbe.events.push({ type: name, navigation: window.__qaNavigationSnapshot() });
+    }), true);
+  }
   const installWorldProbe = () => {
     const prototype = window.WordcraftWorld?.prototype;
     if (!prototype || prototype.__qaEncounterObserved) return;
     Object.defineProperty(prototype, '__qaEncounterObserved', { value: true });
-    const getStats = prototype.getStats, approach = prototype._approachEntity;
+    const getStats = prototype.getStats, approach = prototype._approachEntity, encounter = prototype._encounter;
     prototype.getStats = function (...args) {
       window.__qaWorldProbe.world = this;
+      const probe = window.__qaWorldProbe, current = window.__qaNavigationSnapshot(), previous = probe.navigation.at(-1);
+      if (!previous || previous.frame !== current.frame || previous.paused !== current.paused ||
+          previous.pending !== current.pending || previous.contextLost !== current.contextLost) {
+        probe.navigation.push(current);
+        if (probe.navigation.length > 160) probe.navigation.shift();
+      }
       return getStats.apply(this, args);
     };
     prototype._approachEntity = function (entity, ...args) {
       const accepted = approach.call(this, entity, ...args);
       window.__qaWorldProbe.approaches.push({ id: entity?.id, accepted,
         target: this.target ? { type: this.target.type, subject: this.target.subject } : null,
-        pending: this._pendingEncounter });
+        pending: this._pendingEncounter, navigation: window.__qaNavigationSnapshot() });
       return accepted;
+    };
+    prototype._encounter = function (entity, ...args) {
+      const wasPending = this._pendingEncounter;
+      const result = encounter.call(this, entity, ...args);
+      if (!wasPending && this._pendingEncounter) {
+        window.__qaWorldProbe.encounters.push({ id: entity?.id, navigation: window.__qaNavigationSnapshot() });
+      }
+      return result;
     };
   };
   document.addEventListener('DOMContentLoaded', installWorldProbe, { once: true });
@@ -300,6 +330,60 @@ async function tapVisibleEncounter(rarity) {
   assert.equal(approaches[0].id, tap.candidate.id, `${rarity}: the native tap must select the body that was clicked`);
   assert.equal(approaches[0].accepted, true, `${rarity}: the native approach must accept the selected creature`);
   return tap;
+}
+async function waitForNativeEncounter(candidate, tier) {
+  // SwiftShader may render only a few frames per wall-clock second. Movement
+  // deliberately caps each native physics step, so allow slow *progress* while
+  // still rejecting a frozen renderer, lost target, pause or broken route.
+  await page.evaluate(({ id, tier }) => {
+    const origin = window.__qaWorldProbe.approaches.at(-1)?.navigation || window.__qaNavigationSnapshot();
+    window.__qaEncounterWait = { id, tier, startedAt: origin.at, startAge: origin.age, startFrame: origin.frame,
+      startPlayer: origin.player, lastPlayer: origin.player, lastAge: origin.age, lastFrame: origin.frame,
+      lastRenderedAt: origin.at, lastSimulationAt: origin.at, distanceMoved: 0,
+      wallSeconds: 0, simulationSeconds: 0, renderedFrames: 0, status: 'waiting', samples: [] };
+  }, { id: candidate.id, tier });
+  let failure;
+  try {
+    await page.waitForFunction(({ id, tier }) => {
+      const diagnostics = WordcraftGame.diagnostics(), probe = window.__qaWorldProbe;
+      const current = window.__qaNavigationSnapshot(), wait = window.__qaEncounterWait;
+      wait.wallSeconds = (current.at - wait.startedAt) / 1000;
+      wait.simulationSeconds = current.age - wait.startAge;
+      wait.renderedFrames = current.frame - wait.startFrame;
+      wait.distanceMoved += Math.hypot(current.player.x - wait.lastPlayer.x, current.player.z - wait.lastPlayer.z);
+      wait.displacement = Math.hypot(current.player.x - wait.startPlayer.x, current.player.z - wait.startPlayer.z);
+      wait.lastPlayer = current.player;
+      if (current.frame > wait.lastFrame) { wait.lastFrame = current.frame; wait.lastRenderedAt = current.at; }
+      if (current.age > wait.lastAge + .000001) { wait.lastAge = current.age; wait.lastSimulationAt = current.at; }
+      const previous = wait.samples.at(-1);
+      if (!previous || current.frame !== previous.frame || current.pending !== previous.pending || current.paused !== previous.paused) {
+        wait.samples.push(current);
+        if (wait.samples.length > 120) wait.samples.shift();
+      }
+      const actualId = probe.encounters.at(-1)?.id;
+      const ready = actualId === id && (tier === 2 ? diagnostics.phase === 'listen' : diagnostics.adventure.lesson?.entityId === id);
+      function fail(reason) {
+        wait.status = 'failed'; wait.reason = reason; wait.last = current;
+        throw Error(`Native ${tier}-tier encounter ${id}: ${reason}; wall=${wait.wallSeconds.toFixed(2)}s, simulation=${wait.simulationSeconds.toFixed(3)}s, frames=${wait.renderedFrames}`);
+      }
+      if (current.contextLost) fail('WebGL context lost');
+      if (current.hidden) fail('game page became hidden');
+      if (ready) { wait.status = 'ready'; wait.readyKind = tier === 2 ? 'word-listen' : 'lesson'; return true; }
+      if (current.paused) fail('world paused before the intended challenge opened');
+      if (current.target?.type !== 'monster' || current.target.subject !== id) fail('native approach dropped or changed its target');
+      if (current.at - wait.lastRenderedAt >= 15000) fail('no rendered-frame progress for 15 seconds');
+      if (current.at - wait.lastSimulationAt >= 15000) fail('no native simulation progress for 15 seconds');
+      if (wait.simulationSeconds >= 6) fail('route did not reach the encounter within six native simulation seconds');
+      return false;
+    }, { id: candidate.id, tier }, { timeout: 90000, polling: 100 });
+  } catch (error) { failure = error; }
+  const summary = await page.evaluate(() => window.__qaEncounterWait).catch(() => null);
+  if (summary) {
+    if (failure && summary.status === 'waiting') { summary.status = 'failed'; summary.reason = '90-second wall-clock navigation bound exceeded'; }
+    report.encounterNavigation.push({ rarity: candidate.rarity, ...summary });
+  }
+  if (failure) throw failure;
+  assert.equal(summary?.status, 'ready', `${candidate.rarity}: intended encounter must open through native navigation`);
 }
 async function dismiss() {
   await idle();
@@ -651,6 +735,7 @@ try {
       assert.ok(initial.world.rarityCounts[rarity] > 0, `Actual ${rarity} spawn`);
       assert.ok(initial.world.rarityCounts.elite <= 2 && initial.world.rarityCounts.boss <= 1, 'Living rare encounter caps');
       const { candidate, before } = await tapVisibleEncounter(rarity);
+      await waitForNativeEncounter(candidate, tier);
       if (tier === 2) await solveWord();
       else {
         await page.waitForFunction(id => WordcraftGame.diagnostics().adventure.lesson?.entityId === id, candidate.id, { timeout: 20000 });
@@ -715,6 +800,11 @@ try {
 } catch (error) {
   failure = error; report.passed = report.success = false; report.failure = error.stack || String(error);
   try { if (page && !page.isClosed()) report.failureDiagnostics = await diagnose(); } catch {}
+  try { if (page && !page.isClosed()) report.failureNavigation = await page.evaluate(() => ({
+    current: window.__qaNavigationSnapshot?.(), trace: window.__qaWorldProbe?.navigation,
+    events: window.__qaWorldProbe?.events, approaches: window.__qaWorldProbe?.approaches,
+    encounters: window.__qaWorldProbe?.encounters, encounterWait: window.__qaEncounterWait
+  })); } catch {}
   try { if (page && !page.isClosed()) await page.screenshot({ path: resolve(output, 'failure.png') }); } catch {}
   console.error(report.failure);
 } finally {
