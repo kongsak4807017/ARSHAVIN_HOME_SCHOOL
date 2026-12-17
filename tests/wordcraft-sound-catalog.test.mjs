@@ -230,6 +230,60 @@ test('music is gesture-gated, has no immediate repeats and plays every score onc
   h.audio.dispose();
 });
 
+test('separate effect level can silence previews while music and speech retain their levels', async () => {
+  const h = harness(); await h.audio.unlock();
+  assert.equal(typeof h.audio.setSfxVolume, 'function', 'The effects control must have an independent mixer route');
+  h.audio.selectMusic('meadow-window'); h.advance(120);
+  const master = h.audio.volume, musicGain = h.audio._musicBus.gain.value;
+  const played = h.audio.getSoundStatus().sfxPlayed;
+  h.audio.setSfxVolume(0);
+  assert.equal(h.audio.sfx('slash-leaf'), false);
+  assert.equal(h.audio.getSoundStatus().sfxPlayed, played);
+  assert.equal(h.audio.volume, master); assert.equal(h.audio._musicBus.gain.value, musicGain);
+  assert.equal(h.audio.getMusicStatus().playing, true);
+  const speech = h.audio.speak('cat', 'en');
+  assert.equal(h.utterances.at(-1).volume, master);
+  h.utterances.at(-1).onend(); await speech;
+  assert.equal(h.audio._sfxBus.gain.value, 0);
+  h.audio.setSfxVolume(.4);
+  assert.equal(h.audio.sfx('slash-leaf'), true);
+  h.audio.dispose();
+});
+
+test('silencing only music pauses its cursor and keeps effect previews available', async () => {
+  const h = harness(); await h.audio.unlock();
+  assert.equal(typeof h.audio.setMusicVolume, 'function', 'The music control must not change the master or effects');
+  h.audio.selectMusic('meadow-window'); h.advance(1200);
+  h.audio.setMusicVolume(0);
+  const paused = h.audio.getMusicStatus(), master = h.audio.volume;
+  assert.equal(paused.pausedReason, 'music-volume'); assert.equal(paused.playing, false);
+  assert.equal(h.audio.sfx('slash-leaf'), true);
+  h.advance(2500);
+  assert.equal(h.audio.getMusicStatus().elapsedSeconds, paused.elapsedSeconds);
+  h.audio.setMusicVolume(.6); h.advance(100);
+  assert.equal(h.audio.getMusicStatus().id, paused.id);
+  assert.equal(h.audio.getMusicStatus().playing, true);
+  assert.equal(h.audio.volume, master);
+  h.audio.dispose();
+});
+
+test('changing channel levels during speech stays silent and restores the chosen mix afterward', async () => {
+  const h = harness(); await h.audio.unlock();
+  assert.equal(typeof h.audio.setSfxVolume, 'function'); assert.equal(typeof h.audio.setMusicVolume, 'function');
+  h.audio.setSfxVolume(.4); h.audio.setMusicVolume(.6);
+  const expectedSfx = h.audio._sfxBus.gain.value, expectedMusic = h.audio._musicBus.gain.value;
+  const speech = h.audio.speak('cat', 'en');
+  h.audio.setSfxVolume(.2); h.audio.setMusicVolume(.3);
+  assert.equal(h.audio._sfxBus.gain.value, 0); assert.equal(h.audio._musicBus.gain.value, 0);
+  assert.equal(h.audio.sfx('slash-leaf'), false);
+  h.utterances.at(-1).onend(); await speech;
+  assert.ok(Math.abs(h.audio._sfxBus.gain.value - expectedSfx / 2) < 1e-8);
+  assert.ok(Math.abs(h.audio._musicBus.gain.value - expectedMusic / 2) < 1e-8);
+  h.audio.setMuted(true); h.audio.setSfxVolume(1); h.audio.setMusicVolume(1);
+  assert.equal(h.audio._master.gain.value, 0); assert.equal(h.audio.sfx('slash-leaf'), false);
+  h.audio.dispose();
+});
+
 test('all 10 tracks are directly selectable, and selection does not enable disabled music', async () => {
   const h = harness(); h.audio.setMusic(false); await h.audio.unlock();
   const base = h.sources.length;
@@ -285,6 +339,7 @@ test('study, hidden and mute pause music without a catch-up burst; explicit soun
 
 test('native listening silences all active music and SFX immediately and resumes only after completion', async () => {
   const h = harness(); await h.audio.unlock(); h.advance(500);
+  const restoredSfxGain = h.audio._sfxBus.gain.value;
   h.audio.sfx('moon-warp'); assert.ok(h.audio.getSoundStatus().activeVoices > 0);
   const speech = h.audio.speak('cat', 'en');
   assert.equal(h.audio.getMusicStatus().pausedReason, 'speech');
@@ -294,7 +349,7 @@ test('native listening silences all active music and SFX immediately and resumes
   const sources = h.sources.length; h.advance(2000);
   assert.equal(h.sources.length, sources); assert.equal(h.audio.sfx('parry-star'), false);
   h.utterances[0].onend(); assert.equal(await speech, true); h.advance(500);
-  assert.equal(h.audio.getMusicStatus().playing, true); assert.equal(h.audio._sfxBus.gain.value, 1);
+  assert.equal(h.audio.getMusicStatus().playing, true); assert.equal(h.audio._sfxBus.gain.value, restoredSfxGain);
   assert.ok(h.audio._musicBus.gain.value > 0);
   h.audio.dispose();
 });

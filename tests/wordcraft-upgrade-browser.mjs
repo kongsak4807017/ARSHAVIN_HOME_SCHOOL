@@ -10,9 +10,10 @@ import { chromium } from 'playwright';
 // Reproduce the deployed pre-expansion release, including its actual worker,
 // cache manifest, normalizer and MP3s. CI checkout must use fetch-depth: 0.
 const BASE_SHA = '9a6b85882779b370a337912a0ddac0f3983fbdd3';
-const RELEASE = 'cinematic-v1';
+const ASSET_RELEASE = 'cinematic-audio-v2';
+const CONTENT_RELEASE = 'cinematic-v1';
 const SAVE_KEY = 'arshavin.wordcraft.save.v1';
-const BACKUP_KEY = SAVE_KEY + '.backup.' + RELEASE;
+const BACKUP_KEY = SAVE_KEY + '.backup.' + CONTENT_RELEASE;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const baselineFiles = new Map();
 function baselineFile(path) {
@@ -150,7 +151,7 @@ async function controllerStatus(tab) {
     const timeout = setTimeout(() => { channel.port1.close(); reject(Error('Controlling worker did not identify its release')); }, 5000);
     channel.port1.onmessage = event => { clearTimeout(timeout); channel.port1.close(); resolveStatus(event.data); };
     controller.postMessage({ type: 'WORDCRAFT_GET_STATUS', release }, [channel.port2]);
-  }), RELEASE);
+  }), ASSET_RELEASE);
 }
 
 try {
@@ -199,13 +200,13 @@ try {
   const adopted = await page.evaluate(() => ({ offline: WordcraftGame.diagnostics().offline,
     phase: WordcraftGame.diagnostics().phase, wordId: WordcraftGame.diagnostics().wordId,
     document: window.__upgradeDocument, filled: document.querySelectorAll('.answer-slot.filled').length }));
-  assert.equal(adopted.offline.release, RELEASE); assert.equal(adopted.offline.build, newBuild);
+  assert.equal(adopted.offline.release, ASSET_RELEASE); assert.equal(adopted.offline.build, newBuild);
   assert.equal(adopted.document, 'same-practice-document', 'Worker adoption does not reload a live challenge');
   assert.equal(adopted.phase, 'spell'); assert.equal(adopted.wordId, 'en-153'); assert.equal(adopted.filled, 1);
   assert.equal(await oldTab.evaluate(() => WORDCRAFT_CONTENT.words.length), 240, 'The other tab remains an actual old document');
   for (const tab of [page, oldTab]) {
     const controller = await controllerStatus(tab);
-    assert.equal(controller.release, RELEASE); assert.equal(controller.build, newBuild);
+    assert.equal(controller.release, ASSET_RELEASE); assert.equal(controller.build, newBuild);
     assert.equal(controller.ready, true, 'The new complete worker controls both existing documents before either reloads');
   }
   const installed = await page.evaluate(async ({ prefix, build }) => {
@@ -223,7 +224,7 @@ try {
   const earned = await page.evaluate(() => WordcraftGame.snapshot());
   assert.equal(earned.words['en-153'].correct, 1); assert.equal(earned.stars, legacySave.stars + 1);
   const backup = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), BACKUP_KEY);
-  assert.equal(backup.contentRelease, RELEASE); assert.equal(backup.words['en-153'].correct, 1);
+  assert.equal(backup.contentRelease, CONTENT_RELEASE); assert.equal(backup.words['en-153'].correct, 1);
   console.log('Wordcraft upgrade: installed worker adopted without closing the old tab or interrupting a half-completed word');
 
   await context.setOffline(true);

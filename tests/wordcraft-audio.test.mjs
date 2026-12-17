@@ -172,11 +172,13 @@ test('speech immediately mutes both sound buses, rejects SFX, and keeps them mut
     setValueAtTime(v) { this.value = v; this.direct.push(v); }, setTargetAtTime(v) { this.value = v; this.ramps.push(v); } });
   h.audio.ctx = { currentTime: 1, state: 'running' };
   h.audio._master = { gain: param() }; h.audio._sfxBus = { gain: param() }; h.audio._musicBus = { gain: param() };
+  h.audio.setVolume(h.audio.volume);
+  const restoredSfxGain = h.audio._sfxBus.gain.value;
   const pending = h.audio.speak('cat', 'en');
   assert.equal(h.audio._sfxBus.gain.direct.at(-1), 0); assert.equal(h.audio._musicBus.gain.direct.at(-1), 0);
   assert.equal(h.audio.sfx('cast'), false); h.media[0].onerror();
   assert.equal(h.audio.sfx('correct'), false); assert.equal(h.audio._sfxBus.gain.value, 0);
-  h.utterances[0].onend(); await pending; assert.equal(h.audio._sfxBus.gain.value, 1);
+  h.utterances[0].onend(); await pending; assert.equal(h.audio._sfxBus.gain.value, restoredSfxGain);
 });
 
 test('late exact-language voices can satisfy a recording fallback without duplicate requests', async () => {

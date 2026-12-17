@@ -312,33 +312,119 @@
       const catalogue = root.WORDCRAFT_SOUND_CATALOG;
       const categories = [...new Set(catalogue.effects.map(effect => effect.category))];
       const effects = catalogue.effects.filter(effect => category === 'all' || effect.category === category);
+      const settings = this.state.settings;
+      const levels = [['volume', 'เสียงรวมและเสียงอ่าน'], ['sfxVolume', 'เอฟเฟกต์ / ท่าโจมตี'], ['musicVolume', 'เพลงบรรยากาศ (BGM)']];
+      const setters = { volume: 'setVolume', sfxVolume: 'setSfxVolume', musicVolume: 'setMusicVolume' };
+      const percent = value => Math.round(value * 100) + '%';
       const html = this._tabs() + '<p class="panel-intro">เสียงเกม 16-bit สังเคราะห์ด้วย JavaScript 50 แบบ<br>เพลง cozy ต้นฉบับ 10 เพลง สุ่มสลับโดยไม่ซ้ำเพลงก่อนหน้า</p>' +
+        levels.map(([key, label]) => '<label class="settings-row" for="sound-' + key + '"><div><b>' + label + ' · <output id="sound-' + key + '-value" for="sound-' + key + '">' + percent(settings[key]) + '</output></b></div><input id="sound-' + key + '" data-sound-level="' + key + '" aria-label="' + label + '" aria-valuetext="' + percent(settings[key]) + '" type="range" min="0" max="1" step=".05" value="' + settings[key] + '"></label>').join('') +
+        '<label class="settings-row"><div><b>ปิดเสียงทั้งหมด</b><small>การปรับเอฟเฟกต์และเพลงไม่เปลี่ยนระดับเสียงอ่าน</small></div><input id="sound-muted" type="checkbox" ' + (settings.muted ? 'checked' : '') + '></label>' +
+        '<div class="notice" id="sound-level-status" role="status"></div><div class="row-buttons"><button class="secondary hidden" id="sound-enable-test" aria-describedby="sound-enable-detail">เปิดเสียงและทดสอบ</button></div><p id="sound-enable-detail" class="a11y-note"></p><div class="notice" id="sound-preview-status" role="status">เลือกเอฟเฟกต์หรือเพลงด้านล่างเพื่อทดลอง</div>' +
         '<section class="music-player"><h3>🎵 มุมนั่งฟังสบาย ๆ</h3><p id="music-now" role="status"></p><label>เพลงที่อยากฟัง<select id="music-track">' + catalogue.music.map(track => '<option value="' + esc(track.id) + '">' + esc(track.name) + '</option>').join('') + '</select></label><div class="row-buttons"><button class="primary" id="music-play">▶ ฟังเพลงนี้</button><button class="secondary" id="music-next">⤨ สุ่มเพลงถัดไป</button><button class="secondary" id="music-toggle">' + (this.state.settings.music ? 'ปิดเพลง' : 'เปิดเพลง') + '</button></div><small>เพลงและเอฟเฟกต์จะเงียบเมื่อเสียงอ่านเริ่มทำงาน</small></section>' +
         '<label class="lesson-subject-filter">กลุ่มเสียง<select id="sound-category"><option value="all">เสียงทั้งหมด · 50 แบบ</option>' + categories.map(id => '<option value="' + esc(id) + '" ' + (id === category ? 'selected' : '') + '>' + esc(id) + '</option>').join('') + '</select></label>' +
         '<div class="sound-grid">' + effects.map(effect => '<button class="sound-preview" data-sfx="' + esc(effect.id) + '"><span>♫</span><b>' + esc(effect.name) + '</b><small>' + esc(effect.description || effect.category) + '</small></button>').join('') + '</div>';
       this.options.openPanel('sound-gallery', 'ห้องฟังเสียงของอาชวิน', html);
       this._bindTabs();
-      this.audio.unlock();
-      const update = () => {
-        if (!$('music-now')) { clearInterval(this._soundTimer); return; }
-        const status = this.audio.getMusicStatus();
-        $('music-now').textContent = (status.playing ? 'กำลังบรรเลง · ' : this.state.settings.muted ? 'ปิดเสียงทั้งหมดอยู่ · ' : this.state.settings.music ? 'พร้อมเล่น · ' : 'เพลงปิดอยู่ · ') + (status.name || 'สุ่มเพลง cozy');
+      const previewStatus = $('sound-preview-status');
+      const overlay = $('panel-overlay');
+      const isCurrent = () => $('sound-preview-status') === previewStatus && (!overlay || !overlay.classList.contains('hidden'));
+      let previewSerial = 0;
+      let previewAction = { kind: 'sfx', id: effects[0]?.id || catalogue.effects[0].id };
+      let contextFailed = false;
+      const blocked = kind => settings.muted ? 'ปิดเสียงทั้งหมดอยู่' : settings.volume <= 0 ? 'เสียงรวมอยู่ที่ 0%' : settings[kind === 'music' ? 'musicVolume' : 'sfxVolume'] <= 0 ? (kind === 'music' ? 'เพลง' : 'เอฟเฟกต์') + 'อยู่ที่ 0%' : '';
+      const syncControls = () => {
+        for (const [key] of levels) {
+          $('sound-' + key).value = settings[key];
+          $('sound-' + key).setAttribute('aria-valuetext', percent(settings[key]));
+          $('sound-' + key + '-value').textContent = percent(settings[key]);
+        }
+        $('sound-muted').checked = settings.muted;
       };
-      const enable = () => {
-        this.state.settings.music = true;
+      const update = () => {
+        if (!isCurrent()) { clearInterval(this._soundTimer); return; }
+        const status = this.audio.getMusicStatus();
+        const reasons = { disabled: 'เพลงปิดอยู่', muted: 'ปิดเสียงทั้งหมดอยู่', volume: 'เสียงรวม 0%', 'music-volume': 'เพลง 0%', speech: 'พักเพลงระหว่างเสียงอ่าน', study: 'พักเพลงระหว่างโจทย์', hidden: 'พักเพลงเมื่อซ่อนเกม', context: 'แตะฟังเพลงเพื่อเปิดเสียงของอุปกรณ์', gesture: 'แตะฟังเพลงเพื่อเริ่ม', disposed: 'ระบบเสียงปิดอยู่', catalog: 'ยังไม่พบเพลง' };
+        $('music-now').textContent = (status.playing ? 'กำลังบรรเลง' : reasons[status.pausedReason] || 'พร้อมเล่น') + ' · ' + (status.name || 'สุ่มเพลง cozy');
+        $('music-toggle').textContent = settings.music ? 'ปิดเพลง' : 'เปิดเพลง';
+        const notes = [];
+        if (settings.muted) notes.push('ปิดเสียงทั้งหมดอยู่');
+        if (settings.volume === 0) notes.push('เสียงรวม 0%');
+        if (settings.sfxVolume === 0) notes.push('เอฟเฟกต์ 0%');
+        if (settings.musicVolume === 0) notes.push('เพลง 0%');
+        if (levels.some(([key]) => settings[key] > 0 && settings[key] <= .15)) notes.push('มีระดับเสียงต่ำ เลื่อนขึ้นได้หากฟังไม่ชัด');
+        $('sound-level-status').textContent = notes.length ? notes.join(' · ') : 'ปรับเอฟเฟกต์และเพลงแยกกันได้ · บันทึกไว้เล่นครั้งต่อไป';
+        const changes = [];
+        if (settings.muted) changes.push('ยกเลิกปิดเสียงทั้งหมด');
+        if (settings.volume <= 0) changes.push('ตั้งเสียงรวม 70%');
+        const channel = previewAction.kind === 'music' ? 'musicVolume' : 'sfxVolume';
+        if (settings[channel] <= 0) changes.push(channel === 'musicVolume' ? 'ตั้งเพลง 75%' : 'ตั้งเอฟเฟกต์ 85%');
+        const offerEnable = changes.length > 0 || contextFailed;
+        $('sound-enable-test').classList.toggle('hidden', !offerEnable);
+        $('sound-enable-detail').textContent = offerEnable ? 'ปุ่ม “เปิดเสียงและทดสอบ” จะ' + (changes.length ? changes.join(' · ') + ' แล้ว' : '') + 'ลอง' + (previewAction.kind === 'music' ? 'เพลง' : 'เอฟเฟกต์') + 'ที่เลือก' : '';
+      };
+      const preview = async action => {
+        const request = ++previewSerial;
+        previewAction = action;
+        contextFailed = false;
+        previewStatus.textContent = 'กำลังเปิดเสียง…';
+        update();
+        let unlocked = false;
+        try { unlocked = await this.audio.unlock(); } catch (_) { /* Show a retry without changing saved levels. */ }
+        if (!isCurrent() || request !== previewSerial) return false;
+        const reason = blocked(action.kind);
+        if (reason) { previewStatus.textContent = reason + ' · ปรับแถบเสียง หรือกด “เปิดเสียงและทดสอบ”'; update(); return false; }
+        if (!unlocked) { contextFailed = true; previewStatus.textContent = 'ยังเปิดเสียงของอุปกรณ์ไม่ได้ แตะ “เปิดเสียงและทดสอบ” เพื่อลองอีกครั้ง'; update(); return false; }
+        if (action.kind === 'sfx') {
+          const played = this.audio.sfx(action.id);
+          const name = catalogue.effects.find(effect => effect.id === action.id)?.name || action.id;
+          previewStatus.textContent = played ? 'กำลังเล่นเอฟเฟกต์ · ' + name : 'เสียงเอฟเฟกต์ยังไม่พร้อม รอเสียงอ่านจบแล้วแตะอีกครั้ง';
+          update();
+          return played;
+        }
+        settings.music = true;
         this.audio.setMusic(true);
+        if (action.next) this.audio.nextMusic();
+        else this.audio.selectMusic(action.id);
         this.options.save();
-        $('music-toggle').textContent = 'ปิดเพลง';
+        const current = this.audio.getMusicStatus();
+        if (current.id) $('music-track').value = current.id;
+        previewStatus.textContent = current.playing ? 'กำลังทดลองเพลง · ' + current.name : 'เพลงยังไม่พร้อม · ' + (current.pausedReason === 'speech' ? 'รอเสียงอ่านจบก่อน' : 'แตะฟังเพลงเพื่อลองอีกครั้ง');
+        update();
+        return current.playing;
       };
       const current = this.audio.getMusicStatus();
       if (current.id) $('music-track').value = current.id;
-      $('music-play').onclick = () => { this.audio.unlock(); enable(); this.audio.selectMusic($('music-track').value); update(); };
-      $('music-next').onclick = () => { this.audio.unlock(); enable(); this.audio.nextMusic(); $('music-track').value = this.audio.getMusicStatus().id; update(); };
-      $('music-toggle').onclick = () => { this.state.settings.music = !this.state.settings.music; this.audio.setMusic(this.state.settings.music); this.options.save(); $('music-toggle').textContent = this.state.settings.music ? 'ปิดเพลง' : 'เปิดเพลง'; update(); };
+      $('music-play').onclick = () => preview({ kind: 'music', id: $('music-track').value });
+      $('music-next').onclick = () => preview({ kind: 'music', next: true });
+      $('music-toggle').onclick = () => {
+        if (!settings.music) return preview({ kind: 'music', id: $('music-track').value });
+        previewSerial++;
+        settings.music = false;
+        this.audio.setMusic(false);
+        this.options.save();
+        update();
+      };
+      $('sound-enable-test').onclick = () => {
+        if (!isCurrent()) return;
+        if (settings.muted) { settings.muted = false; this.audio.setMuted(false); }
+        if (settings.volume <= 0) { settings.volume = .7; this.audio.setVolume(.7); }
+        const channel = previewAction.kind === 'music' ? 'musicVolume' : 'sfxVolume';
+        if (settings[channel] <= 0) { settings[channel] = channel === 'musicVolume' ? .75 : .85; this.audio[setters[channel]](settings[channel]); }
+        this.options.save();
+        syncControls();
+        return preview(previewAction);
+      };
+      $('sound-muted').onchange = event => { previewSerial++; settings.muted = event.target.checked; this.audio.setMuted(settings.muted); this.options.save(); update(); };
+      document.querySelectorAll('[data-sound-level]').forEach(input => {
+        const change = () => { const key = input.dataset.soundLevel; settings[key] = Number(input.value); this.audio[setters[key]](settings[key]); syncControls(); update(); };
+        input.oninput = change;
+        input.onchange = () => { change(); this.options.save(); };
+      });
       $('sound-category').onchange = event => this.openSounds(event.target.value);
-      document.querySelectorAll('[data-sfx]').forEach(button => { button.onclick = () => { this.audio.unlock(); this.audio.sfx(button.dataset.sfx); }; });
+      document.querySelectorAll('[data-sfx]').forEach(button => { button.onclick = () => preview({ kind: 'sfx', id: button.dataset.sfx }); });
       clearInterval(this._soundTimer);
       this._soundTimer = setInterval(update, 1000);
+      syncControls();
       update();
     }
     diagnostics() {

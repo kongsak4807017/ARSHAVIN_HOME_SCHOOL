@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- const RELEASE='cinematic-v1';
+ const RELEASE='cinematic-audio-v2';
  let status={state:'preparing',release:RELEASE,build:''},started=false;
  const messages={preparing:'กำลังเตรียมคำและเสียงสำหรับเล่นออฟไลน์…',ready:'พร้อมเล่นออฟไลน์ · คำ บทเรียน และเสียงพร้อมแล้ว',unavailable:'เล่นออนไลน์ได้ · เชื่อมต่ออินเทอร์เน็ตเพื่อเตรียมเสียงออฟไลน์'};
  function snapshot(){return {...status};}

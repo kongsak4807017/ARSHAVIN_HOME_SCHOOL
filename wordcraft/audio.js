@@ -18,6 +18,10 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const note = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
   const SILENCE = 0.0001;
+  // Scores keep their authored balance. Calibrate the quiet chip-synth buses
+  // before the compressor; the shared master and speech recordings stay as set.
+  const SFX_CALIBRATION = 6;
+  const MUSIC_CALIBRATION = 6;
   const MP3_DATA_PREFIX = 'data:audio/mpeg;base64,';
   const MAX_MP3_BYTES = 512 * 1024;
   const RECORDED_SLOW_RATE = 0.9;
@@ -33,6 +37,8 @@
       this.muted = false;
       this.music = true;
       this.volume = 0.68;
+      this.sfxVolume = 0.85;
+      this.musicVolume = 0.75;
       this.studyMode = false;
       this.ctx = null;
       this._master = null;
@@ -150,7 +156,7 @@
           this._compressor.connect(this._master);
           this._master.connect(ctx.destination);
           this._master.gain.value = this.muted ? 0 : this.volume;
-          this._sfxBus.gain.value = 1;
+          this._sfxBus.gain.value = SFX_CALIBRATION * this.sfxVolume;
           this._musicBus.gain.value = 0;
           this._noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
           const noise = this._noiseBuffer.getChannelData(0);
@@ -288,7 +294,7 @@
     }
 
     sfx(name) {
-      if (!this._canSound() || this._speaking || this._activeVoices.size >= this._maxVoices) return false;
+      if (!this._canSound() || this.sfxVolume <= 0 || this._speaking || this._activeVoices.size >= this._maxVoices) return false;
       const aliases = { success: 'correct', error: 'wrong', collect: 'coin', attack: 'cast', click: 'tap', chest: 'open' };
       name = aliases[name] || name || 'tap';
       const effect = this._effectMap.get(name);
@@ -413,6 +419,7 @@
       if (!this.music) return 'disabled';
       if (this.muted) return 'muted';
       if (this.volume <= 0) return 'volume';
+      if (this.musicVolume <= 0) return 'music-volume';
       if (global.document && global.document.hidden) return 'hidden';
       if (this._speaking) return 'speech';
       if (this.studyMode) return 'study';
@@ -561,7 +568,7 @@
       return {
         id: track ? track.id : '', name: track ? track.name : '',
         index: track ? this._musicTracks.indexOf(track) : -1, trackCount: this._musicTracks.length,
-        enabled: this.music, playing: !!track && this._musicPlaying && !pausedReason, pausedReason,
+        enabled: this.music, volume: this.musicVolume, playing: !!track && this._musicPlaying && !pausedReason, pausedReason,
         loop: track ? Math.min(track.loops, Math.floor(elapsed / track.beats) + 1) : 0,
         loops: track ? track.loops : 0, beat: track ? elapsed % track.beats : 0,
         bpm: track ? track.bpm : 0, elapsedSeconds: track ? elapsed * 60 / track.bpm : 0,
@@ -574,7 +581,11 @@
         lastSfx: this._lastSfxEvent ? { ...this._lastSfxEvent } : null,
         music: this.getMusicStatus(), activeVoices: this._activeVoices.size, maxVoices: this._maxVoices,
         sfxPlayed: this._sfxPlayed, musicTransitions: this._musicTransitions,
-        effectCount: this._effectMap.size
+        effectCount: this._effectMap.size,
+        mix: { masterVolume: this.volume, sfxVolume: this.sfxVolume, musicVolume: this.musicVolume,
+          muted: this.muted, speaking: this._speaking, contextState: this.ctx?.state || 'unavailable',
+          masterGain: this._master?.gain.value || 0, sfxGain: this._sfxBus?.gain.value || 0,
+          musicGain: this._musicBus?.gain.value || 0 }
       };
     }
 
@@ -594,11 +605,11 @@
       const hidden = global.document && global.document.hidden;
       this._setGain(this._master && this._master.gain, this.muted || hidden ? 0 : this.volume, 0.035);
       // A short consonant must never compete with an attack/menu sound tail.
-      this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0 : 1, this._speaking ? 0 : 0.045);
-      const ambient = this.music && !this.studyMode && !this._speaking && !hidden ? 0.3 : 0;
+      this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0 : SFX_CALIBRATION * this.sfxVolume, this._speaking ? 0 : 0.045);
+      const ambient = this.music && !this.studyMode && !this._speaking && !hidden ? MUSIC_CALIBRATION * this.musicVolume : 0;
       this._setGain(this._musicBus && this._musicBus.gain, ambient, this._speaking ? 0 : 0.09);
       if (this._musicPauseReason()) this._pauseMusicClock();
-      if (this._speaking || this.muted || hidden || this.volume <= 0) this._stopVoices('sfx');
+      if (this._speaking || this.muted || hidden || this.volume <= 0 || this.sfxVolume <= 0) this._stopVoices('sfx');
     }
 
     _normalizeRecordingSource(value, language) {
@@ -1121,6 +1132,23 @@
     setStudyMode(value) {
       this.studyMode = !!value;
       this._updateMix();
+    }
+
+    setSfxVolume(value) {
+      if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return;
+      const number = Number(value);
+      if (!Number.isFinite(number)) return;
+      this.sfxVolume = clamp(number, 0, 1);
+      this._updateMix();
+    }
+
+    setMusicVolume(value) {
+      if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return;
+      const number = Number(value);
+      if (!Number.isFinite(number)) return;
+      this.musicVolume = clamp(number, 0, 1);
+      this._updateMix();
+      if (this.musicVolume > 0) this._startMusicClock();
     }
 
     dispose() {
