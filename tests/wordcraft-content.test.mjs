@@ -207,7 +207,10 @@ test('specialty pools include at least 80 reviewed actual clusters and 80 genuin
 });
 
 test('reduced vowels, final consonants, and false clusters are not mislabeled as spoken clusters', () => {
-  for (const text of ['ขวด', 'ควร', 'กวน', 'กวด', 'ควบ', 'กรณี', 'กรรไกร', 'หนทาง', 'หวง']) {
+  // มังกร is มัง-กอน, so written กร does not make it a spoken ร cluster.
+  // กรรไกร is deliberately absent here: its second syllable ไกร has /kr/.
+  assert.ok(byWord('มังกร'), 'The legacy dragon word must remain in the corpus');
+  for (const text of ['ขวด', 'ควร', 'กวน', 'กวด', 'ควบ', 'กรณี', 'มังกร', 'หนทาง', 'หวง']) {
     for (const word of C.words.filter(w => w.lang === 'th' && w.word === text)) {
       assert.equal(isCluster(word), false, `${text}: not an actual spoken cluster`);
       assert.equal(R.matchesFocus(word, 'th-clusters'), false, `${text}: cluster focus`);
@@ -221,6 +224,31 @@ test('reduced vowels, final consonants, and false clusters are not mislabeled as
     const word = byWord(text);
     assert.equal(word?.skill, 'th-false-cluster', text);
     assert.equal(R.matchesFocus(word, 'th-clusters'), false, text);
+  }
+});
+
+test('legacy beginner words and compound syllables join the correct specialty pool', () => {
+  const examples = [
+    ['th-011', 'ปลา', 'th-cluster-l', 'th-clusters'],
+    ['th-010', 'หมา', 'th-ho-nam', 'th-ho-nam'],
+    ['th-104', 'กรรไกร', 'th-cluster-r', 'th-clusters']
+  ];
+  for (const [id, text, skill, focus] of examples) {
+    const word = C.words.find(w => w.id === id);
+    assert.equal(word?.word, text, `${id}: original word`);
+    assert.equal(word.skill, skill, `${text}: spoken feature`);
+    assert.equal(R.matchesFocus(word, focus), true, `${text}: selectable in its focus`);
+  }
+  // กรร is not the reason กรรไกร qualifies: ไกร supplies the pronounced
+  // กร onset. Classifying only the first letters would lose this real target.
+  const fixtureIds = new Set(['th-001', 'th-010', 'th-011', 'th-104']);
+  const content = { ...C, words: C.words.filter(w => fixtureIds.has(w.id)) };
+  for (const [focus, expected] of [['th-clusters', 'th-011'], ['th-ho-nam', 'th-010']]) {
+    const state = R.fresh();
+    Object.assign(state.settings, { focus, language: 'en', difficulty: 'auto' });
+    assert.equal(R.level(state, 'th', content), 1);
+    assert.equal(R.pickWord(state, content, () => 0.99, 'en')?.id, expected,
+      `${focus}: original level-1 word must remain available to beginners`);
   }
 });
 
@@ -255,7 +283,9 @@ test('Thai focus overrides language choices, including an explicitly requested E
 
 test('a new reader starts inside the chosen specialty even when its easiest word is level 2', () => {
   for (const [focus, accepts] of [['th-clusters', isCluster], ['th-ho-nam', isHoNam]]) {
-    const focused = C.words.filter(accepts).slice(0, 3).map(w => ({ ...w, level: 2 }));
+    // Use real new level-2 entries, so the fixture still exercises this edge
+    // case after the legacy level-1 words ปลา and หมา gain specialty metadata.
+    const focused = C.words.filter(w => accepts(w) && w.level === 2 && Number(w.id.slice(3)) > 120).slice(0, 3);
     assert.equal(focused.length, 3, focus);
     const outside = [
       C.words.find(w => w.lang === 'th' && w.level === 1 && !accepts(w)),

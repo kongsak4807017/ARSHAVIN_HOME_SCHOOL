@@ -1,0 +1,29 @@
+name: Wordcraft UI preflight
+on:
+  push:
+    branches: [feature/wordcraft-ui-preflight]
+permissions:
+  contents: read
+concurrency:
+  group: wordcraft-ui-preflight
+  cancel-in-progress: true
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/wordcraft-content.test.mjs tests/wordcraft-audio.test.mjs
+      - run: node tests/wordcraft-daily-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wordcraft-ui-preflight
+          path: qa/wordcraft-daily/*
+          if-no-files-found: warn

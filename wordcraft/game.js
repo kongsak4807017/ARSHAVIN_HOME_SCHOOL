@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id), C=window.WORDCRAFT_CONTENT, R=window.WordcraftRules;
  if(!C||!R||!window.WordcraftWorld||!window.WordcraftAudio||!window.THREE){$('load-status').textContent='เปิดเกมไม่ครบ กรุณาโหลดหน้าใหม่ หรือเปิดผ่านลิงก์เกม';return;}
  const KEY='arshavin.wordcraft.save.v1';
- let lastEquipmentKey='';
+ let lastEquipmentKey='',voicePreviewRequest=0;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let state=R.fresh(), storageOK=true;
  try{const raw=localStorage.getItem(KEY);if(raw)state=R.normalize(JSON.parse(raw),C);}catch(e){storageOK=false;}
@@ -165,6 +165,7 @@
  function openGuide(){openPanel('guide','ออริอยู่ตรงนี้ 🦉',`<div class="guide-list"><div class="guide-step"><span>⚔️</span><div><b>1. กดดาบสีเขียว</b><p>อาชวินจะเดินไปหามอนสเตอร์ให้เอง</p></div></div><div class="guide-step"><span>🔊</span><div><b>2. ฟัง แล้วเลือกคำ</b><p>ฟังซ้ำหรือกดช่วยทีละนิดได้เสมอ</p></div></div><div class="guide-step"><span>🧩</span><div><b>3. แตะเรียงคำ แล้วปล่อยพลัง</b><p>โลกจะหยุดรอ ไม่มีใครทำร้ายเราระหว่างคิด</p></div></div><div class="guide-step"><span>⚒️</span><div><b>4. เก็บของ คราฟต์ และสร้าง</b><p>ชนะแล้วได้วัตถุดิบไปทำของที่อยากมี</p></div></div></div><div class="row-buttons"><button id="guide-go" class="primary">พร้อม ลองทำเอง!</button><button id="guide-listen" class="secondary">🔊 ออริเล่าให้ฟัง</button></div>`);$('guide-go').onclick=()=>{closePanel();world.engageNearest();};$('guide-listen').onclick=()=>audio.speak('กดดาบสีเขียว ฟังคำ แล้วเลือกคำที่ได้ยิน จากนั้น แตะเรียงชิ้นคำให้ครบ แล้วกดตรวจคำ เราจะปล่อยพลังด้วยกัน','th');}
  $('guide-btn').onclick=openGuide;
  function openSettings(){
+  voicePreviewRequest++;
   const s=state.settings;audio.refreshVoices();const v=audio.voiceStatus();
   const select=(key,options)=>`<select data-setting="${key}" aria-label="${esc({language:'ภาษาในเกม',focus:'กลุ่มคำที่ฝึก',difficulty:'ความยากของคำ',support:'ตัวช่วยนำ',quality:'คุณภาพภาพ',speechSource:'แหล่งเสียงอ่าน'}[key]||key)}">${options.map(([value,label])=>`<option value="${esc(value)}" ${s[key]===value?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
   const check=key=>`<input type="checkbox" data-setting="${key}" ${s[key]?'checked':''}>`;
@@ -191,8 +192,8 @@
    <div class="notice">ความคืบหน้าเก็บในเบราว์เซอร์เครื่องนี้ การล้างข้อมูลเว็บหรือเปลี่ยนเครื่องจะใช้ข้อมูลคนละชุด หากเลือกเสียงจากอุปกรณ์ เสียงบางชนิดอาจต้องต่ออินเทอร์เน็ต</div>
    <div class="row-buttons"><button class="secondary" id="export-save">บันทึกไฟล์สำรอง</button><button class="secondary" id="import-save">นำเข้าข้อมูลสำรอง</button></div><div class="row-buttons"><button class="danger-button" id="reset-save">เริ่มข้อมูลเกมนี้ใหม่…</button></div>
    <p class="a11y-note">Wordcraft รุ่น 1.2 · ${C.words.length+C.sentences.length} แบบฝึก (${C.words.length} คำ + ${C.sentences.length} ประโยค)<br>เสียงอ่านเป็นเสียงสังเคราะห์ ปุ่มฟังไม่ได้ตรวจการออกเสียงของเด็ก</p>`);
-  document.querySelectorAll('[data-setting]').forEach(el=>el.onchange=()=>{const key=el.dataset.setting;state.settings[key]=el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value;applySettings();save();if(['speechSource','voiceTh','voiceEn'].includes(key))$('voice-diagnostic').textContent='บันทึกการเลือกแล้ว กดทดสอบเพื่อฟังเสียง';});
-  const testVoice=async(lang,text)=>{audio.unlock();$('voice-diagnostic').textContent='กำลังเล่นเสียง '+text+'…';const ok=await audio.speak(text,lang);if(panel!=='settings'||!$('voice-diagnostic'))return;const d=audio.getSpeechDiagnostics();$('voice-diagnostic').textContent=ok?`เล่นจบแล้ว: ${text} · ${d.source==='recorded'?'เสียงชุดใหม่ของเกม':'เสียงจากอุปกรณ์'} · ${d.voice||''}`:'เสียงยังเล่นไม่ได้ ตรวจปุ่มปิดเสียง ระดับเสียง หรือเลือกเสียงจากอุปกรณ์';};
+  document.querySelectorAll('[data-setting]').forEach(el=>el.onchange=()=>{const key=el.dataset.setting;state.settings[key]=el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value;applySettings();save();if(['speechSource','voiceTh','voiceEn'].includes(key)){const status=audio.voiceStatus();$('voice-status').classList.toggle('warning',!status.th||!status.en);$('voice-status').textContent='เสียงที่พร้อมใช้ — ไทย: '+(status.th?'พร้อม':'ยังไม่พบเสียง')+' · English: '+(status.en?'พร้อม':'ยังไม่พบเสียง')+' · หากฟังไม่ชัด ใช้ปุ่มดูคำในโจทย์ได้';$('voice-diagnostic').textContent='บันทึกการเลือกแล้ว กดทดสอบเพื่อฟังเสียง';}});
+  const testVoice=async(lang,text)=>{const request=++voicePreviewRequest;audio.unlock();$('voice-diagnostic').textContent='กำลังเล่นเสียง '+text+'…';const ok=await audio.speak(text,lang);if(panel!=='settings'||!$('voice-diagnostic')||request!==voicePreviewRequest)return;const d=audio.getSpeechDiagnostics();$('voice-diagnostic').textContent=ok?`เล่นจบแล้ว: ${text} · ${d.source==='recorded'?'เสียงชุดใหม่ของเกม':'เสียงจากอุปกรณ์'} · ${d.voice||''}`:'เสียงยังเล่นไม่ได้ ตรวจปุ่มปิดเสียง ระดับเสียง หรือเลือกเสียงจากอุปกรณ์';};
   $('test-th').onclick=()=>testVoice('th','หนู');$('test-en').onclick=()=>testVoice('en','cat');$('refresh-voices').onclick=()=>openSettings();$('report-tab').onclick=openReport;$('help-tab').onclick=openGuide;$('export-save').onclick=exportSave;$('import-save').onclick=importSave;$('reset-save').onclick=confirmReset;
  }
  $('settings-btn').onclick=openSettings;

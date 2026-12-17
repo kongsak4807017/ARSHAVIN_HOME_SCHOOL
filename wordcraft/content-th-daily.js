@@ -667,5 +667,35 @@
     {"id":"sentence-th-140","lang":"th","text":"เราลองใหม่ด้วยกัน","parts":["เรา","ลอง","ใหม่","ด้วยกัน"],"joiner":"","meaning":"ชวนกันลองทำอีกครั้ง","emoji":"🌱","level":1,"category":"play","topic":"play","skill":"th-ho-nam","tags":["daily","th-ho-nam","play"],"say":"เราลองใหม่ด้วยกัน"}
   );
 
-  window.WORDCRAFT_DAILY_TH={version:'1.1.0-daily-1000',words,sentences,topicLabels,skillLabels};
+  // Metadata for the original 120 Thai words. The integrating content module
+  // applies these without changing saved IDs, text, examples, or audio keys.
+  // กรรไกร qualifies through ไกร; มังกร is มัง-กอน and is not a ร cluster.
+  // เพนกวิน contains the spoken กว onset in its second syllable.
+  const legacySkills={
+    'th-010':'th-ho-nam',       // หมา
+    'th-011':'th-cluster-l',    // ปลา
+    'th-012':'th-ho-nam',       // หมี
+    'th-013':'th-ho-nam',       // หมู
+    'th-041':'th-cluster-r',    // กระต่าย
+    'th-056':'th-false-cluster',// ทราย
+    'th-061':'th-cluster-r',    // ประตู
+    'th-062':'th-ho-nam',       // หมวก
+    'th-065':'th-cluster-r',    // กระเป๋า
+    'th-066':'th-ho-nam',       // หนังสือ
+    'th-068':'th-cluster-l',    // กล่อง
+    'th-072':'th-cluster-l',    // กล้วย
+    'th-084':'th-cluster-w',    // เพนกวิน
+    'th-088':'th-cluster-r',    // กระรอก
+    'th-094':'th-ho-nam',       // ใบหญ้า
+    'th-096':'th-cluster-l',    // เปลวไฟ
+    'th-100':'th-ho-nam',       // หน้าต่าง
+    'th-103':'th-cluster-r',    // กระดาษ
+    'th-104':'th-cluster-r',    // กรรไกร
+    'th-105':'th-cluster-r',    // กระดุม
+    'th-106':'th-cluster-r',    // กระทะ
+    'th-107':'th-cluster-r',    // ตะกร้า
+    'th-118':'th-false-cluster',// ก่อสร้าง
+    'th-119':'th-cluster-l'     // ปลูกผัก
+  };
+  window.WORDCRAFT_DAILY_TH={version:'1.2.0-daily1000',words,sentences,topicLabels,skillLabels,legacySkills};
 })();

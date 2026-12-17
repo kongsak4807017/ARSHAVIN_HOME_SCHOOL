@@ -134,6 +134,14 @@ try {
   await page.locator('#book-search').fill('brush');
   assert.equal(await page.locator(`[data-practice="${englishWord.id}"]`).count(), 1, 'Search reaches the new English word');
   assert.ok((await visibleWords()).every(w => w.lang === 'en'), 'Language filter stays active during search');
+  await page.locator('[data-book-topic]').selectOption(englishWord.topic);
+  assert.deepEqual((await visibleWords()).map(w => w.id), [englishWord.id], 'Search plus topic leaves exactly brush');
+  await page.locator('#practice-group').click();
+  assert.equal(await page.evaluate(() => WordcraftGame.diagnostics().wordId), englishWord.id,
+    'Practice from this list must honor the current search and topic, not select from the broader language group');
+  await page.locator('#challenge-close').click();
+  await page.locator('#book-btn').click();
+  passed('Filtered-list practice honors the brush search and everyday topic');
   await page.locator('#book-search').fill('qa-unmatched-word-94871');
   assert.equal(await page.locator('[data-practice]').count(), 0);
   assert.equal(await page.locator('#practice-group').isDisabled(), true);
