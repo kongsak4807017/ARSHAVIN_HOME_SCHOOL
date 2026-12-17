@@ -18,6 +18,10 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const note = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
   const SILENCE = 0.0001;
+  // Scores keep their authored balance. Calibrate the quiet chip-synth buses
+  // before the compressor; the shared master and speech recordings stay as set.
+  const SFX_CALIBRATION = 6;
+  const MUSIC_CALIBRATION = 6;
   const MP3_DATA_PREFIX = 'data:audio/mpeg;base64,';
   const MAX_MP3_BYTES = 512 * 1024;
   const RECORDED_SLOW_RATE = 0.9;
@@ -33,12 +37,15 @@
       this.muted = false;
       this.music = true;
       this.volume = 0.68;
+      this.sfxVolume = 0.85;
+      this.musicVolume = 0.75;
       this.studyMode = false;
       this.ctx = null;
       this._master = null;
       this._sfxBus = null;
       this._musicBus = null;
       this._compressor = null;
+      this._limiter = null;
       this._noiseBuffer = null;
       this._unlocked = false;
       this._disposed = false;
@@ -145,12 +152,25 @@
           this._compressor.ratio.value = 5;
           this._compressor.attack.value = 0.004;
           this._compressor.release.value = 0.16;
+          // A compressor can pass a brief attack above full scale. Keep quiet
+          // signals unchanged, then bend peaks smoothly into a bounded range.
+          // The final shaper also bounds overloads beyond its input curve.
+          this._limiter = ctx.createWaveShaper();
+          const curve = new Float32Array(4097);
+          for (let i = 0; i < curve.length; i += 1) {
+            const x = i * 2 / (curve.length - 1) - 1;
+            const magnitude = Math.abs(x);
+            curve[i] = magnitude <= 0.7 ? x : Math.sign(x) * (0.7 + 0.18 * (1 - Math.exp(-(magnitude - 0.7) / 0.18)));
+          }
+          this._limiter.curve = curve;
+          this._limiter.oversample = 'none';
           this._sfxBus.connect(this._compressor);
           this._musicBus.connect(this._compressor);
-          this._compressor.connect(this._master);
+          this._compressor.connect(this._limiter);
+          this._limiter.connect(this._master);
           this._master.connect(ctx.destination);
           this._master.gain.value = this.muted ? 0 : this.volume;
-          this._sfxBus.gain.value = 1;
+          this._sfxBus.gain.value = SFX_CALIBRATION * this.sfxVolume;
           this._musicBus.gain.value = 0;
           this._noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
           const noise = this._noiseBuffer.getChannelData(0);
@@ -235,6 +255,9 @@
       const attack = Math.min(length * 0.35, options.attack || 0.006);
       const oscillator = ctx.createOscillator();
       const envelope = ctx.createGain();
+      // Fractional start times must not expose GainNode's default unity gain
+      // for a sample before the first scheduled envelope event.
+      envelope.gain.value = SILENCE;
       const filter = options.cutoff ? ctx.createBiquadFilter() : null;
       oscillator.type = options.type || 'sine';
       oscillator.frequency.setValueAtTime(Math.max(20, frequency), at);
@@ -265,6 +288,7 @@
       const length = Math.max(0.025, duration || 0.1);
       const source = ctx.createBufferSource();
       const envelope = ctx.createGain();
+      envelope.gain.value = SILENCE;
       const filter = ctx.createBiquadFilter();
       source.buffer = this._noiseBuffer;
       source.loop = true;
@@ -288,7 +312,7 @@
     }
 
     sfx(name) {
-      if (!this._canSound() || this._speaking || this._activeVoices.size >= this._maxVoices) return false;
+      if (!this._canSound() || this.sfxVolume <= 0 || this._speaking || this._activeVoices.size >= this._maxVoices) return false;
       const aliases = { success: 'correct', error: 'wrong', collect: 'coin', attack: 'cast', click: 'tap', chest: 'open' };
       name = aliases[name] || name || 'tap';
       const effect = this._effectMap.get(name);
@@ -413,6 +437,7 @@
       if (!this.music) return 'disabled';
       if (this.muted) return 'muted';
       if (this.volume <= 0) return 'volume';
+      if (this.musicVolume <= 0) return 'music-volume';
       if (global.document && global.document.hidden) return 'hidden';
       if (this._speaking) return 'speech';
       if (this.studyMode) return 'study';
@@ -504,7 +529,12 @@
     selectMusic(id) {
       const track = this._musicTracks.find(candidate => candidate.id === id);
       if (this._disposed || !track) return false;
-      if (this._musicTrack && this._musicTrack.id === id) return this.getMusicStatus();
+      if (this._musicTrack && this._musicTrack.id === id) {
+        // An explicit replay should resume now, not report a false failure
+        // while waiting for the paused music timer's next tick.
+        if (!this._musicPlaying && !this._musicPauseReason()) this._musicTick();
+        return this.getMusicStatus();
+      }
       if (!this._musicBag.length) this._refillMusicBag();
       this._musicBag = this._musicBag.filter(candidate => candidate !== id);
       return this._changeMusic(track);
@@ -561,7 +591,7 @@
       return {
         id: track ? track.id : '', name: track ? track.name : '',
         index: track ? this._musicTracks.indexOf(track) : -1, trackCount: this._musicTracks.length,
-        enabled: this.music, playing: !!track && this._musicPlaying && !pausedReason, pausedReason,
+        enabled: this.music, volume: this.musicVolume, playing: !!track && this._musicPlaying && !pausedReason, pausedReason,
         loop: track ? Math.min(track.loops, Math.floor(elapsed / track.beats) + 1) : 0,
         loops: track ? track.loops : 0, beat: track ? elapsed % track.beats : 0,
         bpm: track ? track.bpm : 0, elapsedSeconds: track ? elapsed * 60 / track.bpm : 0,
@@ -574,7 +604,11 @@
         lastSfx: this._lastSfxEvent ? { ...this._lastSfxEvent } : null,
         music: this.getMusicStatus(), activeVoices: this._activeVoices.size, maxVoices: this._maxVoices,
         sfxPlayed: this._sfxPlayed, musicTransitions: this._musicTransitions,
-        effectCount: this._effectMap.size
+        effectCount: this._effectMap.size,
+        mix: { masterVolume: this.volume, sfxVolume: this.sfxVolume, musicVolume: this.musicVolume,
+          muted: this.muted, speaking: this._speaking, contextState: this.ctx?.state || 'unavailable',
+          masterGain: this._master?.gain.value || 0, sfxGain: this._sfxBus?.gain.value || 0,
+          musicGain: this._musicBus?.gain.value || 0 }
       };
     }
 
@@ -594,11 +628,11 @@
       const hidden = global.document && global.document.hidden;
       this._setGain(this._master && this._master.gain, this.muted || hidden ? 0 : this.volume, 0.035);
       // A short consonant must never compete with an attack/menu sound tail.
-      this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0 : 1, this._speaking ? 0 : 0.045);
-      const ambient = this.music && !this.studyMode && !this._speaking && !hidden ? 0.3 : 0;
+      this._setGain(this._sfxBus && this._sfxBus.gain, this._speaking ? 0 : SFX_CALIBRATION * this.sfxVolume, this._speaking ? 0 : 0.045);
+      const ambient = this.music && !this.studyMode && !this._speaking && !hidden ? MUSIC_CALIBRATION * this.musicVolume : 0;
       this._setGain(this._musicBus && this._musicBus.gain, ambient, this._speaking ? 0 : 0.09);
       if (this._musicPauseReason()) this._pauseMusicClock();
-      if (this._speaking || this.muted || hidden || this.volume <= 0) this._stopVoices('sfx');
+      if (this._speaking || this.muted || hidden || this.volume <= 0 || this.sfxVolume <= 0) this._stopVoices('sfx');
     }
 
     _normalizeRecordingSource(value, language) {
@@ -1123,6 +1157,23 @@
       this._updateMix();
     }
 
+    setSfxVolume(value) {
+      if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return;
+      const number = Number(value);
+      if (!Number.isFinite(number)) return;
+      this.sfxVolume = clamp(number, 0, 1);
+      this._updateMix();
+    }
+
+    setMusicVolume(value) {
+      if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return;
+      const number = Number(value);
+      if (!Number.isFinite(number)) return;
+      this.musicVolume = clamp(number, 0, 1);
+      this._updateMix();
+      if (this.musicVolume > 0) this._startMusicClock();
+    }
+
     dispose() {
       if (this._disposed) return;
       this._cancelSpeech(false);
@@ -1159,7 +1210,7 @@
         }
       }
       this._activeVoices.clear();
-      for (const node of [this._sfxBus, this._musicBus, this._compressor, this._master]) {
+      for (const node of [this._sfxBus, this._musicBus, this._compressor, this._limiter, this._master]) {
         if (node) { try { node.disconnect(); } catch (_) {} }
       }
       if (this.ctx && this.ctx.state !== 'closed') {

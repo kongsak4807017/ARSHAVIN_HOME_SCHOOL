@@ -1,0 +1,67 @@
+name: Wordcraft audible output
+on:
+  pull_request:
+    paths:
+      - 'wordcraft/audio.js'
+      - 'wordcraft/sound-catalog.js'
+      - 'wordcraft/game.js'
+      - 'wordcraft/adventure.js'
+      - 'wordcraft/adventure.css'
+      - 'wordcraft/rules.js'
+      - 'tools/measure-wordcraft-audio.mjs'
+      - 'tools/verify-wordcraft-audio-controls.mjs'
+      - 'tests/wordcraft-audio*.mjs'
+      - 'tests/wordcraft-curriculum-audio.mjs'
+      - '.github/workflows/wordcraft-audio-levels.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wordcraft/audio.js'
+      - 'wordcraft/sound-catalog.js'
+      - 'wordcraft/game.js'
+      - 'wordcraft/adventure.js'
+      - 'wordcraft/adventure.css'
+      - 'wordcraft/rules.js'
+      - 'tools/measure-wordcraft-audio.mjs'
+      - 'tools/verify-wordcraft-audio-controls.mjs'
+      - 'tests/wordcraft-audio*.mjs'
+      - 'tests/wordcraft-curriculum-audio.mjs'
+      - '.github/workflows/wordcraft-audio-levels.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  final-output-and-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Preserve real curriculum speech and synthesis isolation
+        run: node tests/wordcraft-curriculum-audio.mjs
+      - name: Measure all 50 effects and 10 tracks after the master output
+        if: ${{ !cancelled() }}
+        # 09e36e8 is the immutable release reported as almost silent. Keep that
+        # baseline fixed; a preceding PR commit would hide later regressions.
+        run: node tools/measure-wordcraft-audio.mjs --baseline-ref=09e36e8
+      - name: Verify actual audio controls, saved levels and explicit recovery
+        if: ${{ !cancelled() }}
+        run: node tools/verify-wordcraft-audio-controls.mjs
+      - name: Save native signal measurements and before/after listening samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-audio-levels-evidence
+          path: |
+            qa/wordcraft-audio-levels/**
+            qa/wordcraft-audio-controls/**
+            qa/wordcraft-curriculum-audio/report.json
+          if-no-files-found: error
+          retention-days: 14

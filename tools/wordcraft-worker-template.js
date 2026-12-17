@@ -3,7 +3,7 @@
 const BUILD = __BUILD__;
 const ASSETS = __ASSETS__;
 const BASE = new URL('./', self.location.href);
-const RELEASE = 'cinematic-v1';
+const RELEASE = 'cinematic-audio-v2';
 // Cache Storage is origin-wide: include this game's directory in our prefix.
 const PREFIX = 'arshavin-wordcraft-static:' + encodeURIComponent(BASE.pathname) + ':';
 const CACHE = PREFIX + BUILD;

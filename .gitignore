@@ -8,3 +8,5 @@ __pycache__/
 *.pyc
 qa/wordcraft-cinematic/
 qa/wordcraft-curriculum-audio/
+qa/wordcraft-audio-levels/
+qa/wordcraft-audio-controls/
