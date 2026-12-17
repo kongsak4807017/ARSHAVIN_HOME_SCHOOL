@@ -13,23 +13,33 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
       - run: node --test tests/world.test.mjs
       - run: node --test tests/biome-assets.test.mjs
+      - run: node --test tests/wordcraft-content.test.mjs tests/wordcraft-audio.test.mjs tests/wordcraft-persistence.test.mjs
       - run: node --check world/game.mjs && node --check world/sw.js
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: node tests/world-browser.mjs
       - run: node tests/world-tablet.mjs
       - run: node tests/wordcraft-browser.mjs
+      - run: node tests/wordcraft-daily-browser.mjs
+        env:
+          REQUIRE_NATURAL_SPEECH: '1'
+      - run: node tests/wordcraft-upgrade-browser.mjs
       - name: Save biome and tablet screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: biome-release-screenshots
-          path: qa/biome-release/*.png
+          path: |
+            qa/biome-release/*.png
+            qa/wordcraft-daily/*.png
+            qa/wordcraft-daily/report.json
           if-no-files-found: ignore
           retention-days: 7

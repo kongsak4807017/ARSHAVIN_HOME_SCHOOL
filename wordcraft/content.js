@@ -395,14 +395,25 @@
     { id: 'sentence-en-12', lang: 'en', text: 'A crystal glows in the chest.', parts: ['A', 'crystal', 'glows', 'in', 'the', 'chest.'], joiner: ' ', level: 2, emoji: '💎' }
   ];
 
+  const daily = [window.WORDCRAFT_DAILY_TH, window.WORDCRAFT_DAILY_EN].filter(Boolean);
+  for (const pack of daily) {
+    for (const [id, skill] of Object.entries(pack.legacySkills || {})) {
+      const word = words.find(word => word.id === id);
+      if (word) { word.skill = skill; word.tags = [...new Set([...(word.tags || []), 'daily', skill])]; }
+    }
+  }
+  daily.forEach(pack => { words.push(...pack.words); sentences.push(...pack.sentences); });
+
   window.WORDCRAFT_CONTENT = {
-    version: '1.0.0',
+    version: '1.2.0-daily1000',
     words: words,
     biomes: biomes,
     monsters: monsters,
     recipes: recipes,
     achievements: achievements,
     sentences: sentences,
+    topicLabels: Object.assign({}, ...daily.map(pack => pack.topicLabels)),
+    skillLabels: Object.assign({}, ...daily.map(pack => pack.skillLabels)),
     categories: {
       animals: { name: 'สัตว์', emoji: '🐾' },
       nature: { name: 'ธรรมชาติ', emoji: '🌿' },

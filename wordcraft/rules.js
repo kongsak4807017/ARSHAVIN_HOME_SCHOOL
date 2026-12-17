@@ -2,7 +2,7 @@
   'use strict';
   const VERSION=1;
   const finite=(v,f=0,max=1e9)=>Number.isFinite(Number(v))?Math.max(0,Math.min(max,Number(v))):f;
-  function fresh(){return {version:VERSION,score:0,stars:0,wood:8,stone:5,crystal:0,round:0,biome:0,kills:0,crafted:0,independent:0,spellingIndependent:0,assisted:0,bosses:0,gathered:0,sentences:0,biomeKills:[0,0,0,0],bossCleared:[],owned:[],seenMonsters:[],builds:[],craftProgress:{},words:{},recent:[],history:[],achievements:[],lastLang:'',lastLangCount:0,settings:{language:'mixed',difficulty:'auto',music:true,muted:false,volume:.55,largeText:true,reducedMotion:false,quality:'high',support:'auto'},createdAt:new Date().toISOString()};}
+  function fresh(){return {version:VERSION,score:0,stars:0,wood:8,stone:5,crystal:0,round:0,biome:0,kills:0,crafted:0,independent:0,spellingIndependent:0,assisted:0,bosses:0,gathered:0,sentences:0,biomeKills:[0,0,0,0],bossCleared:[],owned:[],seenMonsters:[],builds:[],craftProgress:{},words:{},recent:[],history:[],achievements:[],lastLang:'',lastLangCount:0,settings:{language:'mixed',difficulty:'auto',focus:'all',speechSource:'auto',voiceTh:'',voiceEn:'',music:true,muted:false,volume:.7,largeText:true,reducedMotion:false,quality:'high',support:'auto'},createdAt:new Date().toISOString()};}
   function normalize(raw,content){
     const s=fresh();if(!raw||typeof raw!=='object'||raw.version!==VERSION)return s;
     for(const k of ['score','stars','wood','stone','crystal','round','kills','crafted','independent','spellingIndependent','assisted','bosses','gathered','sentences'])s[k]=Math.floor(finite(raw[k],s[k]));
@@ -17,14 +17,24 @@
     if(Array.isArray(raw.builds))s.builds=raw.builds.slice(0,180).filter(b=>b&&['wood','stone','crystal','gold'].includes(b.type)).map(b=>({x:Number.isFinite(b.x)?Math.max(-32,Math.min(32,b.x)):0,y:Number.isFinite(b.y)?Math.max(0,Math.min(12,b.y)):0,z:Number.isFinite(b.z)?Math.max(-32,Math.min(32,b.z)):0,type:b.type,biome:Math.floor(finite(b.biome,0,3))}));
     if(Array.isArray(raw.history))s.history=raw.history.slice(-120).filter(r=>r&&ids.has(r.wordId)).map(r=>({wordId:r.wordId,lang:content.words.find(w=>w.id===r.wordId).lang,independent:!!r.independent,hints:finite(r.hints,0,99),listenErrors:finite(r.listenErrors,0,99),spellErrors:finite(r.spellErrors,0,99),mode:r.mode==='gap'?'gap':'spell',at:typeof r.at==='string'?r.at.slice(0,32):'',round:finite(r.round)}));
     const p=raw.settings||{};for(const k of ['music','muted','largeText','reducedMotion'])if(typeof p[k]==='boolean')s.settings[k]=p[k];s.settings.volume=finite(p.volume,.55,1);
-    for(const [k,choices] of Object.entries({language:['mixed','th','en'],difficulty:['auto','1','2','3'],quality:['high','low'],support:['auto','always','independent']}))if(choices.includes(p[k]))s.settings[k]=p[k];
+    for(const [k,choices] of Object.entries({language:['mixed','th','en'],difficulty:['auto','1','2','3'],focus:['all','th-clusters','th-ho-nam','daily'],speechSource:['auto','device'],quality:['high','low'],support:['auto','always','independent']}))if(choices.includes(p[k]))s.settings[k]=p[k];
+    for(const k of ['voiceTh','voiceEn'])if(typeof p[k]==='string')s.settings[k]=p[k].slice(0,512);
     if(typeof raw.createdAt==='string')s.createdAt=raw.createdAt.slice(0,32);return s;
   }
   function shuffle(items,rng=Math.random){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
   function level(s,lang,content){if(s.settings.difficulty!=='auto')return Number(s.settings.difficulty);const mastered=content.words.filter(w=>w.lang===lang&&((s.words[w.id]?.fullIndependent||0)>=1||(s.words[w.id]?.recallIndependent||0)>=1));const middle=mastered.filter(w=>w.level===2).length;const recent=s.history.filter(h=>h.lang===lang).slice(-5);const difficult=recent.length>=4&&recent.filter(h=>h.listenErrors>0||h.spellErrors>0||h.hints>1).length>=3;return Math.max(1,(mastered.length>=22&&middle>=6?3:mastered.length>=8?2:1)-(difficult?1:0));}
+  function matchesFocus(word,focus='all'){
+    if(focus==='th-clusters')return word.lang==='th'&&['th-cluster-r','th-cluster-l','th-cluster-w'].includes(word.skill);
+    if(focus==='th-ho-nam')return word.lang==='th'&&word.skill==='th-ho-nam';
+    if(focus==='daily')return !!word.tags?.includes('daily');
+    return true;
+  }
   function pickWord(s,content,rng=Math.random,forceLang){
-    let lang=forceLang||s.settings.language;if(lang==='mixed'){lang=s.lastLangCount>=2?(s.lastLang==='th'?'en':'th'):(rng()<.5?'th':'en');if(s.round===0)lang='th';}
-    const max=level(s,lang,content);const all=content.words.filter(w=>w.lang===lang&&w.level<=max);let pool=all.filter(w=>!s.recent.includes(w.id));if(!pool.length)pool=all;
+    const focus=s.settings.focus||'all';let lang=focus.startsWith('th-')?'th':forceLang||s.settings.language;if(lang==='mixed'){lang=s.lastLangCount>=2?(s.lastLang==='th'?'en':'th'):(rng()<.5?'th':'en');if(s.round===0)lang='th';}
+    let eligible=content.words.filter(w=>w.lang===lang&&matchesFocus(w,focus));if(!eligible.length)eligible=content.words.filter(w=>w.lang===lang);
+    // Specialised groups can begin above level 1. Keep the selected group and
+    // start at its easiest available level instead of silently changing topic.
+    const max=Math.max(level(s,lang,content),Math.min(...eligible.map(w=>w.level)));const all=eligible.filter(w=>w.level<=max);let pool=all.filter(w=>!s.recent.includes(w.id));if(!pool.length)pool=all;
     const due=all.filter(w=>s.words[w.id]&&(s.words[w.id].dueAt||0)<=s.round&&s.round-s.words[w.id].lastRound>=3);const unseen=pool.filter(w=>!s.words[w.id]);
     let candidates=due.length&&(rng()<.55||!unseen.length)?due:unseen.length?unseen:pool;
     if(candidates===due)candidates=[...due].sort((a,b)=>(s.words[a.id].independent-s.words[b.id].independent)||(s.words[a.id].dueAt-s.words[b.id].dueAt)).slice(0,10);
@@ -47,5 +57,5 @@
     return {independent,recallIndependent,reward};
   }
   function metrics(s){return {kills:s.kills,crafted:s.crafted,independent:s.independent,learned:Object.values(s.words).filter(w=>w.fullIndependent>=2).length,builds:s.builds.length,score:s.score,bosses:s.bosses};}
-  root.WordcraftRules={VERSION,fresh,normalize,shuffle,level,pickWord,tier,canCraft,buyCraft,record,metrics};
+  root.WordcraftRules={VERSION,fresh,normalize,shuffle,level,matchesFocus,pickWord,tier,canCraft,buyCraft,record,metrics};
 })(typeof window!=='undefined'?window:globalThis);

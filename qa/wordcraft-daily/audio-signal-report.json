@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "filesDecoded": 1778,
+  "textLanguageAndSHA256Validated": true,
+  "nonEmptyFiniteWaveforms": 1778,
+  "sampleRate": 24000,
+  "minimumActiveMilliseconds": 140.67,
+  "maximumPeak": 0.84683,
+  "minimumRMS": 0.03362,
+  "totalDurationSeconds": 4229.57,
+  "examples": [
+    {
+      "key": "en|cat",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 468.21,
+      "peak": 0.540916,
+      "rms": 0.045602
+    },
+    {
+      "key": "en|hen",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 441.42,
+      "peak": 0.679832,
+      "rms": 0.048936
+    },
+    {
+      "key": "en|log",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 540.0,
+      "peak": 0.662928,
+      "rms": 0.074073
+    },
+    {
+      "key": "en|pig",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 452.33,
+      "peak": 0.537328,
+      "rms": 0.047682
+    },
+    {
+      "key": "th|กา",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 483.08,
+      "peak": 0.589214,
+      "rms": 0.081365
+    },
+    {
+      "key": "th|ปลา",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 504.92,
+      "peak": 0.668481,
+      "rms": 0.090363
+    },
+    {
+      "key": "th|หนู",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 486.46,
+      "peak": 0.441241,
+      "rms": 0.097613
+    },
+    {
+      "key": "th|เหนื่อย",
+      "durationSeconds": 1.872,
+      "activeMilliseconds": 477.58,
+      "peak": 0.535877,
+      "rms": 0.095113
+    }
+  ],
+  "humanPronunciationReviewed": false,
+  "scope": "Signal and integrity checks only; not a human listening or pronunciation assessment."
+}
