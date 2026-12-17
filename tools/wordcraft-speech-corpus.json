@@ -1,0 +1,6618 @@
+[
+  {
+    "lang": "en",
+    "text": "A bee is on a flower."
+  },
+  {
+    "lang": "en",
+    "text": "A beetle is on the log."
+  },
+  {
+    "lang": "en",
+    "text": "A bird is in the tree."
+  },
+  {
+    "lang": "en",
+    "text": "A boat is on the lake."
+  },
+  {
+    "lang": "en",
+    "text": "A bug is on a log."
+  },
+  {
+    "lang": "en",
+    "text": "A crystal glows in the chest."
+  },
+  {
+    "lang": "en",
+    "text": "A dragon lives in the castle."
+  },
+  {
+    "lang": "en",
+    "text": "A leaf falls from the tree."
+  },
+  {
+    "lang": "en",
+    "text": "A rock is by the river."
+  },
+  {
+    "lang": "en",
+    "text": "again"
+  },
+  {
+    "lang": "en",
+    "text": "angry"
+  },
+  {
+    "lang": "en",
+    "text": "answer"
+  },
+  {
+    "lang": "en",
+    "text": "ant"
+  },
+  {
+    "lang": "en",
+    "text": "apple"
+  },
+  {
+    "lang": "en",
+    "text": "ask"
+  },
+  {
+    "lang": "en",
+    "text": "bag"
+  },
+  {
+    "lang": "en",
+    "text": "ball"
+  },
+  {
+    "lang": "en",
+    "text": "banana"
+  },
+  {
+    "lang": "en",
+    "text": "basket"
+  },
+  {
+    "lang": "en",
+    "text": "bat"
+  },
+  {
+    "lang": "en",
+    "text": "bathroom"
+  },
+  {
+    "lang": "en",
+    "text": "bear"
+  },
+  {
+    "lang": "en",
+    "text": "bed"
+  },
+  {
+    "lang": "en",
+    "text": "bee"
+  },
+  {
+    "lang": "en",
+    "text": "beetle"
+  },
+  {
+    "lang": "en",
+    "text": "behind"
+  },
+  {
+    "lang": "en",
+    "text": "big"
+  },
+  {
+    "lang": "en",
+    "text": "bike"
+  },
+  {
+    "lang": "en",
+    "text": "bird"
+  },
+  {
+    "lang": "en",
+    "text": "blanket"
+  },
+  {
+    "lang": "en",
+    "text": "boat"
+  },
+  {
+    "lang": "en",
+    "text": "book"
+  },
+  {
+    "lang": "en",
+    "text": "borrow"
+  },
+  {
+    "lang": "en",
+    "text": "bowl"
+  },
+  {
+    "lang": "en",
+    "text": "box"
+  },
+  {
+    "lang": "en",
+    "text": "brave"
+  },
+  {
+    "lang": "en",
+    "text": "bread"
+  },
+  {
+    "lang": "en",
+    "text": "breakfast"
+  },
+  {
+    "lang": "en",
+    "text": "bridge"
+  },
+  {
+    "lang": "en",
+    "text": "brush"
+  },
+  {
+    "lang": "en",
+    "text": "bug"
+  },
+  {
+    "lang": "en",
+    "text": "build"
+  },
+  {
+    "lang": "en",
+    "text": "bus"
+  },
+  {
+    "lang": "en",
+    "text": "button"
+  },
+  {
+    "lang": "en",
+    "text": "cake"
+  },
+  {
+    "lang": "en",
+    "text": "calm"
+  },
+  {
+    "lang": "en",
+    "text": "Can I borrow your pencil, please?"
+  },
+  {
+    "lang": "en",
+    "text": "Can I play with you?"
+  },
+  {
+    "lang": "en",
+    "text": "Can we talk about it?"
+  },
+  {
+    "lang": "en",
+    "text": "Can you help me read this?"
+  },
+  {
+    "lang": "en",
+    "text": "car"
+  },
+  {
+    "lang": "en",
+    "text": "careful"
+  },
+  {
+    "lang": "en",
+    "text": "carrot"
+  },
+  {
+    "lang": "en",
+    "text": "castle"
+  },
+  {
+    "lang": "en",
+    "text": "cat"
+  },
+  {
+    "lang": "en",
+    "text": "catch"
+  },
+  {
+    "lang": "en",
+    "text": "chair"
+  },
+  {
+    "lang": "en",
+    "text": "cheese"
+  },
+  {
+    "lang": "en",
+    "text": "chest"
+  },
+  {
+    "lang": "en",
+    "text": "chicken"
+  },
+  {
+    "lang": "en",
+    "text": "class"
+  },
+  {
+    "lang": "en",
+    "text": "clean"
+  },
+  {
+    "lang": "en",
+    "text": "clock"
+  },
+  {
+    "lang": "en",
+    "text": "cloud"
+  },
+  {
+    "lang": "en",
+    "text": "corn"
+  },
+  {
+    "lang": "en",
+    "text": "Could you say that again, please?"
+  },
+  {
+    "lang": "en",
+    "text": "count"
+  },
+  {
+    "lang": "en",
+    "text": "cow"
+  },
+  {
+    "lang": "en",
+    "text": "crab"
+  },
+  {
+    "lang": "en",
+    "text": "craft"
+  },
+  {
+    "lang": "en",
+    "text": "crayon"
+  },
+  {
+    "lang": "en",
+    "text": "cross"
+  },
+  {
+    "lang": "en",
+    "text": "crystal"
+  },
+  {
+    "lang": "en",
+    "text": "cup"
+  },
+  {
+    "lang": "en",
+    "text": "dance"
+  },
+  {
+    "lang": "en",
+    "text": "deer"
+  },
+  {
+    "lang": "en",
+    "text": "desk"
+  },
+  {
+    "lang": "en",
+    "text": "diamond"
+  },
+  {
+    "lang": "en",
+    "text": "dig"
+  },
+  {
+    "lang": "en",
+    "text": "dog"
+  },
+  {
+    "lang": "en",
+    "text": "door"
+  },
+  {
+    "lang": "en",
+    "text": "dragon"
+  },
+  {
+    "lang": "en",
+    "text": "draw"
+  },
+  {
+    "lang": "en",
+    "text": "dress"
+  },
+  {
+    "lang": "en",
+    "text": "drink"
+  },
+  {
+    "lang": "en",
+    "text": "duck"
+  },
+  {
+    "lang": "en",
+    "text": "eat"
+  },
+  {
+    "lang": "en",
+    "text": "egg"
+  },
+  {
+    "lang": "en",
+    "text": "eraser"
+  },
+  {
+    "lang": "en",
+    "text": "excited"
+  },
+  {
+    "lang": "en",
+    "text": "Excuse me, may I come in?"
+  },
+  {
+    "lang": "en",
+    "text": "explore"
+  },
+  {
+    "lang": "en",
+    "text": "far"
+  },
+  {
+    "lang": "en",
+    "text": "feel"
+  },
+  {
+    "lang": "en",
+    "text": "fire"
+  },
+  {
+    "lang": "en",
+    "text": "fish"
+  },
+  {
+    "lang": "en",
+    "text": "flower"
+  },
+  {
+    "lang": "en",
+    "text": "food"
+  },
+  {
+    "lang": "en",
+    "text": "foot"
+  },
+  {
+    "lang": "en",
+    "text": "forest"
+  },
+  {
+    "lang": "en",
+    "text": "fork"
+  },
+  {
+    "lang": "en",
+    "text": "fox"
+  },
+  {
+    "lang": "en",
+    "text": "friend"
+  },
+  {
+    "lang": "en",
+    "text": "frog"
+  },
+  {
+    "lang": "en",
+    "text": "game"
+  },
+  {
+    "lang": "en",
+    "text": "garden"
+  },
+  {
+    "lang": "en",
+    "text": "give"
+  },
+  {
+    "lang": "en",
+    "text": "go"
+  },
+  {
+    "lang": "en",
+    "text": "goat"
+  },
+  {
+    "lang": "en",
+    "text": "goodbye"
+  },
+  {
+    "lang": "en",
+    "text": "Goodbye, see you tomorrow."
+  },
+  {
+    "lang": "en",
+    "text": "hand"
+  },
+  {
+    "lang": "en",
+    "text": "happy"
+  },
+  {
+    "lang": "en",
+    "text": "hat"
+  },
+  {
+    "lang": "en",
+    "text": "hello"
+  },
+  {
+    "lang": "en",
+    "text": "Hello, how are you?"
+  },
+  {
+    "lang": "en",
+    "text": "helmet"
+  },
+  {
+    "lang": "en",
+    "text": "help"
+  },
+  {
+    "lang": "en",
+    "text": "hen"
+  },
+  {
+    "lang": "en",
+    "text": "here"
+  },
+  {
+    "lang": "en",
+    "text": "hill"
+  },
+  {
+    "lang": "en",
+    "text": "home"
+  },
+  {
+    "lang": "en",
+    "text": "hop"
+  },
+  {
+    "lang": "en",
+    "text": "How do you feel today?"
+  },
+  {
+    "lang": "en",
+    "text": "hungry"
+  },
+  {
+    "lang": "en",
+    "text": "I am careful near the road."
+  },
+  {
+    "lang": "en",
+    "text": "I am excited to see my friend."
+  },
+  {
+    "lang": "en",
+    "text": "I am hungry before lunch."
+  },
+  {
+    "lang": "en",
+    "text": "I am lost, so I ask a teacher for help."
+  },
+  {
+    "lang": "en",
+    "text": "I am ready to learn."
+  },
+  {
+    "lang": "en",
+    "text": "I am sorry I dropped your pencil."
+  },
+  {
+    "lang": "en",
+    "text": "I am sorry."
+  },
+  {
+    "lang": "en",
+    "text": "I am thirsty and would like some water."
+  },
+  {
+    "lang": "en",
+    "text": "I am tired and need a rest."
+  },
+  {
+    "lang": "en",
+    "text": "I am tired."
+  },
+  {
+    "lang": "en",
+    "text": "I ask my teacher for help."
+  },
+  {
+    "lang": "en",
+    "text": "I brush my teeth every morning."
+  },
+  {
+    "lang": "en",
+    "text": "I build with sand."
+  },
+  {
+    "lang": "en",
+    "text": "I can help my friend."
+  },
+  {
+    "lang": "en",
+    "text": "I can hop."
+  },
+  {
+    "lang": "en",
+    "text": "I can jump over the log."
+  },
+  {
+    "lang": "en",
+    "text": "I can run."
+  },
+  {
+    "lang": "en",
+    "text": "I can see a bird."
+  },
+  {
+    "lang": "en",
+    "text": "I can see the moon at night."
+  },
+  {
+    "lang": "en",
+    "text": "I catch the ball with both hands."
+  },
+  {
+    "lang": "en",
+    "text": "I clean the table after lunch."
+  },
+  {
+    "lang": "en",
+    "text": "I count the blocks."
+  },
+  {
+    "lang": "en",
+    "text": "I dig in the sand."
+  },
+  {
+    "lang": "en",
+    "text": "I draw a star."
+  },
+  {
+    "lang": "en",
+    "text": "I draw a sun with a yellow crayon."
+  },
+  {
+    "lang": "en",
+    "text": "I draw on a sheet of paper."
+  },
+  {
+    "lang": "en",
+    "text": "I draw with a pencil."
+  },
+  {
+    "lang": "en",
+    "text": "I dress before breakfast."
+  },
+  {
+    "lang": "en",
+    "text": "I drink a glass of milk."
+  },
+  {
+    "lang": "en",
+    "text": "I drink water from my cup."
+  },
+  {
+    "lang": "en",
+    "text": "I dry my hands with a towel."
+  },
+  {
+    "lang": "en",
+    "text": "I eat a red apple."
+  },
+  {
+    "lang": "en",
+    "text": "I eat an apple."
+  },
+  {
+    "lang": "en",
+    "text": "I eat bread for breakfast."
+  },
+  {
+    "lang": "en",
+    "text": "I eat breakfast in the kitchen."
+  },
+  {
+    "lang": "en",
+    "text": "I eat breakfast in the morning."
+  },
+  {
+    "lang": "en",
+    "text": "I eat chicken with rice."
+  },
+  {
+    "lang": "en",
+    "text": "I eat rice with an egg."
+  },
+  {
+    "lang": "en",
+    "text": "I eat soup with a spoon."
+  },
+  {
+    "lang": "en",
+    "text": "I feel a little worried."
+  },
+  {
+    "lang": "en",
+    "text": "I feel angry, so I take a break."
+  },
+  {
+    "lang": "en",
+    "text": "I feel brave when I try something new."
+  },
+  {
+    "lang": "en",
+    "text": "I feel calm in this quiet room."
+  },
+  {
+    "lang": "en",
+    "text": "I feel happy today."
+  },
+  {
+    "lang": "en",
+    "text": "I feel happy when we play together."
+  },
+  {
+    "lang": "en",
+    "text": "I feel proud of my work."
+  },
+  {
+    "lang": "en",
+    "text": "I feel sad when I miss my friend."
+  },
+  {
+    "lang": "en",
+    "text": "I feel worried, so I ask for help."
+  },
+  {
+    "lang": "en",
+    "text": "I find a smooth stone."
+  },
+  {
+    "lang": "en",
+    "text": "I get dressed in the morning."
+  },
+  {
+    "lang": "en",
+    "text": "I give the book to my friend."
+  },
+  {
+    "lang": "en",
+    "text": "I go down the slide."
+  },
+  {
+    "lang": "en",
+    "text": "I have a blue hat."
+  },
+  {
+    "lang": "en",
+    "text": "I have a pen."
+  },
+  {
+    "lang": "en",
+    "text": "I have a question."
+  },
+  {
+    "lang": "en",
+    "text": "I have an egg for breakfast."
+  },
+  {
+    "lang": "en",
+    "text": "I have ten blocks."
+  },
+  {
+    "lang": "en",
+    "text": "I help my friend."
+  },
+  {
+    "lang": "en",
+    "text": "I hold a pencil in my hand."
+  },
+  {
+    "lang": "en",
+    "text": "I keep my ruler in my bag."
+  },
+  {
+    "lang": "en",
+    "text": "I kick the ball to my friend."
+  },
+  {
+    "lang": "en",
+    "text": "I know the answer."
+  },
+  {
+    "lang": "en",
+    "text": "I like my toy."
+  },
+  {
+    "lang": "en",
+    "text": "I like this book."
+  },
+  {
+    "lang": "en",
+    "text": "I like this puzzle."
+  },
+  {
+    "lang": "en",
+    "text": "I listen to the birds."
+  },
+  {
+    "lang": "en",
+    "text": "I look out of the window."
+  },
+  {
+    "lang": "en",
+    "text": "I need a short rest."
+  },
+  {
+    "lang": "en",
+    "text": "I open my book."
+  },
+  {
+    "lang": "en",
+    "text": "I open the door."
+  },
+  {
+    "lang": "en",
+    "text": "I open the treasure chest."
+  },
+  {
+    "lang": "en",
+    "text": "I peel an orange."
+  },
+  {
+    "lang": "en",
+    "text": "I plant a seed."
+  },
+  {
+    "lang": "en",
+    "text": "I put a potato in the basket."
+  },
+  {
+    "lang": "en",
+    "text": "I put a sock on my foot."
+  },
+  {
+    "lang": "en",
+    "text": "I put cheese on my bread."
+  },
+  {
+    "lang": "en",
+    "text": "I put my book on the shelf."
+  },
+  {
+    "lang": "en",
+    "text": "I put my toys in the box."
+  },
+  {
+    "lang": "en",
+    "text": "I read a book."
+  },
+  {
+    "lang": "en",
+    "text": "I read a story with my family."
+  },
+  {
+    "lang": "en",
+    "text": "I read before I sleep."
+  },
+  {
+    "lang": "en",
+    "text": "I read the map."
+  },
+  {
+    "lang": "en",
+    "text": "I return the book to my friend."
+  },
+  {
+    "lang": "en",
+    "text": "I see a bird."
+  },
+  {
+    "lang": "en",
+    "text": "I see a bright star."
+  },
+  {
+    "lang": "en",
+    "text": "I see a cat."
+  },
+  {
+    "lang": "en",
+    "text": "I see a rainbow after the rain."
+  },
+  {
+    "lang": "en",
+    "text": "I see an egg."
+  },
+  {
+    "lang": "en",
+    "text": "I see my face in the mirror."
+  },
+  {
+    "lang": "en",
+    "text": "I see six stars."
+  },
+  {
+    "lang": "en",
+    "text": "I share my toys with a friend."
+  },
+  {
+    "lang": "en",
+    "text": "I shut the door quietly."
+  },
+  {
+    "lang": "en",
+    "text": "I sit on a chair."
+  },
+  {
+    "lang": "en",
+    "text": "I sit on the swing."
+  },
+  {
+    "lang": "en",
+    "text": "I sleep in my bed."
+  },
+  {
+    "lang": "en",
+    "text": "I stay with my family."
+  },
+  {
+    "lang": "en",
+    "text": "I stop at the edge of the road."
+  },
+  {
+    "lang": "en",
+    "text": "I swim with an adult."
+  },
+  {
+    "lang": "en",
+    "text": "I take my bag to school."
+  },
+  {
+    "lang": "en",
+    "text": "I tell an adult when I feel scared."
+  },
+  {
+    "lang": "en",
+    "text": "I tidy my room."
+  },
+  {
+    "lang": "en",
+    "text": "I turn to the next page."
+  },
+  {
+    "lang": "en",
+    "text": "I use a blanket at night."
+  },
+  {
+    "lang": "en",
+    "text": "I use a fork to eat."
+  },
+  {
+    "lang": "en",
+    "text": "I use a ruler to draw a line."
+  },
+  {
+    "lang": "en",
+    "text": "I use an eraser to rub out a mark."
+  },
+  {
+    "lang": "en",
+    "text": "I wake up in the morning."
+  },
+  {
+    "lang": "en",
+    "text": "I walk home with my family."
+  },
+  {
+    "lang": "en",
+    "text": "I wash my hands before breakfast."
+  },
+  {
+    "lang": "en",
+    "text": "I wash my hands before eating."
+  },
+  {
+    "lang": "en",
+    "text": "I wash my hands with soap."
+  },
+  {
+    "lang": "en",
+    "text": "I wear a hat."
+  },
+  {
+    "lang": "en",
+    "text": "I wear a helmet on my bike."
+  },
+  {
+    "lang": "en",
+    "text": "I would like some water, please."
+  },
+  {
+    "lang": "en",
+    "text": "I write my name on the page."
+  },
+  {
+    "lang": "en",
+    "text": "in"
+  },
+  {
+    "lang": "en",
+    "text": "island"
+  },
+  {
+    "lang": "en",
+    "text": "It is time for bed."
+  },
+  {
+    "lang": "en",
+    "text": "It is your turn."
+  },
+  {
+    "lang": "en",
+    "text": "juice"
+  },
+  {
+    "lang": "en",
+    "text": "jump"
+  },
+  {
+    "lang": "en",
+    "text": "key"
+  },
+  {
+    "lang": "en",
+    "text": "kick"
+  },
+  {
+    "lang": "en",
+    "text": "kind"
+  },
+  {
+    "lang": "en",
+    "text": "kitchen"
+  },
+  {
+    "lang": "en",
+    "text": "kite"
+  },
+  {
+    "lang": "en",
+    "text": "ladder"
+  },
+  {
+    "lang": "en",
+    "text": "lake"
+  },
+  {
+    "lang": "en",
+    "text": "lamp"
+  },
+  {
+    "lang": "en",
+    "text": "leaf"
+  },
+  {
+    "lang": "en",
+    "text": "learn"
+  },
+  {
+    "lang": "en",
+    "text": "left"
+  },
+  {
+    "lang": "en",
+    "text": "Let us try again."
+  },
+  {
+    "lang": "en",
+    "text": "lion"
+  },
+  {
+    "lang": "en",
+    "text": "listen"
+  },
+  {
+    "lang": "en",
+    "text": "log"
+  },
+  {
+    "lang": "en",
+    "text": "lost"
+  },
+  {
+    "lang": "en",
+    "text": "Many trees grow in the forest."
+  },
+  {
+    "lang": "en",
+    "text": "map"
+  },
+  {
+    "lang": "en",
+    "text": "May I ask a question?"
+  },
+  {
+    "lang": "en",
+    "text": "May I borrow your ruler?"
+  },
+  {
+    "lang": "en",
+    "text": "May I have some soup?"
+  },
+  {
+    "lang": "en",
+    "text": "May I have some water, please?"
+  },
+  {
+    "lang": "en",
+    "text": "milk"
+  },
+  {
+    "lang": "en",
+    "text": "mirror"
+  },
+  {
+    "lang": "en",
+    "text": "monkey"
+  },
+  {
+    "lang": "en",
+    "text": "moon"
+  },
+  {
+    "lang": "en",
+    "text": "morning"
+  },
+  {
+    "lang": "en",
+    "text": "mud"
+  },
+  {
+    "lang": "en",
+    "text": "My bag is over there."
+  },
+  {
+    "lang": "en",
+    "text": "My boots are in the mud."
+  },
+  {
+    "lang": "en",
+    "text": "My dog can jump."
+  },
+  {
+    "lang": "en",
+    "text": "My friend is kind to me."
+  },
+  {
+    "lang": "en",
+    "text": "My friend likes to draw."
+  },
+  {
+    "lang": "en",
+    "text": "My kite is in the sky."
+  },
+  {
+    "lang": "en",
+    "text": "My pencil is on the desk."
+  },
+  {
+    "lang": "en",
+    "text": "My pillow is soft."
+  },
+  {
+    "lang": "en",
+    "text": "My room has a small bed."
+  },
+  {
+    "lang": "en",
+    "text": "My school has a library."
+  },
+  {
+    "lang": "en",
+    "text": "My shirt has a blue button."
+  },
+  {
+    "lang": "en",
+    "text": "My shoes are under the chair."
+  },
+  {
+    "lang": "en",
+    "text": "near"
+  },
+  {
+    "lang": "en",
+    "text": "night"
+  },
+  {
+    "lang": "en",
+    "text": "no"
+  },
+  {
+    "lang": "en",
+    "text": "No, thank you."
+  },
+  {
+    "lang": "en",
+    "text": "noodles"
+  },
+  {
+    "lang": "en",
+    "text": "on"
+  },
+  {
+    "lang": "en",
+    "text": "open"
+  },
+  {
+    "lang": "en",
+    "text": "orange"
+  },
+  {
+    "lang": "en",
+    "text": "Our class reads a story together."
+  },
+  {
+    "lang": "en",
+    "text": "owl"
+  },
+  {
+    "lang": "en",
+    "text": "page"
+  },
+  {
+    "lang": "en",
+    "text": "panda"
+  },
+  {
+    "lang": "en",
+    "text": "paper"
+  },
+  {
+    "lang": "en",
+    "text": "park"
+  },
+  {
+    "lang": "en",
+    "text": "pen"
+  },
+  {
+    "lang": "en",
+    "text": "pencil"
+  },
+  {
+    "lang": "en",
+    "text": "pig"
+  },
+  {
+    "lang": "en",
+    "text": "pillow"
+  },
+  {
+    "lang": "en",
+    "text": "plate"
+  },
+  {
+    "lang": "en",
+    "text": "play"
+  },
+  {
+    "lang": "en",
+    "text": "please"
+  },
+  {
+    "lang": "en",
+    "text": "Please close the door."
+  },
+  {
+    "lang": "en",
+    "text": "Please help me find my family."
+  },
+  {
+    "lang": "en",
+    "text": "Please help me with this word."
+  },
+  {
+    "lang": "en",
+    "text": "Please pass me a spoon."
+  },
+  {
+    "lang": "en",
+    "text": "Please pass me the ball."
+  },
+  {
+    "lang": "en",
+    "text": "Please say that again."
+  },
+  {
+    "lang": "en",
+    "text": "Please sit here."
+  },
+  {
+    "lang": "en",
+    "text": "Please wait for me."
+  },
+  {
+    "lang": "en",
+    "text": "Please write your name."
+  },
+  {
+    "lang": "en",
+    "text": "pond"
+  },
+  {
+    "lang": "en",
+    "text": "potato"
+  },
+  {
+    "lang": "en",
+    "text": "proud"
+  },
+  {
+    "lang": "en",
+    "text": "puzzle"
+  },
+  {
+    "lang": "en",
+    "text": "question"
+  },
+  {
+    "lang": "en",
+    "text": "rabbit"
+  },
+  {
+    "lang": "en",
+    "text": "rain"
+  },
+  {
+    "lang": "en",
+    "text": "rainbow"
+  },
+  {
+    "lang": "en",
+    "text": "rat"
+  },
+  {
+    "lang": "en",
+    "text": "read"
+  },
+  {
+    "lang": "en",
+    "text": "ready"
+  },
+  {
+    "lang": "en",
+    "text": "red"
+  },
+  {
+    "lang": "en",
+    "text": "return"
+  },
+  {
+    "lang": "en",
+    "text": "rice"
+  },
+  {
+    "lang": "en",
+    "text": "right"
+  },
+  {
+    "lang": "en",
+    "text": "river"
+  },
+  {
+    "lang": "en",
+    "text": "road"
+  },
+  {
+    "lang": "en",
+    "text": "rock"
+  },
+  {
+    "lang": "en",
+    "text": "rocket"
+  },
+  {
+    "lang": "en",
+    "text": "room"
+  },
+  {
+    "lang": "en",
+    "text": "ruler"
+  },
+  {
+    "lang": "en",
+    "text": "run"
+  },
+  {
+    "lang": "en",
+    "text": "sad"
+  },
+  {
+    "lang": "en",
+    "text": "safe"
+  },
+  {
+    "lang": "en",
+    "text": "sand"
+  },
+  {
+    "lang": "en",
+    "text": "scared"
+  },
+  {
+    "lang": "en",
+    "text": "school"
+  },
+  {
+    "lang": "en",
+    "text": "see"
+  },
+  {
+    "lang": "en",
+    "text": "seed"
+  },
+  {
+    "lang": "en",
+    "text": "share"
+  },
+  {
+    "lang": "en",
+    "text": "shark"
+  },
+  {
+    "lang": "en",
+    "text": "shelf"
+  },
+  {
+    "lang": "en",
+    "text": "shield"
+  },
+  {
+    "lang": "en",
+    "text": "shut"
+  },
+  {
+    "lang": "en",
+    "text": "sing"
+  },
+  {
+    "lang": "en",
+    "text": "sit"
+  },
+  {
+    "lang": "en",
+    "text": "six"
+  },
+  {
+    "lang": "en",
+    "text": "sleep"
+  },
+  {
+    "lang": "en",
+    "text": "slide"
+  },
+  {
+    "lang": "en",
+    "text": "slow"
+  },
+  {
+    "lang": "en",
+    "text": "snow"
+  },
+  {
+    "lang": "en",
+    "text": "soap"
+  },
+  {
+    "lang": "en",
+    "text": "sofa"
+  },
+  {
+    "lang": "en",
+    "text": "sorry"
+  },
+  {
+    "lang": "en",
+    "text": "soup"
+  },
+  {
+    "lang": "en",
+    "text": "spider"
+  },
+  {
+    "lang": "en",
+    "text": "spoon"
+  },
+  {
+    "lang": "en",
+    "text": "star"
+  },
+  {
+    "lang": "en",
+    "text": "stone"
+  },
+  {
+    "lang": "en",
+    "text": "stop"
+  },
+  {
+    "lang": "en",
+    "text": "story"
+  },
+  {
+    "lang": "en",
+    "text": "sun"
+  },
+  {
+    "lang": "en",
+    "text": "swim"
+  },
+  {
+    "lang": "en",
+    "text": "swing"
+  },
+  {
+    "lang": "en",
+    "text": "sword"
+  },
+  {
+    "lang": "en",
+    "text": "table"
+  },
+  {
+    "lang": "en",
+    "text": "take"
+  },
+  {
+    "lang": "en",
+    "text": "teacher"
+  },
+  {
+    "lang": "en",
+    "text": "team"
+  },
+  {
+    "lang": "en",
+    "text": "ten"
+  },
+  {
+    "lang": "en",
+    "text": "Thank you for your help."
+  },
+  {
+    "lang": "en",
+    "text": "thanks"
+  },
+  {
+    "lang": "en",
+    "text": "Thanks for helping me."
+  },
+  {
+    "lang": "en",
+    "text": "The ant is on a leaf."
+  },
+  {
+    "lang": "en",
+    "text": "The bag is red."
+  },
+  {
+    "lang": "en",
+    "text": "The ball is behind the tree."
+  },
+  {
+    "lang": "en",
+    "text": "The ball is red."
+  },
+  {
+    "lang": "en",
+    "text": "The banana is yellow."
+  },
+  {
+    "lang": "en",
+    "text": "The basket is full of apples."
+  },
+  {
+    "lang": "en",
+    "text": "The bat can fly."
+  },
+  {
+    "lang": "en",
+    "text": "The bathroom is near my room."
+  },
+  {
+    "lang": "en",
+    "text": "The bear is big."
+  },
+  {
+    "lang": "en",
+    "text": "The bird flies up."
+  },
+  {
+    "lang": "en",
+    "text": "The boat is on the water."
+  },
+  {
+    "lang": "en",
+    "text": "The book is on the table."
+  },
+  {
+    "lang": "en",
+    "text": "The box is big."
+  },
+  {
+    "lang": "en",
+    "text": "The bread is on the plate."
+  },
+  {
+    "lang": "en",
+    "text": "The bus is big."
+  },
+  {
+    "lang": "en",
+    "text": "The bus is slow today."
+  },
+  {
+    "lang": "en",
+    "text": "The car is red."
+  },
+  {
+    "lang": "en",
+    "text": "The carrot is orange."
+  },
+  {
+    "lang": "en",
+    "text": "The castle has tall walls."
+  },
+  {
+    "lang": "en",
+    "text": "The cat is on the bed."
+  },
+  {
+    "lang": "en",
+    "text": "The cat is small."
+  },
+  {
+    "lang": "en",
+    "text": "The clock is on the wall."
+  },
+  {
+    "lang": "en",
+    "text": "The cloud looks like a rabbit."
+  },
+  {
+    "lang": "en",
+    "text": "The corn is yellow."
+  },
+  {
+    "lang": "en",
+    "text": "The cow eats grass."
+  },
+  {
+    "lang": "en",
+    "text": "The crab walks on the sand."
+  },
+  {
+    "lang": "en",
+    "text": "The crystal shines in the cave."
+  },
+  {
+    "lang": "en",
+    "text": "The deer lives in the forest."
+  },
+  {
+    "lang": "en",
+    "text": "The diamond sparkles in the chest."
+  },
+  {
+    "lang": "en",
+    "text": "The dog can run."
+  },
+  {
+    "lang": "en",
+    "text": "The dragon guards the castle."
+  },
+  {
+    "lang": "en",
+    "text": "The duck swims in the lake."
+  },
+  {
+    "lang": "en",
+    "text": "The fire is warm."
+  },
+  {
+    "lang": "en",
+    "text": "The fish is in the lake."
+  },
+  {
+    "lang": "en",
+    "text": "The fish swims in the pond."
+  },
+  {
+    "lang": "en",
+    "text": "The flower is yellow."
+  },
+  {
+    "lang": "en",
+    "text": "The fox has a long tail."
+  },
+  {
+    "lang": "en",
+    "text": "The frog can jump."
+  },
+  {
+    "lang": "en",
+    "text": "The frog is in the pond."
+  },
+  {
+    "lang": "en",
+    "text": "The goat eats grass."
+  },
+  {
+    "lang": "en",
+    "text": "The hen has an egg."
+  },
+  {
+    "lang": "en",
+    "text": "The hero carries a sword."
+  },
+  {
+    "lang": "en",
+    "text": "The hero holds a shield."
+  },
+  {
+    "lang": "en",
+    "text": "The hut is made of wood."
+  },
+  {
+    "lang": "en",
+    "text": "The island has a sandy beach."
+  },
+  {
+    "lang": "en",
+    "text": "The key is in the bag."
+  },
+  {
+    "lang": "en",
+    "text": "The kitchen is on the right."
+  },
+  {
+    "lang": "en",
+    "text": "The ladder reaches the tree house."
+  },
+  {
+    "lang": "en",
+    "text": "The lamp is by my bed."
+  },
+  {
+    "lang": "en",
+    "text": "The lion has a mane."
+  },
+  {
+    "lang": "en",
+    "text": "The log is big."
+  },
+  {
+    "lang": "en",
+    "text": "The monkey climbs a tree."
+  },
+  {
+    "lang": "en",
+    "text": "The moon is in the sky."
+  },
+  {
+    "lang": "en",
+    "text": "The mountain is far away."
+  },
+  {
+    "lang": "en",
+    "text": "The owl is in the tree."
+  },
+  {
+    "lang": "en",
+    "text": "The panda eats bamboo."
+  },
+  {
+    "lang": "en",
+    "text": "The park is near my home."
+  },
+  {
+    "lang": "en",
+    "text": "The pig is pink."
+  },
+  {
+    "lang": "en",
+    "text": "The pig likes the mud."
+  },
+  {
+    "lang": "en",
+    "text": "The rabbit has long ears."
+  },
+  {
+    "lang": "en",
+    "text": "The rain makes the ground wet."
+  },
+  {
+    "lang": "en",
+    "text": "The rat is small."
+  },
+  {
+    "lang": "en",
+    "text": "The river flows to the sea."
+  },
+  {
+    "lang": "en",
+    "text": "The rocket goes into space."
+  },
+  {
+    "lang": "en",
+    "text": "The shark swims past the fish."
+  },
+  {
+    "lang": "en",
+    "text": "The snow is white."
+  },
+  {
+    "lang": "en",
+    "text": "The soup is in a bowl."
+  },
+  {
+    "lang": "en",
+    "text": "The spider makes a web."
+  },
+  {
+    "lang": "en",
+    "text": "The sun is bright."
+  },
+  {
+    "lang": "en",
+    "text": "The tiger has stripes."
+  },
+  {
+    "lang": "en",
+    "text": "The torch lights the cave."
+  },
+  {
+    "lang": "en",
+    "text": "The towel is on the shelf."
+  },
+  {
+    "lang": "en",
+    "text": "The toy is in the box."
+  },
+  {
+    "lang": "en",
+    "text": "The tree has green leaves."
+  },
+  {
+    "lang": "en",
+    "text": "The turtle has a hard shell."
+  },
+  {
+    "lang": "en",
+    "text": "The whale swims in the sea."
+  },
+  {
+    "lang": "en",
+    "text": "The wind moves the leaves."
+  },
+  {
+    "lang": "en",
+    "text": "there"
+  },
+  {
+    "lang": "en",
+    "text": "thirsty"
+  },
+  {
+    "lang": "en",
+    "text": "This is a safe place to play."
+  },
+  {
+    "lang": "en",
+    "text": "This is my bed."
+  },
+  {
+    "lang": "en",
+    "text": "This is my cup."
+  },
+  {
+    "lang": "en",
+    "text": "This is my room."
+  },
+  {
+    "lang": "en",
+    "text": "This is orange juice."
+  },
+  {
+    "lang": "en",
+    "text": "This key opens the door."
+  },
+  {
+    "lang": "en",
+    "text": "This tomato is red."
+  },
+  {
+    "lang": "en",
+    "text": "tidy"
+  },
+  {
+    "lang": "en",
+    "text": "tiger"
+  },
+  {
+    "lang": "en",
+    "text": "tired"
+  },
+  {
+    "lang": "en",
+    "text": "tomato"
+  },
+  {
+    "lang": "en",
+    "text": "torch"
+  },
+  {
+    "lang": "en",
+    "text": "towel"
+  },
+  {
+    "lang": "en",
+    "text": "toy"
+  },
+  {
+    "lang": "en",
+    "text": "tree"
+  },
+  {
+    "lang": "en",
+    "text": "turn"
+  },
+  {
+    "lang": "en",
+    "text": "Turn left at the door."
+  },
+  {
+    "lang": "en",
+    "text": "turtle"
+  },
+  {
+    "lang": "en",
+    "text": "under"
+  },
+  {
+    "lang": "en",
+    "text": "up"
+  },
+  {
+    "lang": "en",
+    "text": "wait"
+  },
+  {
+    "lang": "en",
+    "text": "wake"
+  },
+  {
+    "lang": "en",
+    "text": "walk"
+  },
+  {
+    "lang": "en",
+    "text": "wash"
+  },
+  {
+    "lang": "en",
+    "text": "water"
+  },
+  {
+    "lang": "en",
+    "text": "We build a house with blocks."
+  },
+  {
+    "lang": "en",
+    "text": "We build a wooden house."
+  },
+  {
+    "lang": "en",
+    "text": "We can go now."
+  },
+  {
+    "lang": "en",
+    "text": "We craft a toy boat."
+  },
+  {
+    "lang": "en",
+    "text": "We cross at the crossing."
+  },
+  {
+    "lang": "en",
+    "text": "We cross the bridge."
+  },
+  {
+    "lang": "en",
+    "text": "We cross the road with an adult."
+  },
+  {
+    "lang": "en",
+    "text": "We cross with an adult."
+  },
+  {
+    "lang": "en",
+    "text": "We dance to the music."
+  },
+  {
+    "lang": "en",
+    "text": "We explore the island."
+  },
+  {
+    "lang": "en",
+    "text": "We finish the puzzle together."
+  },
+  {
+    "lang": "en",
+    "text": "We grow flowers in the garden."
+  },
+  {
+    "lang": "en",
+    "text": "We have noodles for lunch."
+  },
+  {
+    "lang": "en",
+    "text": "We learn a new word today."
+  },
+  {
+    "lang": "en",
+    "text": "We make lunch in the kitchen."
+  },
+  {
+    "lang": "en",
+    "text": "We play a game together."
+  },
+  {
+    "lang": "en",
+    "text": "We play in the park."
+  },
+  {
+    "lang": "en",
+    "text": "We play together at the park."
+  },
+  {
+    "lang": "en",
+    "text": "We read a story about a rabbit."
+  },
+  {
+    "lang": "en",
+    "text": "We share a cake."
+  },
+  {
+    "lang": "en",
+    "text": "We share our food."
+  },
+  {
+    "lang": "en",
+    "text": "We share the noodles."
+  },
+  {
+    "lang": "en",
+    "text": "We sing a song."
+  },
+  {
+    "lang": "en",
+    "text": "We sit on the sofa."
+  },
+  {
+    "lang": "en",
+    "text": "We take turns to answer."
+  },
+  {
+    "lang": "en",
+    "text": "We walk across the bridge."
+  },
+  {
+    "lang": "en",
+    "text": "We walk to the garden."
+  },
+  {
+    "lang": "en",
+    "text": "We walk up the hill."
+  },
+  {
+    "lang": "en",
+    "text": "We work together as a team."
+  },
+  {
+    "lang": "en",
+    "text": "welcome"
+  },
+  {
+    "lang": "en",
+    "text": "whale"
+  },
+  {
+    "lang": "en",
+    "text": "Where is the bathroom?"
+  },
+  {
+    "lang": "en",
+    "text": "wind"
+  },
+  {
+    "lang": "en",
+    "text": "window"
+  },
+  {
+    "lang": "en",
+    "text": "wood"
+  },
+  {
+    "lang": "en",
+    "text": "worried"
+  },
+  {
+    "lang": "en",
+    "text": "write"
+  },
+  {
+    "lang": "en",
+    "text": "yes"
+  },
+  {
+    "lang": "en",
+    "text": "Yes, I can help."
+  },
+  {
+    "lang": "en",
+    "text": "You are welcome."
+  },
+  {
+    "lang": "th",
+    "text": "กดดาบสีเขียว ฟังคำ แล้วเลือกคำที่ได้ยิน จากนั้น แตะเรียงชิ้นคำให้ครบ แล้วกดตรวจคำ เราจะปล่อยพลังด้วยกัน"
+  },
+  {
+    "lang": "th",
+    "text": "กบ"
+  },
+  {
+    "lang": "th",
+    "text": "กบกระโดดลงน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "กรง"
+  },
+  {
+    "lang": "th",
+    "text": "กรรไกร"
+  },
+  {
+    "lang": "th",
+    "text": "กรอก"
+  },
+  {
+    "lang": "th",
+    "text": "กรอง"
+  },
+  {
+    "lang": "th",
+    "text": "กรอบ"
+  },
+  {
+    "lang": "th",
+    "text": "กระจก"
+  },
+  {
+    "lang": "th",
+    "text": "กระจาย"
+  },
+  {
+    "lang": "th",
+    "text": "กระจุก"
+  },
+  {
+    "lang": "th",
+    "text": "กระชอน"
+  },
+  {
+    "lang": "th",
+    "text": "กระซิบ"
+  },
+  {
+    "lang": "th",
+    "text": "กระดาน"
+  },
+  {
+    "lang": "th",
+    "text": "กระดานดำ"
+  },
+  {
+    "lang": "th",
+    "text": "กระดาษ"
+  },
+  {
+    "lang": "th",
+    "text": "กระดาษแผ่นนี้มีผิวหยาบ"
+  },
+  {
+    "lang": "th",
+    "text": "กระดุม"
+  },
+  {
+    "lang": "th",
+    "text": "กระดูก"
+  },
+  {
+    "lang": "th",
+    "text": "กระดูกช่วยให้ร่างกายมีรูปร่าง"
+  },
+  {
+    "lang": "th",
+    "text": "กระโดด"
+  },
+  {
+    "lang": "th",
+    "text": "กระต่าย"
+  },
+  {
+    "lang": "th",
+    "text": "กระต่ายกินผัก"
+  },
+  {
+    "lang": "th",
+    "text": "กระติก"
+  },
+  {
+    "lang": "th",
+    "text": "กระตุก"
+  },
+  {
+    "lang": "th",
+    "text": "กระตุ้น"
+  },
+  {
+    "lang": "th",
+    "text": "กระถาง"
+  },
+  {
+    "lang": "th",
+    "text": "กระท่อม"
+  },
+  {
+    "lang": "th",
+    "text": "กระทะ"
+  },
+  {
+    "lang": "th",
+    "text": "กระเทียม"
+  },
+  {
+    "lang": "th",
+    "text": "กระบอก"
+  },
+  {
+    "lang": "th",
+    "text": "กระบะ"
+  },
+  {
+    "lang": "th",
+    "text": "กระป๋อง"
+  },
+  {
+    "lang": "th",
+    "text": "กระปุก"
+  },
+  {
+    "lang": "th",
+    "text": "กระเป๋า"
+  },
+  {
+    "lang": "th",
+    "text": "กระเป๋าของฉันอยู่ข้างโต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "กระเป๋าหนักฉันจึงขอให้พ่อช่วย"
+  },
+  {
+    "lang": "th",
+    "text": "กระโปรง"
+  },
+  {
+    "lang": "th",
+    "text": "กระพือ"
+  },
+  {
+    "lang": "th",
+    "text": "กระเพาะ"
+  },
+  {
+    "lang": "th",
+    "text": "กระรอก"
+  },
+  {
+    "lang": "th",
+    "text": "กระรอกกระโดดข้ามกิ่งไม้"
+  },
+  {
+    "lang": "th",
+    "text": "กระแส"
+  },
+  {
+    "lang": "th",
+    "text": "กระแสน้ำในแม่น้ำไหลแรง"
+  },
+  {
+    "lang": "th",
+    "text": "กราบ"
+  },
+  {
+    "lang": "th",
+    "text": "กริ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "กรีด"
+  },
+  {
+    "lang": "th",
+    "text": "กรุณา"
+  },
+  {
+    "lang": "th",
+    "text": "กรุณารอสักครู่"
+  },
+  {
+    "lang": "th",
+    "text": "กลม"
+  },
+  {
+    "lang": "th",
+    "text": "กล้วย"
+  },
+  {
+    "lang": "th",
+    "text": "กล้วยหอม"
+  },
+  {
+    "lang": "th",
+    "text": "กล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "กล้อง"
+  },
+  {
+    "lang": "th",
+    "text": "กล่องข้าว"
+  },
+  {
+    "lang": "th",
+    "text": "กล่องใบนี้มีทรงสี่เหลี่ยม"
+  },
+  {
+    "lang": "th",
+    "text": "กลับ"
+  },
+  {
+    "lang": "th",
+    "text": "กลัว"
+  },
+  {
+    "lang": "th",
+    "text": "กล้า"
+  },
+  {
+    "lang": "th",
+    "text": "กลาง"
+  },
+  {
+    "lang": "th",
+    "text": "กลางคืน"
+  },
+  {
+    "lang": "th",
+    "text": "กลางทาง"
+  },
+  {
+    "lang": "th",
+    "text": "กลางวัน"
+  },
+  {
+    "lang": "th",
+    "text": "กลิ่น"
+  },
+  {
+    "lang": "th",
+    "text": "กลืน"
+  },
+  {
+    "lang": "th",
+    "text": "กลุ่ม"
+  },
+  {
+    "lang": "th",
+    "text": "กวัก"
+  },
+  {
+    "lang": "th",
+    "text": "กว่า"
+  },
+  {
+    "lang": "th",
+    "text": "กวาง"
+  },
+  {
+    "lang": "th",
+    "text": "กว้าง"
+  },
+  {
+    "lang": "th",
+    "text": "กวาด"
+  },
+  {
+    "lang": "th",
+    "text": "กองไฟให้แสงสว่าง"
+  },
+  {
+    "lang": "th",
+    "text": "ก้อนเมฆ"
+  },
+  {
+    "lang": "th",
+    "text": "ก้อนเมฆดูคล้ายกระต่าย"
+  },
+  {
+    "lang": "th",
+    "text": "ก้อนหิน"
+  },
+  {
+    "lang": "th",
+    "text": "ก้อนหินวางอยู่ริมลำธาร"
+  },
+  {
+    "lang": "th",
+    "text": "ก่อสร้าง"
+  },
+  {
+    "lang": "th",
+    "text": "กังวล"
+  },
+  {
+    "lang": "th",
+    "text": "กา"
+  },
+  {
+    "lang": "th",
+    "text": "กาบินอยู่บนฟ้า"
+  },
+  {
+    "lang": "th",
+    "text": "การช่วยกันเก็บของมีประโยชน์ต่อทุกคน"
+  },
+  {
+    "lang": "th",
+    "text": "การช่วยกันทำงานเสริมสร้างความร่วมมือ"
+  },
+  {
+    "lang": "th",
+    "text": "การ์ด"
+  },
+  {
+    "lang": "th",
+    "text": "การบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "การบ้านนี้ใช้เวลาประมาณสิบนาที"
+  },
+  {
+    "lang": "th",
+    "text": "กิน"
+  },
+  {
+    "lang": "th",
+    "text": "กุญแจ"
+  },
+  {
+    "lang": "th",
+    "text": "เก็บ"
+  },
+  {
+    "lang": "th",
+    "text": "เก็บของ"
+  },
+  {
+    "lang": "th",
+    "text": "เกม"
+  },
+  {
+    "lang": "th",
+    "text": "เกรง"
+  },
+  {
+    "lang": "th",
+    "text": "เกลี้ยง"
+  },
+  {
+    "lang": "th",
+    "text": "เกลียว"
+  },
+  {
+    "lang": "th",
+    "text": "เกลือ"
+  },
+  {
+    "lang": "th",
+    "text": "เก้าอี้"
+  },
+  {
+    "lang": "th",
+    "text": "แก้ว"
+  },
+  {
+    "lang": "th",
+    "text": "แกว่ง"
+  },
+  {
+    "lang": "th",
+    "text": "แก้วนี้ร้อนจึงยังไม่จับ"
+  },
+  {
+    "lang": "th",
+    "text": "โกรธ"
+  },
+  {
+    "lang": "th",
+    "text": "ใกล้"
+  },
+  {
+    "lang": "th",
+    "text": "ไก่"
+  },
+  {
+    "lang": "th",
+    "text": "ไก่เดินอยู่ในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "ไก่ย่าง"
+  },
+  {
+    "lang": "th",
+    "text": "ไกล"
+  },
+  {
+    "lang": "th",
+    "text": "ไกว"
+  },
+  {
+    "lang": "th",
+    "text": "ขนม"
+  },
+  {
+    "lang": "th",
+    "text": "ขนมปัง"
+  },
+  {
+    "lang": "th",
+    "text": "ขนมปังแผ่นนี้กรอบ"
+  },
+  {
+    "lang": "th",
+    "text": "ขนุน"
+  },
+  {
+    "lang": "th",
+    "text": "ขยะ"
+  },
+  {
+    "lang": "th",
+    "text": "ขยัน"
+  },
+  {
+    "lang": "th",
+    "text": "ขยับ"
+  },
+  {
+    "lang": "th",
+    "text": "ขรึม"
+  },
+  {
+    "lang": "th",
+    "text": "ขรุขระ"
+  },
+  {
+    "lang": "th",
+    "text": "ขลาด"
+  },
+  {
+    "lang": "th",
+    "text": "ขลุ่ย"
+  },
+  {
+    "lang": "th",
+    "text": "ขวด"
+  },
+  {
+    "lang": "th",
+    "text": "ขวัญ"
+  },
+  {
+    "lang": "th",
+    "text": "ขวา"
+  },
+  {
+    "lang": "th",
+    "text": "ขวาง"
+  },
+  {
+    "lang": "th",
+    "text": "ขว้าง"
+  },
+  {
+    "lang": "th",
+    "text": "ขวาน"
+  },
+  {
+    "lang": "th",
+    "text": "ขอโทษ"
+  },
+  {
+    "lang": "th",
+    "text": "ขอโทษที่ฉันทำของตก"
+  },
+  {
+    "lang": "th",
+    "text": "ขอบคุณ"
+  },
+  {
+    "lang": "th",
+    "text": "ขอบคุณค่ะ"
+  },
+  {
+    "lang": "th",
+    "text": "ขอบคุณที่คุณช่วยอธิบาย"
+  },
+  {
+    "lang": "th",
+    "text": "ขอบคุณที่แจ้งให้ฉันทราบ"
+  },
+  {
+    "lang": "th",
+    "text": "ขอบคุณที่แบ่งขนมให้ฉัน"
+  },
+  {
+    "lang": "th",
+    "text": "ขอบใบไม้มีรอยหยัก"
+  },
+  {
+    "lang": "th",
+    "text": "ขัน"
+  },
+  {
+    "lang": "th",
+    "text": "ขา"
+  },
+  {
+    "lang": "th",
+    "text": "ข้าง"
+  },
+  {
+    "lang": "th",
+    "text": "ข้าม"
+  },
+  {
+    "lang": "th",
+    "text": "ข้าว"
+  },
+  {
+    "lang": "th",
+    "text": "ข้าวโพด"
+  },
+  {
+    "lang": "th",
+    "text": "ข้าวสวย"
+  },
+  {
+    "lang": "th",
+    "text": "ข้าวเหนียว"
+  },
+  {
+    "lang": "th",
+    "text": "เขียน"
+  },
+  {
+    "lang": "th",
+    "text": "แขวน"
+  },
+  {
+    "lang": "th",
+    "text": "ไข่"
+  },
+  {
+    "lang": "th",
+    "text": "ไข่ต้ม"
+  },
+  {
+    "lang": "th",
+    "text": "ไขว้"
+  },
+  {
+    "lang": "th",
+    "text": "ครบ"
+  },
+  {
+    "lang": "th",
+    "text": "ครอบ"
+  },
+  {
+    "lang": "th",
+    "text": "ครอบครัว"
+  },
+  {
+    "lang": "th",
+    "text": "ครอบครัวกินอาหารด้วยกัน"
+  },
+  {
+    "lang": "th",
+    "text": "ครอบครัวของฉันช่วยกันเก็บบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ครอบครัวฉลองวันเกิดด้วยกัน"
+  },
+  {
+    "lang": "th",
+    "text": "ครอบครัวประชุมเรื่องทริปวันหยุด"
+  },
+  {
+    "lang": "th",
+    "text": "ครั้ง"
+  },
+  {
+    "lang": "th",
+    "text": "ครับ"
+  },
+  {
+    "lang": "th",
+    "text": "ครัว"
+  },
+  {
+    "lang": "th",
+    "text": "คราด"
+  },
+  {
+    "lang": "th",
+    "text": "คราบ"
+  },
+  {
+    "lang": "th",
+    "text": "ครีม"
+  },
+  {
+    "lang": "th",
+    "text": "ครึ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "ครู"
+  },
+  {
+    "lang": "th",
+    "text": "ครูเขียนคำใหม่บนกระดาน"
+  },
+  {
+    "lang": "th",
+    "text": "ครูช่วยแปลคำภาษาอังกฤษ"
+  },
+  {
+    "lang": "th",
+    "text": "ครูช่วยอธิบายคำที่ฉันไม่เข้าใจ"
+  },
+  {
+    "lang": "th",
+    "text": "คลอง"
+  },
+  {
+    "lang": "th",
+    "text": "คล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "คลาน"
+  },
+  {
+    "lang": "th",
+    "text": "คลาย"
+  },
+  {
+    "lang": "th",
+    "text": "คล้าย"
+  },
+  {
+    "lang": "th",
+    "text": "คลื่น"
+  },
+  {
+    "lang": "th",
+    "text": "คลุก"
+  },
+  {
+    "lang": "th",
+    "text": "คลุม"
+  },
+  {
+    "lang": "th",
+    "text": "ควัน"
+  },
+  {
+    "lang": "th",
+    "text": "คว้า"
+  },
+  {
+    "lang": "th",
+    "text": "ควาน"
+  },
+  {
+    "lang": "th",
+    "text": "ความ"
+  },
+  {
+    "lang": "th",
+    "text": "ความจริง"
+  },
+  {
+    "lang": "th",
+    "text": "ควาย"
+  },
+  {
+    "lang": "th",
+    "text": "ควายกำลังกินหญ้าในทุ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "คว่ำ"
+  },
+  {
+    "lang": "th",
+    "text": "คอมพิวเตอร์"
+  },
+  {
+    "lang": "th",
+    "text": "คะ"
+  },
+  {
+    "lang": "th",
+    "text": "ค่ะ"
+  },
+  {
+    "lang": "th",
+    "text": "ค้างคาว"
+  },
+  {
+    "lang": "th",
+    "text": "ค้างคาวบินออกหากินตอนค่ำ"
+  },
+  {
+    "lang": "th",
+    "text": "คำ"
+  },
+  {
+    "lang": "th",
+    "text": "ค่ำ"
+  },
+  {
+    "lang": "th",
+    "text": "คำตอบ"
+  },
+  {
+    "lang": "th",
+    "text": "คำถาม"
+  },
+  {
+    "lang": "th",
+    "text": "คำถามของครูกระตุ้นให้ฉันคิด"
+  },
+  {
+    "lang": "th",
+    "text": "คำนี้หมายถึงการแบ่งของให้กัน"
+  },
+  {
+    "lang": "th",
+    "text": "คำปลอบช่วยให้เพื่อนมีขวัญดีขึ้น"
+  },
+  {
+    "lang": "th",
+    "text": "คิดถึง"
+  },
+  {
+    "lang": "th",
+    "text": "คุณ"
+  },
+  {
+    "lang": "th",
+    "text": "คุณครู"
+  },
+  {
+    "lang": "th",
+    "text": "คุณครูเขียนคำบนกระดานดำ"
+  },
+  {
+    "lang": "th",
+    "text": "คุณครูคะ คำนี้อ่านว่าอะไร"
+  },
+  {
+    "lang": "th",
+    "text": "คุณครูอธิบายวิธีเล่นเกม"
+  },
+  {
+    "lang": "th",
+    "text": "คุณตาดูขรึมแต่ใจดี"
+  },
+  {
+    "lang": "th",
+    "text": "คุณตายิ้มเมื่อฉันสังเกตผมหงอก"
+  },
+  {
+    "lang": "th",
+    "text": "คุณตาหว่านเมล็ดผักในแปลง"
+  },
+  {
+    "lang": "th",
+    "text": "คุณยายเก็บสร้อยไว้ในกล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "คุณยายใช้เนื้อมะพร้าวทำขนม"
+  },
+  {
+    "lang": "th",
+    "text": "คุณยายถักผ้าพันคอไว้ใช้หน้าหนาว"
+  },
+  {
+    "lang": "th",
+    "text": "คุณยายเล่านิทานให้ฉันฟัง"
+  },
+  {
+    "lang": "th",
+    "text": "คุณยายอ่านนิทานให้หลานฟัง"
+  },
+  {
+    "lang": "th",
+    "text": "คุณหมอถามฉันว่าเจ็บตรงไหน"
+  },
+  {
+    "lang": "th",
+    "text": "เคี้ยว"
+  },
+  {
+    "lang": "th",
+    "text": "แคล่วคล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "ใคร"
+  },
+  {
+    "lang": "th",
+    "text": "ใครอยากอ่านนิทานกับฉันบ้าง"
+  },
+  {
+    "lang": "th",
+    "text": "ง่วง"
+  },
+  {
+    "lang": "th",
+    "text": "เงาะ"
+  },
+  {
+    "lang": "th",
+    "text": "จมูก"
+  },
+  {
+    "lang": "th",
+    "text": "จมูกของฉันได้กลิ่นดอกไม้"
+  },
+  {
+    "lang": "th",
+    "text": "จริง"
+  },
+  {
+    "lang": "th",
+    "text": "จ้ะ"
+  },
+  {
+    "lang": "th",
+    "text": "จับ"
+  },
+  {
+    "lang": "th",
+    "text": "จาน"
+  },
+  {
+    "lang": "th",
+    "text": "จิ้งจอก"
+  },
+  {
+    "lang": "th",
+    "text": "จิ้งจอกเดินผ่านพุ่มไม้"
+  },
+  {
+    "lang": "th",
+    "text": "จิงโจ้"
+  },
+  {
+    "lang": "th",
+    "text": "จิงโจ้กระโดดไปข้างหน้า"
+  },
+  {
+    "lang": "th",
+    "text": "เจ็บ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉลอง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉลาด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉลาม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉัน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกดกริ่งหน้าบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกระซิบบอกแม่ว่าอยากดื่มน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกระโดดข้ามเส้นบนพื้น"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกราบคุณยายในวันสงกรานต์"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกลับเข้าบ้านก่อนค่ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกลับบ้านหลังเลิกเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกลัวเสียงดังจึงบอกแม่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกล้าถามเมื่อไม่เข้าใจ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกังวลจึงขอคุยกับคุณครู"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกำมือเป็นหมัดแล้วคลายออก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินกล้วย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินกล้วยหอมเป็นอาหารว่าง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินขนมปังกับไข่ต้ม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินข้าวกับไข่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินข้าวในจานจนเกลี้ยง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินข้าวโพดต้ม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินไข่ต้ม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินแตงโมหลังอาหาร"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันกินอาหารกลางวันที่บ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเก็บของที่ขวางทางเดิน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเก็บของในห้องให้เรียบร้อย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเก็บของเล่นในกล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเก็บของเล่นหลังเล่นเสร็จ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเก็บของหลังเล่นเสร็จ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเก็บดินสอในกระเป๋า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเก็บเสื้อในตู้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเกรงว่าจะรบกวนเวลาพักของคุณยาย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแกะเงาะใส่ถ้วย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันโกรธจึงขอพักก่อนคุย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขยันฝึกอ่านวันละนิด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขยับเก้าอี้ให้เพื่อนนั่ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขว้างลูกบอลผ้านุ่มลงตะกร้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขอความช่วยเหลือจากผู้ใหญ่ที่ไว้ใจ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขอนั่งตรงนี้ได้ไหม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขอไปห้องน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขอฟังคำนี้อีกครั้ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขอหยิบยืมสีจากเพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันขอให้คุณครูอ่านคำนี้อีกครั้ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันข้ามสะพานพร้อมพ่อ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเขียนคำใหม่ลงในสมุด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเขียนชื่อของฉัน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเขียนชื่อบนสมุด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแขวนผ้าเช็ดตัวหลังใช้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแขวนผ้าเช็ดตัวให้แห้ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันคลายเชือกที่ผูกแน่น"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันคลุกข้าวกับไข่ในจาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันคว้ากระเป๋าก่อนออกจากบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันควานหายางลบในกระเป๋า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันคว่ำแก้วบนที่พักจาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันคาดเข็มขัดเมื่อขึ้นรถยนต์"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันคิดถึงคุณยาย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเคี้ยวอาหารก่อนกลืน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเคี้ยวอาหารให้ดีก่อนกลืน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันง่วงจึงเตรียมเข้านอน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันจดศัพท์ใหม่ลงในสมุด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันจัดผ้าห่มบนเตียงนอน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันจัดหนังสือตามหมวด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันจัดหมอนบนเตียง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันจับลูกบอลด้วยมือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเจ็บมือจึงบอกพ่อ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันชวนเพื่อนอ่านนิทาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยกวาดพื้นห้อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยตากผ้าที่ซักแล้ว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยถูพื้นห้อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยเพื่อนสร้างบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยแม่เก็บของ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยแม่ล้างผัก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยรดน้ำในแปลงผัก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันช่วยล้างจานหลังอาหาร"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันชอบวาดรูปต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันชอบอ่านหนังสือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันชี้มือไปทางขวา"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเช็ดคราบน้ำบนโต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเช็ดมือด้วยผ้าสะอาด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเช็ดเหงื่อบนหน้าผาก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้กรรไกรตัดกระดาษ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้กุญแจเปิดหีบ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้ขันตักน้ำล้างเท้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้คอมพิวเตอร์พิมพ์เรื่องสั้น"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้ช้อนตักข้าว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้ดินสอเขียนชื่อ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้ผ้าเช็ดเหงื่อหลังวิ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้ไม้บรรทัดขีดเส้นใต้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้ยางลบแก้คำที่เขียนผิด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้ส้อมจิ้มผลไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้สีเทียนวาดดอกไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้สีเหลืองระบายดวงอาทิตย์"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้หมอนหนุนศีรษะ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้หลักการนับทีละหนึ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้หวีจัดผมหลังตื่นนอน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใช้อินเทอร์เน็ตค้นข้อมูลกับแม่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันซื้อสมุดที่ร้านค้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันซื่อสัตย์และคืนเงินที่เก็บได้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดีใจที่ได้พบเพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดึงผ้าห่มคลุมตัว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดื่มนมหนึ่งแก้ว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดื่มน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดื่มน้ำจากแก้ว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดื่มน้ำเมื่อรู้สึกกระหาย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดูชื่อเรื่องที่หน้าปก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดูทางจากแผนที่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดูเวลาจากนาฬิกา"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันดูหมายเลขห้องเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเดินไปหาเพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเดินเลี่ยงหลุมบนทางเดิน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเดินออกห่างจากควัน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันตกใจเมื่อได้ยินประตูปิดดัง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันตรวจชื่อก่อนส่งงาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันตักน้ำแกงใส่ถ้วย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันตักน้ำใส่ถัง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันติดกระดุมเสื้อ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันตื่นเมื่อได้ยินเสียงนาฬิกา"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเตะลูกบอลในสนาม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเติมน้ำดื่มก่อนออกจากบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเติมน้ำลงในกระบอกน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเติมน้ำลงในขวด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแต่งตัวเตรียมไปโรงเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันถอดรองเท้าก่อนเข้าบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันถอยห่างจากจุดที่อันตราย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันถือถุงนี้ไหว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันทบทวนคำศัพท์กับแม่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันทำการ์ดวันเกิดให้เพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันทำการบ้านแล้วเก็บสมุด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันทำงานกับเพื่อนในกลุ่ม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเทน้ำใส่แก้ว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเทน้ำใส่แก้วอย่างระวัง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันนอนบนเตียง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันนั่งบนเก้าอี้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันนั่งให้หลังสบาย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันนับดินสอได้ครบห้าแท่ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันนับเหรียญก่อนซื้อขนม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันบอกคุณครูว่าฉันแพ้อาหารอะไร"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันบอกแม่ได้ว่าตอนนี้มีอารมณ์อย่างไร"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันบอกแม่เมื่อเห็นเลือดที่แผล"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันบอกเรื่องจริงกับคุณครู"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันบีบยาสีฟันลงบนแปรง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเบื่อจึงลองเปลี่ยนกิจกรรม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแบ่งขนมให้เพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแบ่งปันของเล่นกับเพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแบ่งสับปะรดให้เพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแบ่งสีเทียนให้น้อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปรับเสียงให้เบาลง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปรับแสงหน้าจอให้พอดี"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปลอบเพื่อนที่กำลังเศร้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปล่อยมือจากราวเมื่อยืนมั่นคงแล้ว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปลูกต้นไม้ในดิน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปลูกผักในกระถาง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปลูกผักในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปวดท้องจึงบอกแม่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปอกกล้วยก่อนกิน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปอกไข่ต้มใส่จาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปอกเปลือกกล้วยก่อนกิน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปิดประตูเบา ๆ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปิดพัดลมก่อนออกจากห้อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปิดไฟในห้องนอนก่อนเข้านอน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันปิดไฟเพื่อประหยัดพลังงาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเปลี่ยนเสื้อที่เปียก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเปิดประตูบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเปิดไฟให้ห้องสว่าง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเปิดหนังสือหน้าแรก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเปิดหน้าต่างรับลม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแปรงฟันก่อนเข้านอน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันไปโรงเรียนกับพ่อ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันผลักประตูเบา ๆ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันฝึกอ่านทุกวัน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันพกกระติกน้ำไปโรงเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันพกร่มในหน้าฝน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันพกร่มเพราะอาจมีฝน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันพร้อมไปโรงเรียนแล้ว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันพลิกหน้าหนังสืออย่างเบามือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันพับผ้าเก็บเข้าตู้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันพิมพ์ชื่อของตัวเอง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันฟังครูเป่าขลุ่ย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันฟังเสียงนกร้อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันภูมิใจที่ฝึกอ่านจนคล่องขึ้น"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันมองดาวบนท้องฟ้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันมองเห็นดาวในเวลากลางคืน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันมีดินสอหนึ่งแท่ง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันมีดินสอหลายสี"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันมีตาสองข้าง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันไม่จับหนามของกุหลาบ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันไม่พูดแทรกขณะที่เพื่อนเล่าเรื่อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันยกมือเมื่อมีคำถาม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันยินดีช่วยเพื่อนเก็บของ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันยิ้มให้เพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันยืนด้วยขาสองข้าง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแยกกระป๋องลงถังรีไซเคิล"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันแยกขยะลงถังให้ถูกประเภท"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันรดน้ำต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันรดน้ำต้นไม้ตอนเช้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันรอให้รถจอดก่อนขึ้น"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันรออีกห้านาที"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันระวังไม่เหยียบของเล่น"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันรักคนในครอบครัว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเรียงคำให้เป็นประโยค"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเรียนศิลปะในวันจันทร์"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันลองสะกดคำว่ากล้วย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างกล่องข้าวหลังใช้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างแตงกวาก่อนกิน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างแปรงสีฟันหลังใช้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างพู่กันหลังวาดรูป"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างมือก่อนกินข้าว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างมือก่อนกินอาหาร"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างมือด้วยสบู่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างหน้าหลังตื่นนอน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันล้างหลอดที่ใช้ซ้ำได้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเล่นเกมกับเพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเล่นตัวต่อกับเพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเล่าความจริงให้แม่ฟัง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเลือกผลไม้ใส่จาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวางข้าวบนจาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวางแจกันกลางโต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวางไม้บรรทัดให้ตรง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวางริบบิ้นไขว้กันเป็นรูปกากบาท"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวางหนังสือบนโต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวางหมอนบนเตียง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวาดดาวบนกระดาษ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวาดรูปในตอนบ่าย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันวิ่งเล่นในสนาม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเศร้าใจจึงขอคุยกับแม่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเศร้าเมื่อเพื่อนย้ายบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันสนุกกับการต่อบล็อก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันสบายใจเมื่อได้คุยกับแม่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันสร้างปราสาททราย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันสวมเสื้อชูชีพเมื่อขึ้นเรือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันสวมเสื้อสีฟ้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเสียใจที่ทำของเพื่อนตก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่น้ำแกงในถ้วย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่ผักลงในตะกร้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่รองเท้าก่อนออกจากบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่เสื้อเพิ่มเมื่อรู้สึกหนาว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่เสื้อสีฟ้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่หนังสือลงในกระเป๋าใบใหญ่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่หน้ากากเมื่อผู้ใหญ่แนะนำ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่หมวกกันแดด"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันใส่หมวกกันน็อกก่อนซ้อนรถจักรยานยนต์"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหงายฝ่ามือให้ครูดู"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหมุนฝาขวดให้ปิดสนิท"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหยอดเหรียญลงกระปุกออมสิน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหย่อนจดหมายลงในตู้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหยิบดินสอจากกล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหยุดเมื่อได้ยินสัญญาณ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหยุดหยอกเมื่อเพื่อนไม่ชอบ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหลีกทางให้ผู้สูงอายุ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหลีกเลี่ยงทางที่มีน้ำขัง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหวังว่าจะอ่านนิทานได้เอง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหวีผมหน้ากระจก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันหิวจึงบอกแม่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเห็นรุ้งกินน้ำหลังฝนตก"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเห็นรูปกวางในหนังสือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเห็นรูปฉลามในหนังสือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเห็นรูปหนูในนิทาน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเห็นเรือในทะเล"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเห็นหินริมทาง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเหนื่อยจึงนั่งพักก่อน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเหยียดแขนก่อนเริ่มยืดตัว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันเหลือขนมไว้ให้พี่"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันให้ผู้ใหญ่ช่วยดูแผล"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันไหว้คุณตาเมื่อไปถึงบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอยากอ่านนิทานอีกเล่ม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอยู่ที่บ้านกับคุณยาย"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอยู่บ้านกับครอบครัว"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านคำเดิมได้คล่องขึ้น"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านนิทานทีละหน้า"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านนิทานสามเล่มในสัปดาห์นี้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านนิทานเสริมจากบทเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านเพื่อเพิ่มความรู้"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านเรื่องหมูป่าในหนังสือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านหนังสือ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านหนังสือกับพ่อ"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอ่านหมายเหตุใต้ตาราง"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอาบน้ำหลังกลับจากสนาม"
+  },
+  {
+    "lang": "th",
+    "text": "ฉันอิ่มแล้วจึงหยุดกิน"
+  },
+  {
+    "lang": "th",
+    "text": "ชมพู่"
+  },
+  {
+    "lang": "th",
+    "text": "ช่วย"
+  },
+  {
+    "lang": "th",
+    "text": "ช่วยพูดช้าลงหน่อยได้ไหม"
+  },
+  {
+    "lang": "th",
+    "text": "ช้อน"
+  },
+  {
+    "lang": "th",
+    "text": "ชอบ"
+  },
+  {
+    "lang": "th",
+    "text": "ชั่วโมง"
+  },
+  {
+    "lang": "th",
+    "text": "ชา"
+  },
+  {
+    "lang": "th",
+    "text": "ช้าง"
+  },
+  {
+    "lang": "th",
+    "text": "ช่างก่อสร้างบ้านให้แข็งแรง"
+  },
+  {
+    "lang": "th",
+    "text": "ช้างใช้งวงหยิบอาหาร"
+  },
+  {
+    "lang": "th",
+    "text": "ชาม"
+  },
+  {
+    "lang": "th",
+    "text": "ชายหนุ่มช่วยคุณยายถือของ"
+  },
+  {
+    "lang": "th",
+    "text": "ชาวนาปลูกข้าวในนา"
+  },
+  {
+    "lang": "th",
+    "text": "เช็ด"
+  },
+  {
+    "lang": "th",
+    "text": "เช้า"
+  },
+  {
+    "lang": "th",
+    "text": "เชิญ"
+  },
+  {
+    "lang": "th",
+    "text": "เชิญนั่งตรงนี้ได้เลย"
+  },
+  {
+    "lang": "th",
+    "text": "เชือกรองเท้าหลุดฉันจึงผูกใหม่"
+  },
+  {
+    "lang": "th",
+    "text": "เชือกเส้นนี้ยาวกว่าเส้นนั้น"
+  },
+  {
+    "lang": "th",
+    "text": "ซัก"
+  },
+  {
+    "lang": "th",
+    "text": "ซ้าย"
+  },
+  {
+    "lang": "th",
+    "text": "ซื่อสัตย์"
+  },
+  {
+    "lang": "th",
+    "text": "ญาติ"
+  },
+  {
+    "lang": "th",
+    "text": "ดอกทานตะวันบานในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "ดอกไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ดอกไม้บานในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "ดอกไม้ปลอมทำจากกระดาษ"
+  },
+  {
+    "lang": "th",
+    "text": "ดอกไม้มีกลิ่นหอม"
+  },
+  {
+    "lang": "th",
+    "text": "ดอกหญ้าขึ้นเป็นกระจุกริมทาง"
+  },
+  {
+    "lang": "th",
+    "text": "ดาบวิเศษ"
+  },
+  {
+    "lang": "th",
+    "text": "ดาว"
+  },
+  {
+    "lang": "th",
+    "text": "ดิน"
+  },
+  {
+    "lang": "th",
+    "text": "ดินสอ"
+  },
+  {
+    "lang": "th",
+    "text": "ดีใจ"
+  },
+  {
+    "lang": "th",
+    "text": "ดื่ม"
+  },
+  {
+    "lang": "th",
+    "text": "เด็ก"
+  },
+  {
+    "lang": "th",
+    "text": "เด็กทุกคนผลัดกันเล่นของเล่น"
+  },
+  {
+    "lang": "th",
+    "text": "เด็กหญิงกับเด็กชายช่วยกันปลูกต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "เดิน"
+  },
+  {
+    "lang": "th",
+    "text": "ได้จ้ะ ฉันจะช่วยเก็บของ"
+  },
+  {
+    "lang": "th",
+    "text": "ได้ไหม"
+  },
+  {
+    "lang": "th",
+    "text": "ตกใจ"
+  },
+  {
+    "lang": "th",
+    "text": "ต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ต้นไม้มีใบสีเขียว"
+  },
+  {
+    "lang": "th",
+    "text": "ตรง"
+  },
+  {
+    "lang": "th",
+    "text": "ตรงไป"
+  },
+  {
+    "lang": "th",
+    "text": "ตรวจ"
+  },
+  {
+    "lang": "th",
+    "text": "ตรอก"
+  },
+  {
+    "lang": "th",
+    "text": "ตรา"
+  },
+  {
+    "lang": "th",
+    "text": "ตลาด"
+  },
+  {
+    "lang": "th",
+    "text": "ตอนเช้ามีหมอกบนภูเขา"
+  },
+  {
+    "lang": "th",
+    "text": "ตอนนี้"
+  },
+  {
+    "lang": "th",
+    "text": "ตอนนี้ฉันกำลังอ่านหนังสือ"
+  },
+  {
+    "lang": "th",
+    "text": "ต่อสู้"
+  },
+  {
+    "lang": "th",
+    "text": "ตะกร้า"
+  },
+  {
+    "lang": "th",
+    "text": "ตะกร้าใบนี้สานจากหวาย"
+  },
+  {
+    "lang": "th",
+    "text": "ตะเกียง"
+  },
+  {
+    "lang": "th",
+    "text": "ตะเกียงส่องแสงในกระท่อม"
+  },
+  {
+    "lang": "th",
+    "text": "ตัก"
+  },
+  {
+    "lang": "th",
+    "text": "ตั๊กแตน"
+  },
+  {
+    "lang": "th",
+    "text": "ตั๊กแตนกระโดดในทุ่งหญ้า"
+  },
+  {
+    "lang": "th",
+    "text": "ตัวละครที่ขลาดค่อย ๆ ฝึกความกล้า"
+  },
+  {
+    "lang": "th",
+    "text": "ตัวละครในนิทานแต่งตัวหล่อ"
+  },
+  {
+    "lang": "th",
+    "text": "ตา"
+  },
+  {
+    "lang": "th",
+    "text": "ตาก"
+  },
+  {
+    "lang": "th",
+    "text": "ตื่น"
+  },
+  {
+    "lang": "th",
+    "text": "ตู้"
+  },
+  {
+    "lang": "th",
+    "text": "ตู้เย็น"
+  },
+  {
+    "lang": "th",
+    "text": "เต่า"
+  },
+  {
+    "lang": "th",
+    "text": "เต่าเดินช้า ๆ"
+  },
+  {
+    "lang": "th",
+    "text": "เต่าทอง"
+  },
+  {
+    "lang": "th",
+    "text": "เต่าทองเกาะอยู่บนใบไม้"
+  },
+  {
+    "lang": "th",
+    "text": "เตียง"
+  },
+  {
+    "lang": "th",
+    "text": "เตียงนอน"
+  },
+  {
+    "lang": "th",
+    "text": "แตงกวา"
+  },
+  {
+    "lang": "th",
+    "text": "แต่งตัว"
+  },
+  {
+    "lang": "th",
+    "text": "แตงโม"
+  },
+  {
+    "lang": "th",
+    "text": "โต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "ถนน"
+  },
+  {
+    "lang": "th",
+    "text": "ถ้วย"
+  },
+  {
+    "lang": "th",
+    "text": "ถอด"
+  },
+  {
+    "lang": "th",
+    "text": "ถัง"
+  },
+  {
+    "lang": "th",
+    "text": "ถ้าฉันเหงาฉันจะคุยกับคนในบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ถ้าหลงทางฉันจะขอความช่วยเหลือ"
+  },
+  {
+    "lang": "th",
+    "text": "ถ้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ถึงเวลาเก็บของเล่นแล้ว"
+  },
+  {
+    "lang": "th",
+    "text": "ถู"
+  },
+  {
+    "lang": "th",
+    "text": "ทบทวน"
+  },
+  {
+    "lang": "th",
+    "text": "ทรง"
+  },
+  {
+    "lang": "th",
+    "text": "ทรัพย์"
+  },
+  {
+    "lang": "th",
+    "text": "ทรัพย์สิน"
+  },
+  {
+    "lang": "th",
+    "text": "ทราบ"
+  },
+  {
+    "lang": "th",
+    "text": "ทราย"
+  },
+  {
+    "lang": "th",
+    "text": "ทรุด"
+  },
+  {
+    "lang": "th",
+    "text": "ทรุดโทรม"
+  },
+  {
+    "lang": "th",
+    "text": "ทะเล"
+  },
+  {
+    "lang": "th",
+    "text": "ทาง"
+  },
+  {
+    "lang": "th",
+    "text": "ทางเดินขรุขระจึงต้องเดินช้า ๆ"
+  },
+  {
+    "lang": "th",
+    "text": "ทางเท้า"
+  },
+  {
+    "lang": "th",
+    "text": "ทานตะวัน"
+  },
+  {
+    "lang": "th",
+    "text": "เท"
+  },
+  {
+    "lang": "th",
+    "text": "เที่ยง"
+  },
+  {
+    "lang": "th",
+    "text": "แทรก"
+  },
+  {
+    "lang": "th",
+    "text": "โทรศัพท์"
+  },
+  {
+    "lang": "th",
+    "text": "ไทร"
+  },
+  {
+    "lang": "th",
+    "text": "เธอ"
+  },
+  {
+    "lang": "th",
+    "text": "เธออยากเล่นด้วยกันไหม"
+  },
+  {
+    "lang": "th",
+    "text": "เธออยากอ่านหรือวาดรูป"
+  },
+  {
+    "lang": "th",
+    "text": "นก"
+  },
+  {
+    "lang": "th",
+    "text": "นกกระพือปีกก่อนบิน"
+  },
+  {
+    "lang": "th",
+    "text": "นกเกาะอยู่บนกิ่งไม้"
+  },
+  {
+    "lang": "th",
+    "text": "นกบินบนฟ้า"
+  },
+  {
+    "lang": "th",
+    "text": "นม"
+  },
+  {
+    "lang": "th",
+    "text": "น้อง"
+  },
+  {
+    "lang": "th",
+    "text": "น้องกำลังคลานบนเสื่อ"
+  },
+  {
+    "lang": "th",
+    "text": "น้องใส่กระโปรงสีฟ้า"
+  },
+  {
+    "lang": "th",
+    "text": "น้องหลับอยู่บนเตียง"
+  },
+  {
+    "lang": "th",
+    "text": "นอน"
+  },
+  {
+    "lang": "th",
+    "text": "นักเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "นักเรียนช่วยกันจัดโต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "นักสำรวจเดินเข้าไปในถ้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "นักสำรวจพบสมบัติในหีบ"
+  },
+  {
+    "lang": "th",
+    "text": "นา"
+  },
+  {
+    "lang": "th",
+    "text": "น้า"
+  },
+  {
+    "lang": "th",
+    "text": "นาที"
+  },
+  {
+    "lang": "th",
+    "text": "น้าพาฉันไปห้องสมุด"
+  },
+  {
+    "lang": "th",
+    "text": "นาฬิกา"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำค้างเกาะบนใบหญ้า"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำดื่ม"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำตก"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำตกไหลลงสู่แอ่งน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำตาล"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำในแก้วนี้เย็น"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำในแก้วหมดแล้ว"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำเป็นของเหลว"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำมัน"
+  },
+  {
+    "lang": "th",
+    "text": "น้ำไหลจากก๊อกลงอ่าง"
+  },
+  {
+    "lang": "th",
+    "text": "นิทาน"
+  },
+  {
+    "lang": "th",
+    "text": "ในนิทานมีเศรษฐีใจดีคนหนึ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "บทเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "บทเรียนวันนี้เกี่ยวกับพืช"
+  },
+  {
+    "lang": "th",
+    "text": "บ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "บ้านคุณป้าอยู่ไกลจากโรงเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "บ้านคุณยายอยู่ในตรอกเล็ก"
+  },
+  {
+    "lang": "th",
+    "text": "บ่าย"
+  },
+  {
+    "lang": "th",
+    "text": "เบื่อ"
+  },
+  {
+    "lang": "th",
+    "text": "แบ่งปัน"
+  },
+  {
+    "lang": "th",
+    "text": "ใบ"
+  },
+  {
+    "lang": "th",
+    "text": "ใบไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ใบไม้ปลิวตามลม"
+  },
+  {
+    "lang": "th",
+    "text": "ใบหญ้า"
+  },
+  {
+    "lang": "th",
+    "text": "ประชุม"
+  },
+  {
+    "lang": "th",
+    "text": "ประตู"
+  },
+  {
+    "lang": "th",
+    "text": "ประมาณ"
+  },
+  {
+    "lang": "th",
+    "text": "ประโยค"
+  },
+  {
+    "lang": "th",
+    "text": "ประโยชน์"
+  },
+  {
+    "lang": "th",
+    "text": "ประหยัด"
+  },
+  {
+    "lang": "th",
+    "text": "ปรับ"
+  },
+  {
+    "lang": "th",
+    "text": "ปรุง"
+  },
+  {
+    "lang": "th",
+    "text": "ปลอดภัย"
+  },
+  {
+    "lang": "th",
+    "text": "ปลอบ"
+  },
+  {
+    "lang": "th",
+    "text": "ปลอม"
+  },
+  {
+    "lang": "th",
+    "text": "ปล่อย"
+  },
+  {
+    "lang": "th",
+    "text": "ปลา"
+  },
+  {
+    "lang": "th",
+    "text": "ปลาทู"
+  },
+  {
+    "lang": "th",
+    "text": "ปลาย"
+  },
+  {
+    "lang": "th",
+    "text": "ปลายดินสอแหลมจึงต้องใช้อย่างระวัง"
+  },
+  {
+    "lang": "th",
+    "text": "ปลาว่ายอยู่ข้างปะการัง"
+  },
+  {
+    "lang": "th",
+    "text": "ปลาว่ายอยู่ในน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ปลูกผัก"
+  },
+  {
+    "lang": "th",
+    "text": "ปวด"
+  },
+  {
+    "lang": "th",
+    "text": "ปะการัง"
+  },
+  {
+    "lang": "th",
+    "text": "ป้า"
+  },
+  {
+    "lang": "th",
+    "text": "ปากกา"
+  },
+  {
+    "lang": "th",
+    "text": "ปากกาด้ามนี้มีหมึกสีน้ำเงิน"
+  },
+  {
+    "lang": "th",
+    "text": "ป้าชวนฉันเก็บผัก"
+  },
+  {
+    "lang": "th",
+    "text": "ปิด"
+  },
+  {
+    "lang": "th",
+    "text": "ปู่"
+  },
+  {
+    "lang": "th",
+    "text": "ปู่เล่าเรื่องสมัยก่อนให้ฉันฟัง"
+  },
+  {
+    "lang": "th",
+    "text": "เป็ด"
+  },
+  {
+    "lang": "th",
+    "text": "เป็ดว่ายน้ำในสระ"
+  },
+  {
+    "lang": "th",
+    "text": "เปลวไฟ"
+  },
+  {
+    "lang": "th",
+    "text": "เปลวไฟไหวอยู่บนเทียน"
+  },
+  {
+    "lang": "th",
+    "text": "เปลี่ยน"
+  },
+  {
+    "lang": "th",
+    "text": "เปลือก"
+  },
+  {
+    "lang": "th",
+    "text": "เปิด"
+  },
+  {
+    "lang": "th",
+    "text": "แปรงฟัน"
+  },
+  {
+    "lang": "th",
+    "text": "แปรงสีฟัน"
+  },
+  {
+    "lang": "th",
+    "text": "แปล"
+  },
+  {
+    "lang": "th",
+    "text": "แปลง"
+  },
+  {
+    "lang": "th",
+    "text": "ไปรษณีย์"
+  },
+  {
+    "lang": "th",
+    "text": "ผม"
+  },
+  {
+    "lang": "th",
+    "text": "ผมขอยืมดินสอครับ"
+  },
+  {
+    "lang": "th",
+    "text": "ผมพร้อมแล้วครับ"
+  },
+  {
+    "lang": "th",
+    "text": "ผลไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ผลัก"
+  },
+  {
+    "lang": "th",
+    "text": "ผัก"
+  },
+  {
+    "lang": "th",
+    "text": "ผ้า"
+  },
+  {
+    "lang": "th",
+    "text": "ผ้าเช็ดตัว"
+  },
+  {
+    "lang": "th",
+    "text": "ผ้าห่ม"
+  },
+  {
+    "lang": "th",
+    "text": "ผีเสื้อ"
+  },
+  {
+    "lang": "th",
+    "text": "ผีเสื้อบินหาดอกไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้กล้าใช้กุญแจเปิดหีบ"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้กล้าต่อสู้กับมังกรในเกม"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้กล้าถือดาบวิเศษ"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้กล้าถือโล่ทอง"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้ใหญ่"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้ใหญ่เก็บขวานให้พ้นมือเด็ก"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้ใหญ่ช่วยกันซ่อมบ้านที่ทรุดโทรม"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้ใหญ่ช่วยดูแลการใช้ยาของฉัน"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้ใหญ่ใช้มีดกรีดกล่องอย่างระมัดระวัง"
+  },
+  {
+    "lang": "th",
+    "text": "ผู้ใหญ่ใช้หมุดติดแผนที่บนกระดาน"
+  },
+  {
+    "lang": "th",
+    "text": "แผนที่"
+  },
+  {
+    "lang": "th",
+    "text": "แผล"
+  },
+  {
+    "lang": "th",
+    "text": "ฝน"
+  },
+  {
+    "lang": "th",
+    "text": "ฝนตกลงบนหลังคา"
+  },
+  {
+    "lang": "th",
+    "text": "ฝาขวดมีเกลียวสำหรับหมุนปิด"
+  },
+  {
+    "lang": "th",
+    "text": "ฝึก"
+  },
+  {
+    "lang": "th",
+    "text": "พรม"
+  },
+  {
+    "lang": "th",
+    "text": "พรวน"
+  },
+  {
+    "lang": "th",
+    "text": "พร้อม"
+  },
+  {
+    "lang": "th",
+    "text": "พริก"
+  },
+  {
+    "lang": "th",
+    "text": "พรุ่งนี้"
+  },
+  {
+    "lang": "th",
+    "text": "พรุ่งนี้ฉันจะไปหาคุณยาย"
+  },
+  {
+    "lang": "th",
+    "text": "พลิก"
+  },
+  {
+    "lang": "th",
+    "text": "พวกเราออกเดินทางตอนเช้า"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อ"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อกำลังหั่นผักในห้องครัว"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อไกวเปลให้น้อง"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อชงชาในถ้วย"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อช่วยกรอกชื่อในแบบฟอร์ม"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อช่วยฉันต่อบล็อก"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อใช้กล้องถ่ายรูปดอกไม้"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อใช้คราดรวบใบไม้"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อใช้ทัพพีตักข้าวสวย"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อใช้ปากกาเขียนชื่อ"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อใช้ฟิล์มปิดหน้าจอโทรศัพท์"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อซักเสื้อที่เปื้อนดิน"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อทาครีมกันแดดก่อนออกจากบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อปลูกต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อปลูกมะเขือในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อพรวนดินก่อนปลูกผัก"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อพาฉันไปรับคุณยายที่สนามบิน"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อใส่ดินลงในกระบะปลูกผัก"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อใส่น้ำมันลงในกระทะ"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อหมักไก่ก่อนนำไปปรุง"
+  },
+  {
+    "lang": "th",
+    "text": "พ่อหรี่ไฟก่อนนอน"
+  },
+  {
+    "lang": "th",
+    "text": "พัดลม"
+  },
+  {
+    "lang": "th",
+    "text": "พับ"
+  },
+  {
+    "lang": "th",
+    "text": "พิมพ์"
+  },
+  {
+    "lang": "th",
+    "text": "พี่"
+  },
+  {
+    "lang": "th",
+    "text": "พี่ช่วยฉันผูกเชือกรองเท้า"
+  },
+  {
+    "lang": "th",
+    "text": "พี่ส่งลูกบอลได้แคล่วคล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "พื้นดินตรงนั้นทรุดหลังฝนตก"
+  },
+  {
+    "lang": "th",
+    "text": "พู่กัน"
+  },
+  {
+    "lang": "th",
+    "text": "เพชร"
+  },
+  {
+    "lang": "th",
+    "text": "เพชรส่องประกายในหีบ"
+  },
+  {
+    "lang": "th",
+    "text": "เพนกวิน"
+  },
+  {
+    "lang": "th",
+    "text": "เพนกวินว่ายน้ำหาอาหาร"
+  },
+  {
+    "lang": "th",
+    "text": "เพราะ"
+  },
+  {
+    "lang": "th",
+    "text": "เพื่อน"
+  },
+  {
+    "lang": "th",
+    "text": "เพื่อนดูหงอยฉันจึงเข้าไปถาม"
+  },
+  {
+    "lang": "th",
+    "text": "เพื่อนมาหาฉัน"
+  },
+  {
+    "lang": "th",
+    "text": "เพื่อนมีความคิดสร้างสรรค์ในการวาดรูป"
+  },
+  {
+    "lang": "th",
+    "text": "เพื่อนเล่นบอลที่สนาม"
+  },
+  {
+    "lang": "th",
+    "text": "แพ้"
+  },
+  {
+    "lang": "th",
+    "text": "แพทย์"
+  },
+  {
+    "lang": "th",
+    "text": "ฟัง"
+  },
+  {
+    "lang": "th",
+    "text": "ฟิล์ม"
+  },
+  {
+    "lang": "th",
+    "text": "ไฟ"
+  },
+  {
+    "lang": "th",
+    "text": "ภูเขา"
+  },
+  {
+    "lang": "th",
+    "text": "ภูมิใจ"
+  },
+  {
+    "lang": "th",
+    "text": "มด"
+  },
+  {
+    "lang": "th",
+    "text": "มดเดินเป็นแถว"
+  },
+  {
+    "lang": "th",
+    "text": "มะเขือ"
+  },
+  {
+    "lang": "th",
+    "text": "มะนาว"
+  },
+  {
+    "lang": "th",
+    "text": "มะพร้าว"
+  },
+  {
+    "lang": "th",
+    "text": "มะม่วง"
+  },
+  {
+    "lang": "th",
+    "text": "มะม่วงสุกมีรสหวาน"
+  },
+  {
+    "lang": "th",
+    "text": "มะละกอ"
+  },
+  {
+    "lang": "th",
+    "text": "มังกร"
+  },
+  {
+    "lang": "th",
+    "text": "มังกรนอนในถ้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "มังกรในนิทานเฝ้าปราสาท"
+  },
+  {
+    "lang": "th",
+    "text": "มา"
+  },
+  {
+    "lang": "th",
+    "text": "ม้า"
+  },
+  {
+    "lang": "th",
+    "text": "ม้าวิ่งผ่านทุ่งหญ้า"
+  },
+  {
+    "lang": "th",
+    "text": "มีกระท่อมอยู่ใกล้สวน"
+  },
+  {
+    "lang": "th",
+    "text": "มีเมฆลอยอยู่เหนือภูเขา"
+  },
+  {
+    "lang": "th",
+    "text": "มีสะพานข้ามคลองใกล้บ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "มีหยดน้ำอยู่บนใบไม้"
+  },
+  {
+    "lang": "th",
+    "text": "มือ"
+  },
+  {
+    "lang": "th",
+    "text": "มื้อเย็นมีปลาทูกับผักต้ม"
+  },
+  {
+    "lang": "th",
+    "text": "เมฆ"
+  },
+  {
+    "lang": "th",
+    "text": "เมฆก้อนนี้คล้ายกระต่าย"
+  },
+  {
+    "lang": "th",
+    "text": "เมฆสีขาวลอยบนฟ้า"
+  },
+  {
+    "lang": "th",
+    "text": "เมตรเป็นหน่วยวัดความยาว"
+  },
+  {
+    "lang": "th",
+    "text": "เมล็ดพืชกระจายไปตามลม"
+  },
+  {
+    "lang": "th",
+    "text": "เมื่อเป็นหวัดฉันบอกผู้ใหญ่"
+  },
+  {
+    "lang": "th",
+    "text": "เมื่อวาน"
+  },
+  {
+    "lang": "th",
+    "text": "เมื่อวานฉันไปบ้านคุณยาย"
+  },
+  {
+    "lang": "th",
+    "text": "เมื่อหงุดหงิดฉันขอพักสักครู่"
+  },
+  {
+    "lang": "th",
+    "text": "แม่"
+  },
+  {
+    "lang": "th",
+    "text": "แม่กวักมือเรียกฉัน"
+  },
+  {
+    "lang": "th",
+    "text": "แม่กำลังทำอาหารในครัว"
+  },
+  {
+    "lang": "th",
+    "text": "แม่เก็บดินสอใส่กล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "แม่เก็บนมไว้ในตู้เย็น"
+  },
+  {
+    "lang": "th",
+    "text": "แม่แกะขนุนใส่จาน"
+  },
+  {
+    "lang": "th",
+    "text": "แมงมุม"
+  },
+  {
+    "lang": "th",
+    "text": "แมงมุมสร้างใยใต้กิ่งไม้"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ชวนลูกอ่านนิทาน"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใช้กระชอนกรองน้ำแกง"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใช้กระชอนตักเส้นก๋วยเตี๋ยว"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใช้โทรศัพท์โทรหาคุณตา"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใช้ผ้าคลุมตะกร้า"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใช้ผ้าสะอาดเช็ดโต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใช้ฝาชีครอบอาหาร"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ต้มแกงในหม้อ"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ตักข้าวจากหม้อหุงข้าว"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ถอดสร้อยคอก่อนว่ายน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ทอดไข่ในกระทะ"
+  },
+  {
+    "lang": "th",
+    "text": "แม่น้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "แม่บีบมะนาวลงในน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "แม่แบ่งไก่ย่างให้น้อง"
+  },
+  {
+    "lang": "th",
+    "text": "แม่แบ่งขนมให้ฉันครึ่งชิ้น"
+  },
+  {
+    "lang": "th",
+    "text": "แม่แบ่งส้มให้ฉัน"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ปรุงน้ำแกงก่อนยกลงจากเตา"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ปรุงหน่อไม้ให้สุกก่อนกิน"
+  },
+  {
+    "lang": "th",
+    "text": "แม่พาฉันไปซื้อผักที่ตลาด"
+  },
+  {
+    "lang": "th",
+    "text": "แม่พาฉันไปพบแพทย์"
+  },
+  {
+    "lang": "th",
+    "text": "แม่พาฉันไปโรงพยาบาล"
+  },
+  {
+    "lang": "th",
+    "text": "แมว"
+  },
+  {
+    "lang": "th",
+    "text": "แมวกินปลา"
+  },
+  {
+    "lang": "th",
+    "text": "แมวนอนบนเสื่อ"
+  },
+  {
+    "lang": "th",
+    "text": "แมวมีหนวดอยู่ข้างจมูก"
+  },
+  {
+    "lang": "th",
+    "text": "แมววิ่งหนีเสียงดัง"
+  },
+  {
+    "lang": "th",
+    "text": "แมวหมอบอยู่บนพรม"
+  },
+  {
+    "lang": "th",
+    "text": "แม่วางแหวนไว้ในกล่อง"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใส่กระเทียมในน้ำแกง"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใส่เกลือเพียงเล็กน้อย"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใส่แกงในชาม"
+  },
+  {
+    "lang": "th",
+    "text": "แม่ใส่น้ำตาลเล็กน้อยในขนม"
+  },
+  {
+    "lang": "th",
+    "text": "แม่หั่นมะละกอเป็นชิ้น"
+  },
+  {
+    "lang": "th",
+    "text": "แม่อ่านนิทานให้ฉันฟัง"
+  },
+  {
+    "lang": "th",
+    "text": "ไม้บรรทัด"
+  },
+  {
+    "lang": "th",
+    "text": "ไม่เป็นไรหรอกฉันรอได้"
+  },
+  {
+    "lang": "th",
+    "text": "ยา"
+  },
+  {
+    "lang": "th",
+    "text": "ย่า"
+  },
+  {
+    "lang": "th",
+    "text": "ยางลบ"
+  },
+  {
+    "lang": "th",
+    "text": "ยางลบหล่นใต้โต๊ะ"
+  },
+  {
+    "lang": "th",
+    "text": "ย่าชวนฉันรดน้ำต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ยาย"
+  },
+  {
+    "lang": "th",
+    "text": "ยายสอนฉันพับผ้า"
+  },
+  {
+    "lang": "th",
+    "text": "ยาสีฟัน"
+  },
+  {
+    "lang": "th",
+    "text": "ยินดี"
+  },
+  {
+    "lang": "th",
+    "text": "ยิ้ม"
+  },
+  {
+    "lang": "th",
+    "text": "เย็น"
+  },
+  {
+    "lang": "th",
+    "text": "รถ"
+  },
+  {
+    "lang": "th",
+    "text": "รถไฟ"
+  },
+  {
+    "lang": "th",
+    "text": "รถเมล์"
+  },
+  {
+    "lang": "th",
+    "text": "รถยนต์"
+  },
+  {
+    "lang": "th",
+    "text": "รองเท้า"
+  },
+  {
+    "lang": "th",
+    "text": "ร้อน"
+  },
+  {
+    "lang": "th",
+    "text": "ระวัง"
+  },
+  {
+    "lang": "th",
+    "text": "ระวังพื้นเปียกลื่นนะ"
+  },
+  {
+    "lang": "th",
+    "text": "ระหว่าง"
+  },
+  {
+    "lang": "th",
+    "text": "รัก"
+  },
+  {
+    "lang": "th",
+    "text": "รั้วนี้ทำจากเหล็ก"
+  },
+  {
+    "lang": "th",
+    "text": "ร้านค้า"
+  },
+  {
+    "lang": "th",
+    "text": "ร้านค้าอยู่ใกล้บ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ร้านหนังสืออยู่ทางซ้าย"
+  },
+  {
+    "lang": "th",
+    "text": "รุ้งกินน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "เรา"
+  },
+  {
+    "lang": "th",
+    "text": "เรากินข้าวเหนียวกับไก่ย่าง"
+  },
+  {
+    "lang": "th",
+    "text": "เรากินอาหารตอนเที่ยง"
+  },
+  {
+    "lang": "th",
+    "text": "เราข้ามถนนตรงทางข้าม"
+  },
+  {
+    "lang": "th",
+    "text": "เราข้ามสะพานไปหาสมบัติ"
+  },
+  {
+    "lang": "th",
+    "text": "เราคืนหนังสือในวันศุกร์"
+  },
+  {
+    "lang": "th",
+    "text": "เราช่วยกันเก็บของ"
+  },
+  {
+    "lang": "th",
+    "text": "เราช่วยกันดูทางกลับบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "เราช่วยกันดูแลทรัพย์สินของโรงเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "เราช่วยกันทำความสะอาดกรงนก"
+  },
+  {
+    "lang": "th",
+    "text": "เราช่วยกันสร้างบ้านจำลอง"
+  },
+  {
+    "lang": "th",
+    "text": "เราช่วยกันหาคำตอบ"
+  },
+  {
+    "lang": "th",
+    "text": "เราใช้สมองคิดคำตอบ"
+  },
+  {
+    "lang": "th",
+    "text": "เราดูแลทรัพย์ของครอบครัว"
+  },
+  {
+    "lang": "th",
+    "text": "เราเดินตรงไปจนถึงประตู"
+  },
+  {
+    "lang": "th",
+    "text": "เราเดินทางหนึ่งชั่วโมง"
+  },
+  {
+    "lang": "th",
+    "text": "เราเดินนานแล้วจึงหยุดพัก"
+  },
+  {
+    "lang": "th",
+    "text": "เราเดินบนทางเท้า"
+  },
+  {
+    "lang": "th",
+    "text": "เรานั่งอ่านหนังสือบนพรม"
+  },
+  {
+    "lang": "th",
+    "text": "เราปูเสื่อนั่งอ่านนิทาน"
+  },
+  {
+    "lang": "th",
+    "text": "เราไปเยี่ยมญาติในวันหยุด"
+  },
+  {
+    "lang": "th",
+    "text": "เราไปรอรถไฟที่สถานี"
+  },
+  {
+    "lang": "th",
+    "text": "เราฝึกคิดหาวิธีแก้ปัญหาอย่างฉลาด"
+  },
+  {
+    "lang": "th",
+    "text": "เราพูดกันอย่างสุภาพ"
+  },
+  {
+    "lang": "th",
+    "text": "เราไม่หลอกเพื่อนให้ตกใจ"
+  },
+  {
+    "lang": "th",
+    "text": "เรารอคุณตาที่สถานีรถไฟ"
+  },
+  {
+    "lang": "th",
+    "text": "เรารอรถเมล์ที่ป้าย"
+  },
+  {
+    "lang": "th",
+    "text": "เราเรียนรู้วิธีดูแลสัตว์"
+  },
+  {
+    "lang": "th",
+    "text": "เราล้างชมพู่ก่อนกิน"
+  },
+  {
+    "lang": "th",
+    "text": "เราเลี้ยวซ้ายตรงทางแยก"
+  },
+  {
+    "lang": "th",
+    "text": "เราเลือกทางเดินที่ปลอดภัย"
+  },
+  {
+    "lang": "th",
+    "text": "เราวางกระถางต้นไม้หน้าบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "เราแวะพักกลางทาง"
+  },
+  {
+    "lang": "th",
+    "text": "เราส่งการ์ดทางไปรษณีย์"
+  },
+  {
+    "lang": "th",
+    "text": "เราหลบแดดใต้ต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "เราเห็นต้นไทรใหญ่ในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "เรือ"
+  },
+  {
+    "lang": "th",
+    "text": "เรือแล่นไปตามแม่น้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "โรงพยาบาล"
+  },
+  {
+    "lang": "th",
+    "text": "โรงเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "ลม"
+  },
+  {
+    "lang": "th",
+    "text": "ลมทำให้เกิดคลื่นในทะเล"
+  },
+  {
+    "lang": "th",
+    "text": "ลมพัดใบไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ลมพัดใบไม้ไหว"
+  },
+  {
+    "lang": "th",
+    "text": "ล้าง"
+  },
+  {
+    "lang": "th",
+    "text": "ล้างมือ"
+  },
+  {
+    "lang": "th",
+    "text": "ลิง"
+  },
+  {
+    "lang": "th",
+    "text": "ลิงปีนต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "ลุง"
+  },
+  {
+    "lang": "th",
+    "text": "ลุงช่วยซ่อมรั้วบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "ลูก"
+  },
+  {
+    "lang": "th",
+    "text": "ลูกตุ้มนาฬิกาแกว่งไปมา"
+  },
+  {
+    "lang": "th",
+    "text": "ลูกบอล"
+  },
+  {
+    "lang": "th",
+    "text": "ลูกบอลมีรูปทรงกลม"
+  },
+  {
+    "lang": "th",
+    "text": "ลูกบอลอยู่ระหว่างเก้าอี้สองตัว"
+  },
+  {
+    "lang": "th",
+    "text": "เล่น"
+  },
+  {
+    "lang": "th",
+    "text": "เลี้ยว"
+  },
+  {
+    "lang": "th",
+    "text": "เลือด"
+  },
+  {
+    "lang": "th",
+    "text": "โล่ทอง"
+  },
+  {
+    "lang": "th",
+    "text": "วันจันทร์"
+  },
+  {
+    "lang": "th",
+    "text": "วันนี้"
+  },
+  {
+    "lang": "th",
+    "text": "วันนี้ฉันเรียนคำใหม่"
+  },
+  {
+    "lang": "th",
+    "text": "วันศุกร์"
+  },
+  {
+    "lang": "th",
+    "text": "วันเสาร์"
+  },
+  {
+    "lang": "th",
+    "text": "วันเสาร์ฉันช่วยพ่อรดน้ำต้นไม้"
+  },
+  {
+    "lang": "th",
+    "text": "วันอาทิตย์"
+  },
+  {
+    "lang": "th",
+    "text": "วันอาทิตย์เราไปเยี่ยมคุณยาย"
+  },
+  {
+    "lang": "th",
+    "text": "วัว"
+  },
+  {
+    "lang": "th",
+    "text": "วัวกินหญ้าในทุ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "วิ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "เวลา"
+  },
+  {
+    "lang": "th",
+    "text": "ศัพท์"
+  },
+  {
+    "lang": "th",
+    "text": "เศรษฐี"
+  },
+  {
+    "lang": "th",
+    "text": "เศร้า"
+  },
+  {
+    "lang": "th",
+    "text": "เศร้าใจ"
+  },
+  {
+    "lang": "th",
+    "text": "สถานี"
+  },
+  {
+    "lang": "th",
+    "text": "สนาม"
+  },
+  {
+    "lang": "th",
+    "text": "สนามบิน"
+  },
+  {
+    "lang": "th",
+    "text": "สนุก"
+  },
+  {
+    "lang": "th",
+    "text": "สบายใจ"
+  },
+  {
+    "lang": "th",
+    "text": "สบู่"
+  },
+  {
+    "lang": "th",
+    "text": "ส้ม"
+  },
+  {
+    "lang": "th",
+    "text": "สมบัติ"
+  },
+  {
+    "lang": "th",
+    "text": "สมอง"
+  },
+  {
+    "lang": "th",
+    "text": "สมุด"
+  },
+  {
+    "lang": "th",
+    "text": "สมุดเล่มนี้มีตราโรงเรียน"
+  },
+  {
+    "lang": "th",
+    "text": "สร้อย"
+  },
+  {
+    "lang": "th",
+    "text": "สร้อยคอ"
+  },
+  {
+    "lang": "th",
+    "text": "สร้าง"
+  },
+  {
+    "lang": "th",
+    "text": "สร้างสรรค์"
+  },
+  {
+    "lang": "th",
+    "text": "สวัสดี"
+  },
+  {
+    "lang": "th",
+    "text": "สวัสดีคุณครู"
+  },
+  {
+    "lang": "th",
+    "text": "สว่าง"
+  },
+  {
+    "lang": "th",
+    "text": "ส้อม"
+  },
+  {
+    "lang": "th",
+    "text": "สะกด"
+  },
+  {
+    "lang": "th",
+    "text": "สัตว์"
+  },
+  {
+    "lang": "th",
+    "text": "สับปะรด"
+  },
+  {
+    "lang": "th",
+    "text": "สัปดาห์"
+  },
+  {
+    "lang": "th",
+    "text": "สายว่าวกระตุกเมื่อมีลมแรง"
+  },
+  {
+    "lang": "th",
+    "text": "สีเทียน"
+  },
+  {
+    "lang": "th",
+    "text": "สุนัข"
+  },
+  {
+    "lang": "th",
+    "text": "สุนัขเฝ้าบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "เสริม"
+  },
+  {
+    "lang": "th",
+    "text": "เสริมสร้าง"
+  },
+  {
+    "lang": "th",
+    "text": "เสียงฟ้าร้องทำให้น้องหวาดกลัว"
+  },
+  {
+    "lang": "th",
+    "text": "เสียใจ"
+  },
+  {
+    "lang": "th",
+    "text": "เสือ"
+  },
+  {
+    "lang": "th",
+    "text": "เสื่อ"
+  },
+  {
+    "lang": "th",
+    "text": "เสื้อ"
+  },
+  {
+    "lang": "th",
+    "text": "เสือเดินอยู่ในป่า"
+  },
+  {
+    "lang": "th",
+    "text": "แสงแดด"
+  },
+  {
+    "lang": "th",
+    "text": "แสงแดดส่องผ่านหน้าต่าง"
+  },
+  {
+    "lang": "th",
+    "text": "ใส่"
+  },
+  {
+    "lang": "th",
+    "text": "หงอก"
+  },
+  {
+    "lang": "th",
+    "text": "หงอย"
+  },
+  {
+    "lang": "th",
+    "text": "หงาย"
+  },
+  {
+    "lang": "th",
+    "text": "หงุดหงิด"
+  },
+  {
+    "lang": "th",
+    "text": "หญ้า"
+  },
+  {
+    "lang": "th",
+    "text": "หญ้าในสนามมีสีเขียว"
+  },
+  {
+    "lang": "th",
+    "text": "หญิง"
+  },
+  {
+    "lang": "th",
+    "text": "หนวด"
+  },
+  {
+    "lang": "th",
+    "text": "หน่วย"
+  },
+  {
+    "lang": "th",
+    "text": "หนอน"
+  },
+  {
+    "lang": "th",
+    "text": "หนอนผีเสื้อกินใบไม้"
+  },
+  {
+    "lang": "th",
+    "text": "หน่อไม้"
+  },
+  {
+    "lang": "th",
+    "text": "หน่อย"
+  },
+  {
+    "lang": "th",
+    "text": "หนัก"
+  },
+  {
+    "lang": "th",
+    "text": "หนังสือ"
+  },
+  {
+    "lang": "th",
+    "text": "หนังสือเล่มนี้หนากว่าเล่มนั้น"
+  },
+  {
+    "lang": "th",
+    "text": "หนา"
+  },
+  {
+    "lang": "th",
+    "text": "หน้า"
+  },
+  {
+    "lang": "th",
+    "text": "หน้ากาก"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าจอ"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าต่าง"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าที่"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าที่ของฉันคือเก็บของเล่น"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าบ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าปก"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าผาก"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าฝน"
+  },
+  {
+    "lang": "th",
+    "text": "หนาม"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าร้อน"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าร้อนฉันชอบอยู่ใต้ร่มไม้"
+  },
+  {
+    "lang": "th",
+    "text": "หนาว"
+  },
+  {
+    "lang": "th",
+    "text": "หน้าหนาว"
+  },
+  {
+    "lang": "th",
+    "text": "หนี"
+  },
+  {
+    "lang": "th",
+    "text": "หนึ่ง"
+  },
+  {
+    "lang": "th",
+    "text": "หนุน"
+  },
+  {
+    "lang": "th",
+    "text": "หนุ่ม"
+  },
+  {
+    "lang": "th",
+    "text": "หนู"
+  },
+  {
+    "lang": "th",
+    "text": "หมด"
+  },
+  {
+    "lang": "th",
+    "text": "หมวก"
+  },
+  {
+    "lang": "th",
+    "text": "หมวกกันน็อก"
+  },
+  {
+    "lang": "th",
+    "text": "หมวด"
+  },
+  {
+    "lang": "th",
+    "text": "หมอ"
+  },
+  {
+    "lang": "th",
+    "text": "หม้อ"
+  },
+  {
+    "lang": "th",
+    "text": "หมอก"
+  },
+  {
+    "lang": "th",
+    "text": "หมอน"
+  },
+  {
+    "lang": "th",
+    "text": "หมอบ"
+  },
+  {
+    "lang": "th",
+    "text": "หม้อหุงข้าว"
+  },
+  {
+    "lang": "th",
+    "text": "หมัก"
+  },
+  {
+    "lang": "th",
+    "text": "หมัด"
+  },
+  {
+    "lang": "th",
+    "text": "หมา"
+  },
+  {
+    "lang": "th",
+    "text": "หมาย"
+  },
+  {
+    "lang": "th",
+    "text": "หมายเลข"
+  },
+  {
+    "lang": "th",
+    "text": "หมายเหตุ"
+  },
+  {
+    "lang": "th",
+    "text": "หมาวิ่งในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "หมาวิ่งเล่นในสวน"
+  },
+  {
+    "lang": "th",
+    "text": "หมี"
+  },
+  {
+    "lang": "th",
+    "text": "หมีเดินอยู่ในป่า"
+  },
+  {
+    "lang": "th",
+    "text": "หมึก"
+  },
+  {
+    "lang": "th",
+    "text": "หมุด"
+  },
+  {
+    "lang": "th",
+    "text": "หมุน"
+  },
+  {
+    "lang": "th",
+    "text": "หมู"
+  },
+  {
+    "lang": "th",
+    "text": "หมู่"
+  },
+  {
+    "lang": "th",
+    "text": "หมูกินอาหารในคอก"
+  },
+  {
+    "lang": "th",
+    "text": "หมู่นกบินกลับรัง"
+  },
+  {
+    "lang": "th",
+    "text": "หมู่บ้าน"
+  },
+  {
+    "lang": "th",
+    "text": "หมู่บ้านของฉันมีสนามเด็กเล่น"
+  },
+  {
+    "lang": "th",
+    "text": "หมูป่า"
+  },
+  {
+    "lang": "th",
+    "text": "หยด"
+  },
+  {
+    "lang": "th",
+    "text": "หยอก"
+  },
+  {
+    "lang": "th",
+    "text": "หย่อน"
+  },
+  {
+    "lang": "th",
+    "text": "หยัก"
+  },
+  {
+    "lang": "th",
+    "text": "หยาบ"
+  },
+  {
+    "lang": "th",
+    "text": "หยิบ"
+  },
+  {
+    "lang": "th",
+    "text": "หยิบยืม"
+  },
+  {
+    "lang": "th",
+    "text": "หยุด"
+  },
+  {
+    "lang": "th",
+    "text": "หยุดพัก"
+  },
+  {
+    "lang": "th",
+    "text": "หรอก"
+  },
+  {
+    "lang": "th",
+    "text": "หรี่"
+  },
+  {
+    "lang": "th",
+    "text": "หรือ"
+  },
+  {
+    "lang": "th",
+    "text": "หลง"
+  },
+  {
+    "lang": "th",
+    "text": "หลงทาง"
+  },
+  {
+    "lang": "th",
+    "text": "หล่น"
+  },
+  {
+    "lang": "th",
+    "text": "หลบ"
+  },
+  {
+    "lang": "th",
+    "text": "หล่อ"
+  },
+  {
+    "lang": "th",
+    "text": "หลอก"
+  },
+  {
+    "lang": "th",
+    "text": "หลอด"
+  },
+  {
+    "lang": "th",
+    "text": "หลัก"
+  },
+  {
+    "lang": "th",
+    "text": "หลัง"
+  },
+  {
+    "lang": "th",
+    "text": "หลับ"
+  },
+  {
+    "lang": "th",
+    "text": "หลาน"
+  },
+  {
+    "lang": "th",
+    "text": "หลาย"
+  },
+  {
+    "lang": "th",
+    "text": "หลีก"
+  },
+  {
+    "lang": "th",
+    "text": "หลีกเลี่ยง"
+  },
+  {
+    "lang": "th",
+    "text": "หลุด"
+  },
+  {
+    "lang": "th",
+    "text": "หลุม"
+  },
+  {
+    "lang": "th",
+    "text": "หวัง"
+  },
+  {
+    "lang": "th",
+    "text": "หวัด"
+  },
+  {
+    "lang": "th",
+    "text": "หวาด"
+  },
+  {
+    "lang": "th",
+    "text": "หวาน"
+  },
+  {
+    "lang": "th",
+    "text": "หว่าน"
+  },
+  {
+    "lang": "th",
+    "text": "หวาย"
+  },
+  {
+    "lang": "th",
+    "text": "หวี"
+  },
+  {
+    "lang": "th",
+    "text": "ห้อง"
+  },
+  {
+    "lang": "th",
+    "text": "ห้องครัว"
+  },
+  {
+    "lang": "th",
+    "text": "ห้องนอน"
+  },
+  {
+    "lang": "th",
+    "text": "ห้องน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "ห้องนี้กว้างพอให้เรานั่งเป็นวง"
+  },
+  {
+    "lang": "th",
+    "text": "หิน"
+  },
+  {
+    "lang": "th",
+    "text": "หิมะ"
+  },
+  {
+    "lang": "th",
+    "text": "หิมะปกคลุมพื้นดิน"
+  },
+  {
+    "lang": "th",
+    "text": "หิว"
+  },
+  {
+    "lang": "th",
+    "text": "เหงา"
+  },
+  {
+    "lang": "th",
+    "text": "เหงื่อ"
+  },
+  {
+    "lang": "th",
+    "text": "เหนื่อย"
+  },
+  {
+    "lang": "th",
+    "text": "เหยียด"
+  },
+  {
+    "lang": "th",
+    "text": "เหยียบ"
+  },
+  {
+    "lang": "th",
+    "text": "เหรียญ"
+  },
+  {
+    "lang": "th",
+    "text": "เหล็ก"
+  },
+  {
+    "lang": "th",
+    "text": "เหลว"
+  },
+  {
+    "lang": "th",
+    "text": "เหลือ"
+  },
+  {
+    "lang": "th",
+    "text": "เหลือง"
+  },
+  {
+    "lang": "th",
+    "text": "แหวน"
+  },
+  {
+    "lang": "th",
+    "text": "ใหญ่"
+  },
+  {
+    "lang": "th",
+    "text": "ไหล"
+  },
+  {
+    "lang": "th",
+    "text": "ไหว"
+  },
+  {
+    "lang": "th",
+    "text": "ไหว้"
+  },
+  {
+    "lang": "th",
+    "text": "อธิบาย"
+  },
+  {
+    "lang": "th",
+    "text": "อย่า"
+  },
+  {
+    "lang": "th",
+    "text": "อยาก"
+  },
+  {
+    "lang": "th",
+    "text": "อย่าง"
+  },
+  {
+    "lang": "th",
+    "text": "อย่าวิ่งใกล้ถนนนะ"
+  },
+  {
+    "lang": "th",
+    "text": "อยู่"
+  },
+  {
+    "lang": "th",
+    "text": "อร่อย"
+  },
+  {
+    "lang": "th",
+    "text": "ออกเดินทาง"
+  },
+  {
+    "lang": "th",
+    "text": "อันตราย"
+  },
+  {
+    "lang": "th",
+    "text": "อา"
+  },
+  {
+    "lang": "th",
+    "text": "อ่าน"
+  },
+  {
+    "lang": "th",
+    "text": "อาบน้ำ"
+  },
+  {
+    "lang": "th",
+    "text": "อารมณ์"
+  },
+  {
+    "lang": "th",
+    "text": "อาสอนฉันวาดรูป"
+  },
+  {
+    "lang": "th",
+    "text": "อาหาร"
+  },
+  {
+    "lang": "th",
+    "text": "อาหารจานนี้ใส่พริกน้อย"
+  },
+  {
+    "lang": "th",
+    "text": "อาหารที่เราช่วยกันทำอร่อยมาก"
+  },
+  {
+    "lang": "th",
+    "text": "อาหารผ่านลงไปในกระเพาะ"
+  },
+  {
+    "lang": "th",
+    "text": "อินทรี"
+  },
+  {
+    "lang": "th",
+    "text": "อินทรีบินอยู่เหนือภูเขา"
+  },
+  {
+    "lang": "th",
+    "text": "อินเทอร์เน็ต"
+  },
+  {
+    "lang": "th",
+    "text": "อิ่ม"
+  }
+]
