@@ -1,7 +1,7 @@
 name: Wordcraft natural speech assets
 on:
   push:
-    branches: ['feature/wordcraft-daily-1000']
+    branches: ['feature/wordcraft-cinematic-adventures']
     paths: ['tools/build-natural-speech.py', 'tools/wordcraft-speech-corpus.json', '.github/workflows/wordcraft-speech-build.yml']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   speech:
-    if: github.ref == 'refs/heads/feature/wordcraft-daily-1000'
+    if: github.ref == 'refs/heads/feature/wordcraft-cinematic-adventures'
     permissions:
       contents: write
       actions: read
@@ -51,7 +51,7 @@ jobs:
         if: hashFiles('tools/wordcraft-speech-corpus.json') != ''
         shell: bash
         run: |
-          current_head=$(git ls-remote origin refs/heads/feature/wordcraft-daily-1000 | cut -f1)
+          current_head=$(git ls-remote origin refs/heads/feature/wordcraft-cinematic-adventures | cut -f1)
           if [ "$current_head" != "$GITHUB_SHA" ]; then
             echo "A newer curriculum is queued; retain this build as a reusable artifact and cache."
             exit 0
@@ -61,7 +61,7 @@ jobs:
           git add wordcraft/speech-natural wordcraft/speech-manifest.js
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Build natural Thai and English teaching speech assets'
-          git push origin HEAD:refs/heads/feature/wordcraft-daily-1000
+          git push origin HEAD:refs/heads/feature/wordcraft-cinematic-adventures
       - uses: actions/upload-artifact@v4
         if: always()
         with:

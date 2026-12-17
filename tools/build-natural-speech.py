@@ -50,7 +50,8 @@ async def build(args):
             if failed.is_set():
                 raise RuntimeError("Speech build stopped after a service error")
             try:
-                if not target.exists():
+                generated = not target.exists()
+                if generated:
                     spoken_text = text if text[-1] in ".!?。ฯ" else text + "."
                     # The client owns the supported service protocol. Do not patch it.
                     temporary = target.with_suffix('.partial')
@@ -86,7 +87,8 @@ async def build(args):
                 records.append(record)
                 if len(records) % 50 == 0 or args.probe:
                     print(f"Built {len(records)}/{len(rows)}: {key}", flush=True)
-                await asyncio.sleep(.3)
+                if generated:
+                    await asyncio.sleep(.3)
             except Exception:
                 failed.set()
                 if target.exists() and target.stat().st_size < 1500:
