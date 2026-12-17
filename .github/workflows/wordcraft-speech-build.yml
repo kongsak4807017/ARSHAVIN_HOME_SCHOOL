@@ -2,7 +2,7 @@ name: Wordcraft natural speech assets
 on:
   push:
     branches: ['feature/wordcraft-cinematic-adventures']
-    paths: ['tools/build-natural-speech.py', 'tools/wordcraft-speech-corpus.json', '.github/workflows/wordcraft-speech-build.yml']
+    paths: ['tools/build-natural-speech.py', 'tools/wordcraft-spoken-text.py', 'tools/wordcraft-speech-corpus.json', '.github/workflows/wordcraft-speech-build.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install edge-tts==7.4.2 mutagen==1.47.0
+      - name: Verify literal identity and reviewed Thai spoken forms
+        run: python tests/wordcraft-spoken-text.test.py
       - uses: actions/cache/restore@v4
         id: speech-cache
         with:
@@ -51,16 +53,22 @@ jobs:
         if: hashFiles('tools/wordcraft-speech-corpus.json') != ''
         shell: bash
         run: |
-          current_head=$(git ls-remote origin refs/heads/feature/wordcraft-cinematic-adventures | cut -f1)
+          git fetch origin feature/wordcraft-cinematic-adventures
+          current_head=$(git rev-parse FETCH_HEAD)
           if [ "$current_head" != "$GITHUB_SHA" ]; then
-            echo "A newer curriculum is queued; retain this build as a reusable artifact and cache."
-            exit 0
+            if ! git diff --quiet "$GITHUB_SHA" "$current_head" -- tools/build-natural-speech.py tools/wordcraft-spoken-text.py tools/wordcraft-speech-corpus.json .github/workflows/wordcraft-speech-build.yml; then
+              echo "Speech inputs changed; retain this build as a reusable artifact and cache."
+              exit 0
+            fi
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add wordcraft/speech-natural wordcraft/speech-manifest.js
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Build natural Thai and English teaching speech assets'
+          if [ "$current_head" != "$GITHUB_SHA" ]; then
+            git rebase --onto "$current_head" "$GITHUB_SHA"
+          fi
           git push origin HEAD:refs/heads/feature/wordcraft-cinematic-adventures
       - uses: actions/upload-artifact@v4
         if: always()

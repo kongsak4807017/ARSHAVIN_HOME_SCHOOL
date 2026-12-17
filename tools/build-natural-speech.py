@@ -7,6 +7,7 @@ audio checks are not a human pronunciation review.
 import argparse
 import asyncio
 import hashlib
+import importlib.util
 import json
 import pathlib
 from datetime import datetime, timezone
@@ -16,11 +17,15 @@ from edge_tts.exceptions import ConnectionClosedBeforeAudio
 from mutagen.mp3 import MP3
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+_spoken_spec = importlib.util.spec_from_file_location("wordcraft_spoken_text", ROOT / "tools/wordcraft-spoken-text.py")
+spoken_helper = importlib.util.module_from_spec(_spoken_spec)
+_spoken_spec.loader.exec_module(spoken_helper)
 VOICES = {"th": "th-TH-PremwadeeNeural", "en": "en-US-AriaNeural"}
 RATE = "-8%"
 PROBE = [
     {"lang": "th", "text": text} for text in
-    ["กา", "ปลา", "กล้วย", "กรอบ", "ขวา", "หมา", "หนู", "เหนื่อย", "ฉันขอน้ำหน่อย"]
+    ["กา", "ปลา", "กล้วย", "กรอบ", "ขวา", "หมา", "หนู", "เหนื่อย", "ฉันขอน้ำหน่อย",
+     "4 หน่วย", "6 ชั่วโมง", "12 หน่วย", "นอนเวลา 20:30", "ตามหลัก 5R", "AI"]
 ] + [{"lang": "en", "text": text} for text in
      ["cat", "pig", "hen", "log", "Please help me.", "I would like some water."]]
 
@@ -44,8 +49,9 @@ async def build(args):
         lang, text = row["lang"], row["text"]
         if lang not in VOICES or not isinstance(text, str) or not text.strip():
             raise ValueError("Invalid speech corpus entry")
-        key = lang + "|" + text
-        token = hashlib.sha256((key + "|" + VOICES[lang] + "|" + RATE).encode()).hexdigest()[:24]
+        prepared = spoken_helper.prepare_spoken_text(lang, text)
+        key = prepared["key"]
+        token = spoken_helper.cache_token(prepared, VOICES[lang], RATE, "+0Hz")
         target = output / lang / (token + ".mp3")
         target.parent.mkdir(parents=True, exist_ok=True)
         async with semaphore:
@@ -54,7 +60,7 @@ async def build(args):
             try:
                 generated = not target.exists()
                 if generated:
-                    spoken_text = text if text[-1] in ".!?。ฯ" else text + "."
+                    spoken_text = prepared["synthesisText"]
                     # The client owns the supported service protocol. Do not patch it.
                     temporary = target.with_suffix('.partial')
                     for attempt in range(2):
@@ -81,6 +87,10 @@ async def build(args):
                 if duration < .35 or len(data) < 1500:
                     raise RuntimeError("Unexpectedly short or empty recording for " + key)
                 record = {"key": key, "lang": lang, "text": text, "voice": VOICES[lang],
+                          "spokenText": prepared["spokenText"], "synthesisText": prepared["synthesisText"],
+                          "normalizationVersion": prepared["normalizationVersion"],
+                          "normalizationRules": prepared["normalizationRules"],
+                          "normalizationChanges": prepared["normalizationChanges"],
                           "path": "speech-natural/" + lang + "/" + target.name,
                           "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                           "durationSeconds": round(duration, 4),
@@ -105,7 +115,7 @@ async def build(args):
     if len(records) != len(rows) or len({r["key"] for r in records}) != len(rows):
         raise RuntimeError("Incomplete or duplicate speech corpus")
     meta = {"schemaVersion": 2, "engine": "edge-tts", "clientVersion": "7.4.2", "voices": VOICES,
-            "rate": RATE, "pitch": "+0Hz", "recordings": len(records),
+            "rate": RATE, "pitch": "+0Hz", "recordings": len(records), "spokenTextRules": spoken_helper.VERSION,
             "generatedAt": datetime.now(timezone.utc).isoformat(),
             "humanPronunciationReviewed": False}
     (output / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

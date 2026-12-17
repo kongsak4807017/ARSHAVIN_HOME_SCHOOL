@@ -5,6 +5,7 @@ kept separate from the generator's provenance records.
 """
 import concurrent.futures
 import hashlib
+import importlib.util
 import json
 import pathlib
 import subprocess
@@ -12,6 +13,9 @@ import subprocess
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+_spoken_spec = importlib.util.spec_from_file_location("wordcraft_spoken_text", ROOT / "tools/wordcraft-spoken-text.py")
+spoken_helper = importlib.util.module_from_spec(_spoken_spec)
+_spoken_spec.loader.exec_module(spoken_helper)
 PACK = ROOT / "wordcraft/speech-natural"
 rows = json.loads((PACK / "audit.json").read_text(encoding="utf-8"))
 corpus = json.loads((ROOT / "tools/wordcraft-speech-corpus.json").read_text(encoding="utf-8"))
@@ -21,7 +25,11 @@ if len(rows) != len(expected) or {row["key"] for row in rows} != expected:
 
 
 def inspect(row):
-    token = hashlib.sha256((row["key"] + "|" + row["voice"] + "|-8%").encode()).hexdigest()[:24]
+    prepared = spoken_helper.prepare_spoken_text(row["lang"], row["text"])
+    token = spoken_helper.cache_token(prepared, row["voice"], "-8%", "+0Hz")
+    for field in ("key", "spokenText", "synthesisText", "normalizationVersion", "normalizationRules", "normalizationChanges"):
+        if row.get(field) != prepared[field]:
+            raise ValueError("Spoken input/provenance mismatch: " + row["key"] + " / " + field)
     if row["path"] != f"speech-natural/{row['lang']}/{token}.mp3" or row["sampleRate"] != 24000:
         raise ValueError("Language, voice or format metadata mismatch: " + row["key"])
     path = ROOT / "wordcraft" / row["path"]
@@ -56,6 +64,8 @@ summary = {
     "textLanguageAndSHA256Validated": True,
     "nonEmptyFiniteWaveforms": len(measurements),
     "sampleRate": 24000,
+    "spokenTextRulesValidated": spoken_helper.VERSION,
+    "normalizedReadings": sum(bool(row["normalizationChanges"]) for row in rows),
     "minimumActiveMilliseconds": min(row["activeMilliseconds"] for row in measurements),
     "maximumPeak": max(row["peak"] for row in measurements),
     "minimumRMS": min(row["rms"] for row in measurements),
