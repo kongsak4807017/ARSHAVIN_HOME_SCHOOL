@@ -1,5 +1,7 @@
 (()=>{
 'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
 const KEY='arshavin.maker.pulleysgears.v1';
 const state={pulley:false,gears:false,design:false,quiz:false};
 const $=s=>document.querySelector(s);

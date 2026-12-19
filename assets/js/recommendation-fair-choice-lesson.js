@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const KEY='arshavin.ai.recommendation.v1';
   const state={recommenderComplete:false,fairnessComplete:false,quizComplete:false};
   try{Object.assign(state,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{}

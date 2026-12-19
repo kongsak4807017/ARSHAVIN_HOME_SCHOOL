@@ -1,5 +1,19 @@
 # CONTENT SOURCES
 
+## 2026-12-19 — Android, local learning evidence and mobile accessibility
+
+Primary platform documentation used for this implementation (accessed 2026-12-19):
+
+1. Android Developers — Lock task mode: https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode — distinguish user-exitable screen pinning from DPC-allowlisted managed locking. No automatic provisioning is included.
+2. Android Developers — Load in-app content / WebViewAssetLoader: https://developer.android.com/develop/ui/views/layout/webapps/load-local-content — bundled HTTPS-origin content, same-origin resources and offline delivery.
+3. Android Developers — Access native APIs with JavaScript bridge: https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge — exact-origin WebMessage listener, main-frame validation, narrow commands and parent authorization.
+4. Android Developers — UsageStatsManager: https://developer.android.com/reference/android/app/usage/UsageStatsManager — device usage access is distinct from an in-app timer; this implementation does not request that permission or claim cross-app enforcement.
+5. Android Developers — Restrictions on starting activities from the background: https://developer.android.com/guide/components/activities/background-starts — an ordinary app cannot assume it can present a blocking activity over other apps.
+6. MDN — touch-action: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action — permit native page pinch in text/dialog regions while game movement regions handle their own gestures.
+7. W3C — WCAG 2.2: https://www.w3.org/TR/WCAG22/ — native controls, keyboard focus, readable feedback, reflow and reduced motion; no full WCAG certification is claimed.
+
+The review bank reuses the existing 104 curriculum-linked questions and the 52 lesson-level source lists. The 1→2→4 bounded review rule, retention limits and parent escape are product decisions, not claims about a proven pedagogical or clinical treatment. Reports describe observed submissions and assistance; they do not diagnose learning disorders or infer sensitive traits.
+
 All sources below were accessed on 2026-07-19 unless another date is stated.
 
 ## HB-01 — Sleep for a Ready Brain

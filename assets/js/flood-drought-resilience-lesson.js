@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const STORAGE_KEY='arshavin.environment.resilience.v1';
   const state=read();
   function read(){try{const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');return value&&typeof value==='object'?value:{}}catch{return{}}}

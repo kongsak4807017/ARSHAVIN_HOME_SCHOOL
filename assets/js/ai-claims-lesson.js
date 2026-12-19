@@ -1,4 +1,7 @@
+(()=>{
 'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
 
 const STORAGE_KEY = 'arshavin.ai.claims.v1';
 
@@ -123,3 +126,4 @@ document.querySelector('#ai-quiz').addEventListener('submit', event => {
 });
 
 showClaim();
+})();

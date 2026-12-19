@@ -1,5 +1,16 @@
 # DECISIONS
 
+## 2026-12-19 — Android family learning, evidence and focus boundaries
+
+- Keep one static HTML/CSS/vanilla-JS learning runtime for web and Android. Android loads bundled content through a local HTTPS origin; no child data is sent to servers.
+- Freeze profile ownership per loaded page. A stale tab cannot move a game save into another child's namespace. Preserve legacy anonymous saves instead of attributing them to a newly created profile.
+- Log explicit submitted answers with their original labels and evaluator result. Do not reconstruct historical attempts from existing scores. Retain whole-form timing as whole-form timing.
+- Parent policies are opt-in. Escalating review adds 1,2,4… up to the configured cap (maximum12 extras), retains completed answers, offers help and always provides parent escape.
+- Measure only foreground ARSHAVIN time. Screen pinning is optional and parent-started. Do not infer device-owner control, request unrelated app usage permissions, or auto-provision/reset the user's tablet.
+- Native PIN and platform credential recovery are separate from the web convenience PIN. Native privileged actions require parent authorization; a web correctness callback cannot silently release Android lock task.
+- Retained-history reports explicitly expose limits/dropped counts. PIN material and raw credentials are excluded from exports. The Android and PWA origins remain separate until an explicit supported migration is implemented.
+- Use one root worker registration for the launcher, family hub and lessons, with separate game-scoped workers. Offline whitelists contain only public runtime assets, never learner exports or parent credentials.
+
 ## 2026-11-02 — Canonical print artifacts are pre-rendered PDFs
 
 **Decision:** Student worksheet printing uses committed, pre-rendered A4 PDFs as the canonical print artifact. Worksheet HTML remains an accessible source/fallback.

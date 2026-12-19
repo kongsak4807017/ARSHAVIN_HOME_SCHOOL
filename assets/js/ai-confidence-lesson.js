@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const KEY='arshavin.ai.confidence.v1';
   const state={simulatorComplete:false,stakesComplete:false,quizComplete:false};
   try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)||'{}')); } catch {}

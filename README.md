@@ -1,5 +1,19 @@
 # ARSHAVIN HOME SCHOOL — แผนการเรียนรู้ ป.4
 
+## Android และโปรไฟล์การเรียนรู้ — 19 ธันวาคม 2569
+
+โครงการสำหรับพัฒนาต่ออยู่ที่ `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL` รวม native Android, เกมทั้งสอง, บทเรียนเดิม 52 บท, โปรไฟล์ในเครื่อง, ประวัติคำตอบ และ Parental Admin
+
+- **ทดลองเว็บ:** เปิด `START_ARSHAVIN.cmd` แล้วเข้า http://127.0.0.1:8080/family/index.html
+- **สร้าง/ตรวจ Android:** เปิด `BUILD_ANDROID.cmd` หรือ `npm run android:verify` แล้ว `npm run android:check-apk`
+- **ไฟล์ติดตั้งทดสอบ:** `android/app/build/outputs/apk/debug/app-debug.apk` — debug APK, Android 8.0 ขึ้นไป
+- **คู่มือเริ่มใช้และรับช่วง:** [ANDROID_APP_HANDOFF_TH.md](docs/ANDROID_APP_HANDOFF_TH.md)
+- [ระบบโปรไฟล์และผู้ปกครอง](docs/FAMILY_PROFILES_TH.md) · [Android และข้อจำกัดการล็อก](android/README.md) · [Mobile UI และเสียง](docs/WORDCRAFT_MOBILE_UX_TH.md)
+
+เวลาฝึกนับเฉพาะ foreground ภายใน ARSHAVIN ผู้ปกครองเป็นผู้เปิดเอง ตอบผิดเพิ่มโจทย์แบบ 1 → 2 → 4 ภายในเพดาน พร้อมตัวช่วยและทางออกผู้ปกครอง การติดตั้ง APK รุ่นนี้ยังไม่บล็อกแอปอื่นทั้งเครื่อง และประวัติ PWA ไม่ย้ายเข้า APK อัตโนมัติ
+
+แก้ไฟล์เกมที่ใช้ใน offline whitelist แล้วรัน `npm run offline:build` และ `npm run offline:check` ก่อนสร้าง APK หรือเปิด PR ข้อมูลส่วนตัว/SDK/cache/APK ไม่ถูกนำเข้า Git
+
 ชุดแผนการเรียนรู้แบบบูรณาการภาษาไทย–อังกฤษ สำหรับบ้านเรียน ชั้นประถมศึกษาปีที่ 4
 
 ## รายวิชา

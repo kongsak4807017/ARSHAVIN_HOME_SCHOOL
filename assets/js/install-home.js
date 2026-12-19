@@ -5,7 +5,7 @@
   const status=document.getElementById('install-home-status');
   if(!button||!status)return;
   let deferred=null;
-  const installed=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const installed=()=>location.origin==='https://appassets.androidplatform.net'||window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   function update(){
     if(installed()){button.hidden=true;status.textContent='เปิดจากแอป ARSHAVIN HOME SCHOOL แล้ว';return;}
     button.hidden=!deferred;
@@ -19,6 +19,6 @@
     try{await prompt.prompt();const choice=await prompt.userChoice;if(choice?.outcome!=='accepted')status.textContent='ยังไม่ได้ติดตั้ง สามารถลองใหม่จากเมนู Chrome ได้';else status.textContent='กำลังติดตั้ง ARSHAVIN HOME SCHOOL…';}
     catch{status.textContent='Chrome ไม่สามารถเปิดหน้าติดตั้งได้ ลองเมนู ⋮ → ติดตั้งแอป';}
   });
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{status.textContent='ไม่สามารถเตรียมแอปออฟไลน์ได้ ตรวจการเชื่อมต่อแล้วโหลดใหม่';}));
+  if(location.origin!=='https://appassets.androidplatform.net'&&'serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).catch(()=>{status.textContent='ไม่สามารถเตรียมแอปออฟไลน์ได้ ตรวจการเชื่อมต่อแล้วโหลดใหม่';}));
   update();
 })();

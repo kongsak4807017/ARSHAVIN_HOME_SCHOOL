@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ARSHAVIN HOME SCHOOL</string>
+    <string name="brand_name" translatable="false">ARSHAVIN</string>
+    <string name="pin_no_device_credential">เครื่องนี้ยังไม่มีรหัสล็อก Android จึงใช้กู้ PIN ไม่ได้ ผู้ปกครองสามารถเพิ่มรหัสล็อกเครื่องใน Settings แล้วลองใหม่</string>
+    <string name="pin_retry_after">ลองใหม่ใน %1$d วินาที หรือใช้รหัสล็อก Android เพื่อกู้ PIN</string>
+    <string name="pin_validation">กรอกตัวเลข 6–12 หลัก</string>
+    <string name="pin_match">กรอก PIN ตัวเลข 6–12 หลักให้ตรงกันทั้งสองช่อง</string>
+    <string name="pin_save_failed">บันทึก PIN ไม่สำเร็จ ยังไม่เปิดโหมดล็อก กรุณาลองอีกครั้ง</string>
+    <string name="web_recover">หน้าเกมหยุดทำงาน แตะเพื่อเปิดหน้าโปรไฟล์ใหม่\nเมนูผู้ปกครองด้านบนยังใช้ได้</string>
+</resources>

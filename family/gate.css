@@ -1,0 +1,54 @@
+/* Learning checkpoint: a large-text, finite adventure with reachable parent exit. */
+.family-gate{--gate-paper:#fff8e4;--gate-ink:#20372c;--gate-green:#245d46;--gate-gold:#ffe29a;box-sizing:border-box;width:min(780px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:0;border:4px solid #20372c;border-radius:20px;background:var(--gate-paper);color:var(--gate-ink);font:clamp(19px,2.3vw,24px)/1.5 'Noto Sans Thai',system-ui,sans-serif;box-shadow:0 16px 0 #112d2155,0 24px 80px #0006;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain}
+.family-gate:not([open]){display:none}
+.family-gate[open]{display:flex;flex-direction:column}
+.family-gate::backdrop{background:#112d21ce}
+.family-gate *{box-sizing:border-box}
+.family-gate header{padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#daf1c1;flex:none;border-bottom:3px solid var(--gate-ink)}
+.family-gate header h2{font-size:1.1em;line-height:1.35;margin:0}
+.family-gate header small{display:block;font-size:.65em;letter-spacing:.04em}
+.family-gate button,.family-gate input{font:inherit;line-height:1.4;min-height:48px;min-width:48px}
+.family-gate button{cursor:pointer;border:2px solid var(--gate-ink);border-radius:10px;background:#fffef8;color:var(--gate-ink);padding:9px 12px;box-shadow:0 3px 0 #20372c66;white-space:normal}
+.family-gate button:hover{background:#fff0b8}
+.family-gate button:focus-visible,.family-gate input:focus-visible{outline:4px solid #176da8;outline-offset:3px}
+.family-gate button:disabled{cursor:default;opacity:.65}
+.family-gate .gate-parent{font-size:.72em;background:#fff8e4;flex:none}
+.gate-body{padding:14px 20px;overflow:auto;min-height:0;overscroll-behavior:contain}
+.gate-progress{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.8em}
+.gate-progress progress{flex:1;min-width:100px;height:20px;accent-color:var(--gate-green)}
+.gate-scene{display:flex;align-items:center;justify-content:center;gap:15px;margin:10px 0;padding:8px;border:2px dashed #638265;border-radius:12px;background:linear-gradient(#d8effd 60%,#cbe5a8 60%);font-size:1.65em}
+.gate-scene .gate-hero{filter:drop-shadow(3px 3px 0 #56784e77)}
+.gate-scene[data-win=true] .gate-hero{animation:gate-hop .3s ease-out}
+.gate-prompt{font-size:1.05em;line-height:1.5;margin:10px 0 15px;overflow-wrap:anywhere}
+.gate-options{display:grid;gap:10px}
+.gate-options button{text-align:left;width:100%;padding:12px;font-size:1em}
+.gate-options .gate-guided{border:3px solid #286f42;background:#e3f5c9}
+.gate-hint{padding:12px;border-left:5px solid #bc8521;background:#fff0bd;border-radius:6px;font-size:.87em}
+.gate-status{margin:8px 0;min-height:1.5em;font-size:.86em;overflow-wrap:anywhere}
+.gate-status[data-correct=true]{color:#1d683e;font-weight:700}
+.gate-status[data-correct=false]{color:#763c24}
+.family-gate footer{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px;background:#f0e7cd;border-top:2px solid #627858}
+.family-gate footer .gate-next{margin-left:auto;background:var(--gate-green);color:white;font-weight:700;min-width:180px}
+.family-gate .gate-help{font-size:.8em}
+.gate-parent-form label{display:grid;gap:8px;margin:12px 0;font-weight:700}
+.gate-parent-form input{width:min(100%,340px);padding:10px;border:2px solid #46644c;border-radius:10px;background:white}
+.gate-parent-form p{font-size:.85em}
+.gate-parent-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.gate-small{font-size:.7em;margin:6px 0;color:#485645}
+@media(max-width:540px){
+ .family-gate{width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);border-width:3px;font-size:21px;border-radius:14px}
+ .family-gate header{padding:9px 12px;gap:6px}
+ .gate-body{padding:10px 13px}.family-gate footer{padding:8px 12px}
+ .gate-scene{margin:6px 0;font-size:1.35em}.family-gate footer .gate-next{min-width:140px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .family-gate{width:min(1000px,calc(100vw - 12px));max-height:calc(100dvh - 12px);font-size:20px}
+ .family-gate header{padding:5px 12px}.family-gate header small{display:none}
+ .gate-body[data-question=true]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px 16px}
+ .gate-progress{grid-column:1/-1}.gate-scene{display:none}.gate-prompt{grid-column:1;margin:4px 0}.gate-options{grid-column:2;grid-row:2/5;gap:6px}
+ .gate-status,.gate-hint{grid-column:1}.family-gate footer{padding:6px 12px}
+ .gate-options button{padding:7px 10px}
+}
+@media(prefers-reduced-motion:reduce){.gate-scene .gate-hero{animation:none!important}}
+@keyframes gate-hop{50%{transform:translateY(-10px)}}
+@media print{.family-gate{display:none!important}}

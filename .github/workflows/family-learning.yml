@@ -1,0 +1,71 @@
+name: Family learning and Android web runtime
+
+on:
+  pull_request:
+    paths:
+      - 'family/**'
+      - 'android/**'
+      - 'wordcraft/**'
+      - 'world/**'
+      - 'subjects/**'
+      - 'assets/js/**'
+      - 'tests/**'
+      - 'tools/**'
+      - '*.html'
+      - '*sw.js'
+      - 'service-worker.js'
+      - 'package*.json'
+      - '.gitattributes'
+      - '.github/workflows/family-learning.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  family-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Verify committed offline whitelist
+        run: node tools/build-wordcraft-cache.mjs --check
+      - name: Game, profile, timer and preview unit tests
+        run: node --test --test-concurrency=2 tests/family-*.test.mjs tests/wordcraft-*.test.mjs tests/world.test.mjs
+      - name: Original lesson and worksheet source regressions
+        run: node --test --test-concurrency=2 tests/*static-checks.mjs
+      - name: Profile admin, timer and 52 lesson forms
+        run: |
+          node tests/family-browser.mjs
+          node tests/family-gate-browser.mjs
+          node tests/family-lessons-browser.mjs
+      - name: Game history, mobile actions and offline navigation
+        run: |
+          node tests/family-wordcraft-browser.mjs
+          node tests/family-world-browser.mjs
+          node tests/wordcraft-mobile-ui.mjs
+          node tests/family-offline-browser.mjs
+      - name: Save browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-learning-evidence
+          path: |
+            qa/family-android/**/*.png
+            qa/family-lessons/*.json
+            qa/family-lessons/*.png
+            qa/family-wordcraft/*.json
+            qa/family-wordcraft/*.png
+            qa/family-offline/*.json
+            qa/wordcraft-mobile/*.json
+            qa/wordcraft-mobile/*.png
+          if-no-files-found: warn
+          retention-days: 7

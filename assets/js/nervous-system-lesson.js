@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const STORAGE_KEY = 'arshavin.humanbody.nervous.v1';
   const state = { signalComplete: false, safetyComplete: false, quizComplete: false };
   function readSaved(){try{const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');if(value&&typeof value==='object'){state.signalComplete=Boolean(value.signalComplete);state.safetyComplete=Boolean(value.safetyComplete);state.quizComplete=Boolean(value.quizComplete)}}catch{}}

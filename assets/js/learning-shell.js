@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
   const LESSONS = [
     { id: 'HB-01', title: 'การนอนเพื่อสมองพร้อมเรียน · Sleep for a Ready Brain', href: '../../subjects/human-body/sleep-ready-brain.html', worksheetPdf: '../../worksheets/print/sleep-ready-brain.pdf', teacherGuide: '../../worksheets/teacher-guides/sleep-ready-brain-guide.html', storageKey: 'arshavin.sleep.lesson.v1', isComplete: data => Array.isArray(data.routine) && data.routine.length > 0 },
     { id: 'HB-02', title: 'ระบบโครงกระดูก ข้อต่อ และท่าทางที่ปลอดภัยกว่า · Bones, Joints and Safer Posture', href: '../../subjects/human-body/bones-joints-safer-posture.html', worksheetPdf: '../../worksheets/print/bones-joints-safer-posture.pdf', teacherGuide: '../../worksheets/teacher-guides/bones-joints-safer-posture-guide.html', storageKey: 'arshavin.humanbody.bones.v1', isComplete: data => Boolean(data.jointComplete && data.postureComplete && data.quizComplete) },

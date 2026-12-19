@@ -10,12 +10,28 @@ import { chromium } from 'playwright';
 // Reproduce the deployed pre-expansion release, including its actual worker,
 // cache manifest, normalizer and MP3s. CI checkout must use fetch-depth: 0.
 const BASE_SHA = '9a6b85882779b370a337912a0ddac0f3983fbdd3';
-const ASSET_RELEASE = 'cinematic-audio-v2';
+const ASSET_RELEASE = 'family-android-v1';
 const CONTENT_RELEASE = 'cinematic-v1';
 const SAVE_KEY = 'arshavin.wordcraft.save.v1';
 const BACKUP_KEY = SAVE_KEY + '.backup.' + CONTENT_RELEASE;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const baselineFiles = new Map();
+// Read the historical tree once. Per-file git processes make thousands of
+// audio requests exceed worker-install deadlines on Windows; bytes stay exact.
+const historicalArchive = execFileSync('git', ['-c', 'core.autocrlf=false', 'archive', '--format=tar', BASE_SHA, 'wordcraft'], {
+  cwd: root, maxBuffer: 128 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe']
+});
+for (let offset = 0; offset + 512 <= historicalArchive.length;) {
+  const header = historicalArchive.subarray(offset, offset + 512);
+  if (header.every(byte => byte === 0)) break;
+  const name = header.subarray(0, 100).toString().replace(/\0.*$/, '');
+  const prefix = header.subarray(345, 500).toString().replace(/\0.*$/, '');
+  const size = Number.parseInt(header.subarray(124, 136).toString().replace(/\0.*$/, '').trim() || '0', 8);
+  if (!Number.isSafeInteger(size) || size < 0 || offset + 512 + size > historicalArchive.length) throw Error('Invalid historical tar entry');
+  const type = String.fromCharCode(header[156]);
+  if (type === '0' || type === '\0') baselineFiles.set(prefix ? prefix + '/' + name : name, historicalArchive.subarray(offset + 512, offset + 512 + size));
+  offset += 512 + Math.ceil(size / 512) * 512;
+}
 function baselineFile(path) {
   if (!baselineFiles.has(path)) {
     baselineFiles.set(path, execFileSync('git', ['show', `${BASE_SHA}:${path}`], {
@@ -46,7 +62,8 @@ vm.runInContext(await readFile(resolve(root, 'wordcraft/speech-manifest.js'), 'u
 assert.equal(current.window.WORDCRAFT_SPEECH_META?.schemaVersion, 2, 'Natural pack is a release prerequisite');
 assert.equal(current.window.WORDCRAFT_SPEECH_META?.engine, 'edge-tts');
 const natural = current.window.WORDCRAFT_SPEECH;
-const heldClip = Object.values(natural).find(path => /^speech-natural\/(th|en)\/[a-f0-9]{24}\.mp3$/.test(path));
+// Hold an early cache request, independent of speech-map insertion order.
+const heldClip = newAssets.find(asset => /^speech-natural\/(th|en)\/[a-f0-9]{24}\.mp3$/.test(asset.path))?.path;
 assert.ok(heldClip, 'Natural pack has a recording to hold during installation');
 const brushPath = natural['en|brush'];
 assert.match(brushPath, /^speech-natural\/en\/[a-f0-9]{24}\.mp3$/);
@@ -80,7 +97,7 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const file = resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
     if (!file.startsWith(root.endsWith(sep) ? root : root + sep)) throw Error('Invalid path');
-    const relative = file.slice(root.length).replace(/^\//, '');
+    const relative = file.slice(root.length).split(sep).join('/').replace(/^\//, '');
     if (version === 'new' && relative === 'wordcraft/' + heldClip && !gateOpen) {
       heldRequestSeen();
       await installationGate;
@@ -126,7 +143,7 @@ async function assertNewRelease(tab) {
   const state = await tab.evaluate(() => ({ version: WordcraftGame.version,
     words: WORDCRAFT_CONTENT.words.length, sentences: WORDCRAFT_CONTENT.sentences.length,
     metadata: WORDCRAFT_SPEECH_META, voices: WordcraftGame.diagnostics().voices }));
-  assert.equal(state.version, '1.3.1-audio');
+  assert.equal(state.version, '1.4.0-family');
   assert.equal(state.words, 800); assert.equal(state.sentences, 200);
   assert.equal(state.metadata.schemaVersion, 2);
   assert.equal(state.voices.pack.qualified, true, 'The app accepts the actual recording metadata');

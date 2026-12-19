@@ -105,7 +105,7 @@
         const j = Math.floor(Math.random() * (i + 1));
         [order[i], order[j]] = [order[j], order[i]];
       }
-      this.lesson = { question, entity, choices: order, wrong: 0, hints: 0, reads: 0, done: false, phase: 'question', speechError: false, battle: { type: 'battle', entity, combatTier: tier, cinematicEffect: true, applied: false } };
+      this.lesson = { journal: root.ArshavinLearning?.begin('wordcraft-knowledge', question.id), question, entity, choices: order, wrong: 0, hints: 0, reads: 0, done: false, phase: 'question', speechError: false, battle: { type: 'battle', entity, combatTier: tier, cinematicEffect: true, applied: false } };
       if (entity?.species?.encounter === 'random' && !this.state.combat.encountered.includes(entity.speciesId)) {
         this.state.combat.encountered.push(entity.speciesId);
         this.options.save();
@@ -208,8 +208,10 @@
     }
     async answer(index) {
       const work = this.lesson;
-      if (!work || work.done || this.cinematic) return;
+      if (!work || work.done || this.cinematic || root.ArshavinGate?.isBlocking()) return;
+      if (!Number.isInteger(index) || index < 0 || index >= work.question.choices.length) return;
       this.stopReading();
+      root.ArshavinLearning?.record(work.journal, {prompt:work.question.prompt,given:work.question.choices[index],correctAnswer:work.question.choices[work.question.correctIndex],isCorrect:index===work.question.correctIndex,skill:work.question.subject,language:'th-en',hints:work.hints,assisted:work.hints>0});
       if (index !== work.question.correctIndex) {
         work.wrong++;
         this.audio.sfx('wrong');

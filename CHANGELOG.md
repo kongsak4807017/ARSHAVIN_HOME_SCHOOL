@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 2026-12-19 — Android family learning and mobile play
+
+### Added
+
+- Native Android development app with bundled learning assets, WebViewAssetLoader, scoped build tools, native parent PIN/recovery, optional screen pinning and parent-authorized file export.
+- Local family profiles, separate saves, parent policies and actual per-answer learning history with protected JSON/CSV exports.
+- Real-answer instrumentation for all 52 lesson quizzes (155 items), four Wordcraft learning modes and WORLD missions/reading; explicit whole-form duration scope.
+- Configurable foreground learning intervals and bounded 1→2→4 review additions, hints, reload recovery and parent exit.
+- One-click local preview/build launchers, reproducible asset inventory, APK signature/content verifier and family-runtime CI.
+
+### Changed
+
+- Mobile dialog actions remain in visible action trays; reading text can be enlarged to 150%; text/dialog areas permit pinch.
+- BGM arrangements vary with exploration/encounter/victory/calm, with stronger rhythmic accompaniment while preserving speech priority and saved volume/mute choices.
+- One canonical root service-worker policy replaces competing home registrations; Wordcraft's explicit hashed whitelist includes reviewed shared family dependencies.
+- Existing anonymous game saves remain separate. Android/PWA storage does not automatically migrate. Source files, public build assets and private exports remain distinct.
+
+### Boundaries
+
+- No device-wide usage monitor or cross-app blocker. Correct answers finish the in-app learning gate; Android screen pinning still has its own parent/system exit.
+- Debug APK, not a signed Play Store release. Physical Android gestures, TalkBack, speaker loudness and OS pinning require target-device testing.
+
 All notable interactive-web changes are recorded here.
 
 ## 2026-12-17 — Wordcraft 1.3.1 audio balance

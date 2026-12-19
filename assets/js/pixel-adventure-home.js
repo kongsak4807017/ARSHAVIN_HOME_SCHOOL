@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
 
   const cards = [...document.querySelectorAll('.lesson-card')];
   const filters = [...document.querySelectorAll('[data-biome]')];
