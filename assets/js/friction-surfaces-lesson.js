@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const KEY='arshavin.maker.friction.v1';
   const state={comparisonComplete:false,designComplete:false,quizComplete:false};
   function read(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');if(saved&&typeof saved==='object')Object.assign(state,saved)}catch{}}

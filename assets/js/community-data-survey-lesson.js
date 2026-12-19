@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const KEY='arshavin.citizenship.data.v1';
   const state={surveyComplete:false,reportComplete:false,quizComplete:false};
   const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return{}}};

@@ -1,5 +1,29 @@
 # DECISIONS
 
+## 2026-12-20 — Opt-in managed device learning gate
+
+- Implement the clarified cross-app requirement as an explicit Device Owner mini-DPC with system-bound DeviceAdminService. This supersedes the 19 December in-app-only boundary for managed installations only. Ordinary APK/PWA installations retain their existing in-app behavior.
+- Count observed interactive, unlocked screen time without reading other apps' names/content. Retain observed budget across restarts, expose monitoring gaps, pause during screen-off/keyguard/learning rounds and reported call/communication audio mode. Service rebinding is not a guarantee of uninterrupted OEM execution.
+- Keep Android keyguard credentials intact. A dedicated non-exported gate activity owns managed lock task; native question IDs/tokens/revisions, persisted receipts and completion checks authorize release. Public JavaScript/localStorage cannot assert success.
+- Preserve completed questions and cap extra practice at the parent-selected limit (maximum 12), with guided help and an independent native parent escape. Handle WebView failure and lock-task exit errors without removing parent controls.
+- Keep the native parent PIN separate from a child's Android unlock credential. Disable Android-credential recovery whenever this app is Device Owner; disclose that this development build has no separate parent recovery code.
+- Freeze the active learner while managed policy is enabled. Import native answers with original identity/timestamp/round and observed-active timing; ACK only durably stored, retained records. Missing profiles, conflicting receipts and quota errors remain visible and unacknowledged.
+- Reuse 104 curriculum-linked questions and packaged natural-speech recordings. Keep child data local; no overlay, Accessibility Service, Usage Access, automatic provisioning or reset.
+- Target Samsung Galaxy Tab A9+ used only by the child. Android 16 / One UI 8.0 is the parent's tentative report, not a device-read fact. Physical enrollment and any reset require a separate concrete, approved setup step after preflight.
+- Add native JVM/lint/build/artifact verification to CI alongside explicit bridge-mock browser checks. Do not label simulated tests as Android enforcement, Samsung, TalkBack or physical gesture evidence.
+
+
+## 2026-12-19 — Android family learning, evidence and focus boundaries
+
+- Keep one static HTML/CSS/vanilla-JS learning runtime for web and Android. Android loads bundled content through a local HTTPS origin; no child data is sent to servers.
+- Freeze profile ownership per loaded page. A stale tab cannot move a game save into another child's namespace. Preserve legacy anonymous saves instead of attributing them to a newly created profile.
+- Log explicit submitted answers with their original labels and evaluator result. Do not reconstruct historical attempts from existing scores. Retain whole-form timing as whole-form timing.
+- Parent policies are opt-in. Escalating review adds 1,2,4… up to the configured cap (maximum12 extras), retains completed answers, offers help and always provides parent escape.
+- Measure only foreground ARSHAVIN time. Screen pinning is optional and parent-started. Do not infer device-owner control, request unrelated app usage permissions, or auto-provision/reset the user's tablet.
+- Native PIN and platform credential recovery are separate from the web convenience PIN. Native privileged actions require parent authorization; a web correctness callback cannot silently release Android lock task.
+- Retained-history reports explicitly expose limits/dropped counts. PIN material and raw credentials are excluded from exports. The Android and PWA origins remain separate until an explicit supported migration is implemented.
+- Use one root worker registration for the launcher, family hub and lessons, with separate game-scoped workers. Offline whitelists contain only public runtime assets, never learner exports or parent credentials.
+
 ## 2026-11-02 — Canonical print artifacts are pre-rendered PDFs
 
 **Decision:** Student worksheet printing uses committed, pre-rendered A4 PDFs as the canonical print artifact. Worksheet HTML remains an accessible source/fallback.

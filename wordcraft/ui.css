@@ -24,3 +24,136 @@
 .large-text .sentence-catalog p{font-size:25px}
 .large-text .sentence-tiles .letter-tile,.large-text .sentence-slots .answer-slot{font-size:clamp(25px,3.4vw,36px)}
 @media(max-width:560px){.catalog-search{grid-template-columns:1fr}.catalog-tools{padding:11px}.catalog-tools .menu-tabs button{flex:1;white-space:nowrap}.catalog-summary .secondary{width:100%}.sentence-catalog{grid-template-columns:1fr}.settings-row:has(select){align-items:stretch;flex-direction:column;gap:10px}.settings-row select{width:100%;max-width:100%}.word-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.large-text .word-choice{font-size:clamp(27px,6vw,36px)}.sentence-slots,.sentence-tiles{gap:8px}}
+
+/* Mobile play surfaces: only the question area scrolls; actions stay in reach. */
+:root{--wordcraft-ui-scale:1}
+body .overlay{touch-action:pan-x pan-y pinch-zoom}
+body .mobile-card{
+  display:flex;flex-direction:column;overflow:hidden;min-height:0;
+  max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+}
+body .mobile-card>.challenge-header,body .mobile-card>.challenge-meta,
+body .mobile-card>.challenge-footer,body .mobile-card>.mobile-action-tray,
+body .mobile-card>#challenge-feedback,body .mobile-card>.knowledge-footer{flex:0 0 auto}
+body .mobile-card>#challenge-content,body .mobile-card>.mobile-scroll-region{
+  flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+  scrollbar-gutter:stable;scroll-padding:12px;-webkit-overflow-scrolling:touch;
+}
+body .mobile-card>.mobile-scroll-region{padding:12px 20px}
+body .mobile-action-tray{
+  display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px 12px;
+  border-top:1px solid #bdd0b8;background:#f3f8eb;z-index:1;
+}
+body .mobile-action-tray:empty{display:none}
+body .mobile-action-tray .spell-actions,body .mobile-action-tray .row-buttons{
+  display:flex;flex:1;gap:10px;justify-content:center;margin:0;min-width:0;
+}
+body .mobile-action-tray button{min-height:48px}
+body .mobile-action-tray .primary{flex:1;max-width:440px;margin:0;padding:9px 16px}
+body .mobile-action-tray .spell-actions .primary{min-width:0}
+body .mobile-card .challenge-header h2{font-size:calc(clamp(20px,2.5vw,25px)*var(--wordcraft-ui-scale));line-height:1.45}
+body .mobile-card .word-choice{font-size:calc(clamp(26px,3.4vw,36px)*var(--wordcraft-ui-scale))}
+body .mobile-card .letter-tile{font-size:calc(clamp(28px,3.5vw,34px)*var(--wordcraft-ui-scale))}
+body .mobile-card .answer-slot{font-size:calc(clamp(27px,3.3vw,32px)*var(--wordcraft-ui-scale))}
+body .mobile-card .helper-note,body .mobile-card .spell-heading p{font-size:calc(15px*var(--wordcraft-ui-scale))}
+body.large-text .mobile-card .letter-tile{font-size:calc(38px*var(--wordcraft-ui-scale))}
+body.large-text .mobile-card .answer-slot{font-size:calc(36px*var(--wordcraft-ui-scale))}
+body.large-text .mobile-card .word-choice{font-size:calc(36px*var(--wordcraft-ui-scale))}
+body .mobile-card .sentence-slots .answer-slot,body .mobile-card .sentence-tiles .letter-tile{font-size:calc(clamp(24px,3vw,32px)*var(--wordcraft-ui-scale))}
+body .mobile-card>.challenge-footer{padding:8px 12px;gap:6px}
+body .mobile-card>.challenge-footer button{flex:1 1 130px;min-height:46px}
+body .mobile-card .display-size-button{
+  flex:0 0 auto;min-width:48px;min-height:46px;padding:5px 8px;border:1px solid #a9c6a1;
+  border-radius:12px;background:#e4efdb;color:#244b3a;font-weight:800;font-size:16px;
+}
+body .mobile-card .challenge-header>div:first-child{min-width:0;flex:1}
+body .mobile-card .challenge-header{gap:8px}
+body .mobile-card button:focus-visible{outline:3px solid #2b5da9;outline-offset:2px}
+body .mobile-card .mobile-scroll-region:focus-visible{outline:3px solid #2b5da9;outline-offset:-3px}
+body .knowledge-card.mobile-card{padding:0;width:min(100%,1000px)}
+body .knowledge-card.mobile-card>.knowledge-footer{padding:8px 16px 12px;border-top:1px solid #bdd0b8;background:#edf4e5}
+body .knowledge-card.mobile-card>.knowledge-footer button{min-height:48px;flex:1;font-size:17px}
+body .knowledge-card.mobile-card .knowledge-prompt{font-size:calc(clamp(26px,2.8vw,33px)*var(--wordcraft-ui-scale));padding:12px 16px}
+body .knowledge-card.mobile-card .knowledge-answer{font-size:calc(clamp(23px,2.5vw,29px)*var(--wordcraft-ui-scale))}
+body .knowledge-card.mobile-card .knowledge-source-title{margin:5px 0 10px}
+body .knowledge-card.mobile-card .knowledge-read-tools{margin-bottom:12px}
+body .knowledge-reading-pane,body .knowledge-answer-pane{min-width:0;min-height:0}
+body .knowledge-reading-pane:focus-visible,body .knowledge-answer-pane:focus-visible{outline:3px solid #2b5da9;outline-offset:-3px}
+body:has(#challenge:not(.hidden)) #toast,body:has(#knowledge-dialog:not(.hidden)) #toast,
+body:has(#panel-overlay:not(.hidden)) #toast,body:has(#challenge:not(.hidden)) #reward-pop{visibility:hidden}
+body .menu-card.mobile-card>#panel-body{flex:1 1 auto;min-height:0}
+body .menu-card.mobile-card .mobile-action-tray{border-radius:0 0 22px 22px}
+@media(max-width:560px){
+  body .overlay{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+  body .mobile-card{border-radius:18px;max-height:calc(100dvh - max(6px,env(safe-area-inset-top)) - max(6px,env(safe-area-inset-bottom)))}
+  body .mobile-card>.challenge-header{padding:8px 12px 5px}
+  body .mobile-card>.challenge-meta{padding:2px 12px 7px}
+  body .mobile-card>#challenge-content{padding:10px 12px 5px}
+  body .mobile-card .listen-hero{gap:12px;margin-bottom:10px}
+  body .mobile-card .spell-heading{margin-bottom:7px}
+  body .mobile-card .answer-slots{margin:8px 0 12px}
+  body .mobile-card .tile-bank{margin:6px 0 10px}
+  body .mobile-card .help-model{font-size:calc(26px*var(--wordcraft-ui-scale));line-height:1.5;margin-bottom:8px}
+  body .mobile-card .help-model small{font-size:13px}
+  body .mobile-card>#challenge-feedback{padding:5px 12px;min-height:0;max-height:4.6em;overflow:auto;line-height:1.5}
+  body .mobile-card>#challenge-feedback:empty{display:none}
+  body .mobile-card>.challenge-footer{display:grid;grid-template-columns:1fr 1fr;padding:7px 10px}
+  body .mobile-card>.challenge-footer button{min-width:0;font-size:14px;min-height:44px;padding:6px 8px}
+  body .mobile-action-tray{padding:7px 10px 11px}
+  body .mobile-action-tray .secondary{padding:8px 12px}
+  body .knowledge-card.mobile-card>.mobile-scroll-region{padding:10px 12px}
+  body .knowledge-card.mobile-card .knowledge-meta{font-size:14px;gap:6px}
+  body .knowledge-card.mobile-card>.knowledge-footer{gap:6px;padding:7px 10px 11px}
+  body .knowledge-card.mobile-card>.knowledge-footer button{font-size:14px;padding:8px;min-width:0}
+}
+@media(max-height:620px) and (min-width:600px){
+  body .overlay{padding:max(5px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  body .mobile-card{width:min(100%,1100px);max-height:calc(100dvh - max(5px,env(safe-area-inset-top)) - max(5px,env(safe-area-inset-bottom)));border-radius:17px}
+  body .mobile-card>.challenge-header{padding:5px 12px 2px}
+  body .mobile-card>.challenge-header small{font-size:12px}
+  body .mobile-card>.challenge-header h2{font-size:calc(19px*var(--wordcraft-ui-scale))}
+  body .mobile-card>.challenge-meta{padding:0 12px 5px}
+  body .mobile-card .close-button,body .mobile-card .display-size-button{min-height:44px;height:44px;width:46px}
+  body .mobile-card>#challenge-content{padding:7px 12px 4px}
+  body .mobile-card[data-mobile-phase=spell]>#challenge-content{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1.7fr);gap:6px 18px;align-content:start;align-items:center}
+  body .mobile-card[data-mobile-phase=spell] .spell-heading{grid-column:1;grid-row:1;margin:0;gap:8px}
+  body .mobile-card[data-mobile-phase=spell] .spell-heading .word-emoji{font-size:32px}
+  body .mobile-card[data-mobile-phase=spell] .spell-heading h3{font-size:18px}
+  body .mobile-card[data-mobile-phase=spell] .help-model{grid-column:1;grid-row:2;margin:0;padding:4px 8px;align-self:start;font-size:calc(25px*var(--wordcraft-ui-scale))}
+  body .mobile-card[data-mobile-phase=spell] .help-model small{font-size:12px}
+  body .mobile-card[data-mobile-phase=spell] .answer-slots{grid-column:2;grid-row:1;margin:0;min-height:50px;align-self:end}
+  body .mobile-card[data-mobile-phase=spell] .tile-bank{grid-column:2;grid-row:2;margin:4px 0;min-height:50px;align-self:start}
+  body .mobile-card[data-mobile-phase=spell] .letter-tile{min-height:48px;min-width:48px;padding:2px 8px}
+  body .mobile-card[data-mobile-phase=spell] .answer-slot{min-height:48px;min-width:46px;padding:2px 8px}
+  body .mobile-card[data-mobile-phase=listen]>#challenge-content{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1.7fr);gap:8px 18px;align-items:center}
+  body .mobile-card[data-mobile-phase=listen] .listen-hero{grid-column:1;grid-row:1/3;gap:9px;margin:0}
+  body .mobile-card[data-mobile-phase=listen] .listen-orb{flex-shrink:0;width:52px;height:52px}
+  body .mobile-card[data-mobile-phase=listen] .listen-instruction h3{font-size:19px}
+  body .mobile-card[data-mobile-phase=listen] .choice-grid{grid-column:2;grid-row:1;margin:0}
+  body .mobile-card[data-mobile-phase=listen] .helper-note{grid-column:2;grid-row:2;margin:0}
+  body .mobile-card[data-mobile-phase=success]>#challenge-content{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr);gap:4px 12px;align-items:center}
+  body .mobile-card[data-mobile-phase=success] .success-orb{grid-column:1;grid-row:1/3;font-size:45px}
+  body .mobile-card[data-mobile-phase=success] .success-word{grid-column:2;grid-row:1;font-size:30px}
+  body .mobile-card[data-mobile-phase=success] .success-meta{grid-column:2;grid-row:2}
+  body .mobile-card[data-mobile-phase=success] .reward-line{grid-column:3;grid-row:1;flex-wrap:wrap;gap:4px;margin:0}
+  body .mobile-card[data-mobile-phase=success] .sentence-box{grid-column:3;grid-row:2;margin:0;font-size:16px;padding:4px}
+  body .mobile-card>.challenge-footer{flex-wrap:nowrap;padding:5px 10px}
+  body .mobile-card>.challenge-footer button{flex:1;min-height:44px;font-size:14px;padding:5px}
+  body .mobile-action-tray{padding:5px 12px 9px}
+  body .mobile-action-tray button{min-height:46px}
+  body .mobile-card>#challenge-feedback{padding:2px 12px;min-height:0;max-height:2.8em;overflow:auto;font-size:14px;line-height:1.4}
+  body .mobile-card>#challenge-feedback:empty{display:none}
+  body .knowledge-card.mobile-card .mobile-scroll-region{padding:8px 14px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:16px;overflow:hidden}
+  body .knowledge-card.mobile-card .knowledge-reading-pane,body .knowledge-card.mobile-card .knowledge-answer-pane{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding:8px}
+  body .knowledge-card.mobile-card .knowledge-meta{font-size:14px;gap:8px}
+  body .knowledge-card.mobile-card .knowledge-source-title{font-size:16px}
+  body .knowledge-card.mobile-card .knowledge-read-tools{gap:6px}
+  body .knowledge-card.mobile-card .knowledge-read-tools button{font-size:14px;min-height:44px;padding:6px 9px}
+  body .knowledge-card.mobile-card .knowledge-choice-row{gap:7px}
+  body .knowledge-card.mobile-card .knowledge-answer{padding:9px 10px;line-height:1.5}
+  body .knowledge-card.mobile-card .choice-speaker{width:46px;font-size:22px}
+  body .knowledge-card.mobile-card .knowledge-prompt{font-size:calc(26px*var(--wordcraft-ui-scale));line-height:1.6}
+  body .knowledge-card.mobile-card .knowledge-answer{font-size:calc(23px*var(--wordcraft-ui-scale))}
+  body .knowledge-card.mobile-card>.knowledge-footer{padding:5px 12px 9px}
+}
+

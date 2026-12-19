@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ARSHAVIN HOME SCHOOL</string>
+    <string name="brand_name" translatable="false">ARSHAVIN</string>
+    <string name="pin_no_device_credential">เครื่องนี้ยังไม่มีรหัสล็อก Android จึงใช้กู้ PIN ไม่ได้ ผู้ปกครองสามารถเพิ่มรหัสล็อกเครื่องใน Settings แล้วลองใหม่</string>
+    <string name="pin_retry_after">ลองใหม่ใน %1$d วินาที</string>
+    <string name="pin_validation">กรอกตัวเลข 6–12 หลัก</string>
+    <string name="pin_match">กรอก PIN ตัวเลข 6–12 หลักให้ตรงกันทั้งสองช่อง</string>
+    <string name="pin_save_failed">บันทึก PIN ไม่สำเร็จ ยังไม่เปิดโหมดล็อก กรุณาลองอีกครั้ง</string>
+    <string name="web_recover">หน้าเกมหยุดทำงาน แตะเพื่อเปิดหน้าโปรไฟล์ใหม่\nเมนูผู้ปกครองด้านบนยังใช้ได้</string>
+    <string name="device_admin_label">ARSHAVIN · ผู้ดูแลด่านการเรียนรู้</string>
+    <string name="device_admin_description">เมื่อตั้งเป็น Device Owner โดยผู้ปกครอง สามารถเปิดด่านเรียนรู้เมื่อใช้หน้าจอครบเวลา ไม่มีการล้างข้อมูลหรือเปลี่ยนรหัสล็อกเครื่องจากแอป</string>
+    <string name="device_gate_brand">ARSHAVIN · ด่านปลดล็อก</string>
+    <string name="device_learning_native_status">โหมดทั้งเครื่อง: %1$s\nโปรไฟล์: %2$s\nตัวตรวจเวลา: %3$s\nช่วงที่ไม่ได้ตรวจวัด: %4$d\nนับเฉพาะหน้าจอเปิดและปลดล็อก ไม่อ่านเนื้อหาในแอปอื่น\nรหัสล็อก Android ไม่ใช้กู้ PIN ผู้ปกครองในเครื่องที่จัดการ โปรดเก็บ PIN ผู้ปกครองไว้เอง</string>
+    <string name="device_learning_managed_label" translatable="false">Device Owner</string>
+    <string name="device_learning_unmanaged_label">ยังไม่ได้จัดการเครื่อง</string>
+    <string name="device_learning_service_running">กำลังทำงาน</string>
+    <string name="device_learning_service_unconfirmed">ยังไม่ยืนยันการทำงาน</string>
+    <string name="pin_recovery_managed">เครื่องที่จัดการต้องใช้ PIN ผู้ปกครองแยกต่างหาก รหัสล็อก Android ไม่ใช้กู้ PIN นี้ เพื่อป้องกันเด็กปลดด่านเอง ให้ผู้ปกครองใช้ PIN ที่เก็บไว้</string>
+</resources>

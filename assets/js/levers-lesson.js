@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const STORAGE_KEY = 'arshavin.maker.levers.v1';
   const slider = document.querySelector('#effort-arm');
   const output = document.querySelector('#effort-value');

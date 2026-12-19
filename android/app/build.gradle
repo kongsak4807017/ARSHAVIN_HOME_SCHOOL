@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.arshavin.homeschool'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.arshavin.homeschool'
+        minSdk 26
+        targetSdk 36
+        versionCode 2
+        versionName '0.2.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/siteAssets').get().asFile)
+    lint { abortOnError true }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'androidx.activity:activity:1.12.2'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+def webRoots = ['assets', 'curriculum', 'data', 'family', 'subjects', 'wordcraft', 'worksheets', 'world']
+tasks.register('syncWebAssets', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'node', 'tools/android-sync-assets.mjs'
+    inputs.files(webRoots.collect { new File(rootProject.projectDir.parentFile, it) })
+    inputs.files(['index.html', 'manifest.webmanifest', 'service-worker.js', 'sw.js', 'tools/android-sync-assets.mjs'].collect { new File(rootProject.projectDir.parentFile, it) })
+    outputs.dir layout.buildDirectory.dir('generated/siteAssets')
+}
+tasks.named('preBuild').configure { dependsOn 'syncWebAssets' }

@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const STORAGE_KEY = 'arshavin.citizenship.capstone.v1';
   const state = { canvasComplete: false, reviewComplete: false, quizComplete: false };
   function readProgress(){try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');state.canvasComplete=saved.canvasComplete===true;state.reviewComplete=saved.reviewComplete===true;state.quizComplete=saved.quizComplete===true}catch{}}

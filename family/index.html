@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=yes">
+  <meta name="theme-color" content="#153c39">
+  <meta name="description" content="บ้านนักผจญภัย ARSHAVIN: โปรไฟล์ในเครื่อง เกมฝึกอ่าน และรายงานการเรียนรู้สำหรับผู้ปกครอง">
+  <title>บ้านนักผจญภัย · ARSHAVIN HOME SCHOOL</title>
+  <link rel="icon" href="../wordcraft/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../wordcraft/vendor/fonts.css">
+  <link rel="stylesheet" href="family.css">
+  <script src="store.js"></script>
+  <script defer src="native.js"></script>
+  <script defer src="family.js"></script>
+  <script defer src="offline.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">ข้ามไปเนื้อหา</a>
+<header class="topbar">
+  <a class="brand" href="../index.html"><span aria-hidden="true">✦</span><span>ARSHAVIN<small>HOME SCHOOL</small></span></a>
+  <button id="parent-open" class="button secondary">ผู้ปกครอง <span lang="en">Parent</span></button>
+</header>
+<main id="main">
+  <section class="camp" aria-labelledby="welcome-title">
+    <div class="pixel-sun" aria-hidden="true"></div>
+    <p class="eyebrow">บ้านนักผจญภัย · ADVENTURER CAMP</p>
+    <h1 id="welcome-title">พร้อมออกผจญภัย<br>ไปด้วยกันไหม?</h1>
+    <p class="camp-copy">ฟัง อ่าน ลองตอบ แล้วเก็บความรู้ทีละนิด<br>ตอบผิดได้ เรามีตัวช่วยให้ลองใหม่</p>
+    <div id="active-profile" class="active-profile" hidden></div>
+    <div id="empty-profile" class="empty-profile">
+      <p>ให้ผู้ปกครองตั้ง PIN และสร้างชื่อเล่นก่อน<br>เพื่อเก็บประวัติการฝึกแยกให้แต่ละคน</p>
+      <button id="setup-start" class="button primary">ตั้งค่าครอบครัวครั้งแรก →</button>
+    </div>
+  </section>
+  <nav id="play-links" class="play-grid" aria-label="เลือกการผจญภัย" hidden>
+    <a href="../wordcraft/index.html" class="play-card forest"><span class="game-icon" aria-hidden="true">⚔</span><span><small lang="en">WORDCRAFT</small><strong>นักสะกดคำ</strong><span>ฟัง · อ่าน · สะกด · ต่อสู้</span></span><span aria-hidden="true">→</span></a>
+    <a href="../world/index.html" class="play-card crystal"><span class="game-icon" aria-hidden="true">◆</span><span><small lang="en">ARSHAVIN WORLD</small><strong>โลกนักสำรวจ</strong><span>ผจญภัยและฝึกความรู้</span></span><span aria-hidden="true">→</span></a>
+    <a href="../index.html" class="play-card sand"><span class="game-icon" aria-hidden="true">▤</span><span><small lang="en">LEARNING LIBRARY</small><strong>ห้องเรียน 52 บท</strong><span>บทเรียน · ใบงาน · คู่มือสอน</span></span><span aria-hidden="true">→</span></a>
+  </nav>
+  <p id="storage-status" class="status" role="status" aria-live="polite"></p>
+  <section id="parent-panel" class="parent-panel" aria-labelledby="parent-title" hidden>
+    <header class="section-header"><div><p class="eyebrow">PARENTAL ADMIN</p><h2 id="parent-title">พื้นที่ผู้ปกครอง</h2></div><button id="parent-lock" class="button secondary">ล็อกเมนูนี้</button></header>
+    <p class="subtle">ข้อมูลเก็บในอุปกรณ์นี้ ไม่มีบัญชีออนไลน์ ไม่มีโฆษณาหรือตัวติดตาม ใช้ชื่อเล่นแทนชื่อจริง</p>
+    <nav class="tabs" role="tablist" aria-label="เมนูผู้ปกครอง">
+      <button id="tab-profiles" role="tab" aria-selected="true" aria-controls="panel-profiles" data-tab="profiles">โปรไฟล์</button>
+      <button id="tab-policy" role="tab" aria-selected="false" aria-controls="panel-policy" data-tab="policy" tabindex="-1">เวลาและโหมดฝึก</button>
+      <button id="tab-report" role="tab" aria-selected="false" aria-controls="panel-report" data-tab="report" tabindex="-1">ประวัติและรายงาน</button>
+    </nav>
+    <section id="panel-profiles" role="tabpanel" aria-labelledby="tab-profiles">
+      <h3>เลือกผู้เล่น</h3>
+      <p class="subtle">เปลี่ยนโปรไฟล์ผ่านเมนูนี้เท่านั้น เพื่อให้ประวัติและเวลาฝึกของแต่ละคนไม่ปะปนกัน</p>
+      <div id="profile-list" class="profile-grid"></div>
+      <form id="create-profile" class="form-card">
+        <h3>เพิ่มนักผจญภัย <small>สูงสุด 6 คน</small></h3>
+        <label for="nickname">ชื่อเล่น <span class="subtle">ไม่ใช้ชื่อจริง</span></label>
+        <input id="nickname" name="nickname" maxlength="24" required autocomplete="off" placeholder="เช่น นักสำรวจน้อย">
+        <label for="avatar">สัญลักษณ์ประจำตัว</label>
+        <select id="avatar" name="avatar"><option value="🦉">🦉 นกฮูก</option><option value="🦊">🦊 จิ้งจอก</option><option value="🐱">🐱 แมว</option><option value="🐼">🐼 แพนด้า</option><option value="🐸">🐸 กบ</option><option value="🐰">🐰 กระต่าย</option></select>
+        <button class="button primary" type="submit">สร้างโปรไฟล์</button>
+      </form>
+      <details class="details-card"><summary>ข้อมูลเดิมก่อนมีโปรไฟล์</summary><p>ข้อมูลเกมเดิมยังอยู่ครบ ไม่ถูกย้ายหรือรวมเข้าประวัติของผู้เล่นใหม่ ประวัติรายข้อเริ่มนับหลังสร้างโปรไฟล์เท่านั้น</p><button id="select-legacy" class="button secondary">ใช้ข้อมูลเกมเดิมโดยไม่บันทึกโปรไฟล์</button></details>
+      <form id="change-pin" class="form-card">
+        <h3>เปลี่ยน PIN ผู้ปกครอง</h3>
+        <label for="new-pin">PIN ใหม่ ตัวเลข 6–12 หลัก</label>
+        <input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required>
+        <label for="new-pin-confirm">ยืนยัน PIN ใหม่</label>
+        <input id="new-pin-confirm" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password" required>
+        <button type="submit" class="button secondary">เปลี่ยน PIN</button>
+      </form>
+    </section>
+    <section id="panel-policy" role="tabpanel" aria-labelledby="tab-policy" hidden>
+      <h3>รอบฝึกของ <span id="policy-name"></span></h3>
+      <p class="callout">รอบฝึกภายใน ARSHAVIN นับเฉพาะช่วงที่แอปอยู่ด้านหน้า หากใช้ Android ที่ผู้ปกครองจัดการ ให้ตั้ง “ด่านปลดล็อกการใช้เครื่อง” ด้านล่างแทน โดยโหมดทั้งเครื่องมีลำดับก่อนรอบฝึกภายในแอป</p>
+      <form id="policy-form" class="form-card">
+        <label class="check-row"><input id="policy-enabled" type="checkbox"> เปิดรอบฝึกเมื่อเล่นครบเวลา</label>
+        <div class="fields-grid">
+          <label for="interval">เวลาเล่นก่อนรอบฝึก (นาที)<input id="interval" type="number" min="1" max="120" step="1" value="10" required></label>
+          <label for="base-questions">โจทย์เริ่มต้น (ข้อ)<input id="base-questions" type="number" min="1" max="5" step="1" value="3" required></label>
+          <label for="max-extra">โจทย์เสริมได้ไม่เกิน (ข้อ)<input id="max-extra" type="number" min="0" max="12" step="1" value="12" required></label>
+          <label for="gate-minutes">เตือนให้ขอความช่วยเหลือหลัง (นาที)<input id="gate-minutes" type="number" min="1" max="15" step="1" value="10" required></label>
+        </div>
+        <p class="subtle">เมื่อผิดจะมีโจทย์ทบทวนเพิ่มแบบ 1 → 2 → 4 ภายในเพดาน พร้อมคำใบ้และคำอธิบาย ไม่มีการทบจำนวนจนไร้ขอบเขต ผู้ปกครองปลดรอบฝึกได้เสมอ</p>
+        <button type="submit" class="button primary">บันทึกเวลาฝึก</button>
+      </form>
+      <a id="preview-round" class="button secondary" href="../wordcraft/index.html?learningRound=preview">ลองรอบฝึกก่อนใช้งาน</a>
+      <section class="form-card" aria-labelledby="native-heading">
+        <h3 id="native-heading">โหมด Android</h3>
+        <p id="native-status" class="subtle">กำลังตรวจความสามารถของอุปกรณ์…</p>
+        <div class="button-row"><button id="native-focus" class="button secondary" disabled>เปิดโหมดจดจ่อบน Android</button><button id="native-release" class="button secondary" disabled>ผู้ปกครองปลดโหมดจดจ่อ</button></div>
+        <p class="subtle">ปุ่ม Android ขอ PIN ของส่วนแอปอีกครั้ง การตรึงหน้าจอทั่วไปยังออกได้ตามวิธีของ Android ส่วนการล็อกเครื่องเต็มรูปแบบต้องเป็นเครื่องที่ผู้ปกครองจัดการโดยเฉพาะ</p>
+      </section>
+      <section class="form-card device-learning" aria-labelledby="device-learning-heading">
+        <p class="eyebrow">MANAGED ANDROID · LEARNING KEY</p>
+        <h3 id="device-learning-heading">ด่านปลดล็อกการใช้เครื่อง</h3>
+        <p class="subtle">เมื่อครบเวลาหน้าจอที่เปิดและปลดล็อกแล้ว เกมภารกิจจะเปิดขึ้นแม้กำลังใช้แอปอื่น ตอบครบถูกต้องจึงใช้เครื่องต่อได้ เวลาปิดจอหรือหน้าล็อก Android ไม่นับ และ PIN/ลายนิ้วมือของเครื่องยังใช้ตามเดิม</p>
+        <p id="device-learning-status" class="status" role="status" aria-live="polite">กำลังตรวจโหมดของเครื่อง…</p>
+        <form id="device-learning-form">
+          <p>ผู้เล่นสำหรับโหมดนี้: <strong id="device-learning-profile">ยังไม่ได้เลือกโปรไฟล์</strong></p>
+          <fieldset id="device-learning-fields" disabled>
+            <legend>ตั้งค่าโดยผู้ปกครอง</legend>
+            <label class="check-row"><input id="device-learning-enabled" type="checkbox"> เปิดด่านตามเวลาการใช้เครื่อง</label>
+            <div class="fields-grid">
+              <label for="device-learning-interval">ใช้เครื่องได้รอบละ (นาที)<input id="device-learning-interval" type="number" min="1" max="120" step="1" value="10" required></label>
+              <label for="device-learning-base">ภารกิจเริ่มต้น (ข้อ)<input id="device-learning-base" type="number" min="1" max="5" step="1" value="3" required></label>
+              <label for="device-learning-extra">โจทย์เสริมเพิ่มได้ไม่เกิน (ข้อ)<input id="device-learning-extra" type="number" min="0" max="12" step="1" value="12" required></label>
+            </div>
+            <p class="subtle">เมื่อตอบผิด เพิ่มฝึกแบบ 1 → 2 → 4 ภายในเพดาน ข้อที่ทำถูกแล้วไม่หาย มีคำใบ้และปุ่มให้ผู้ปกครองช่วยออกจากภารกิจ ต้องปิดโหมดทั้งเครื่องก่อนเปลี่ยนผู้เล่นเพื่อให้ประวัติไม่ปะปน</p>
+            <button type="submit" class="button primary">บันทึกกับ Android · ยืนยัน PIN ผู้ปกครอง</button>
+          </fieldset>
+        </form>
+        <div class="button-row"><button id="device-learning-refresh" class="button secondary">ตรวจสถานะและรับประวัติจาก Android</button></div>
+        <p id="device-learning-journal" class="subtle" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+    <section id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+      <div class="report-toolbar">
+        <label for="report-profile">รายงานของ<select id="report-profile"></select></label>
+        <label for="report-result">แสดงคำตอบ<select id="report-result"><option value="all">ทุกคำตอบ</option><option value="incorrect">ตอบผิด</option><option value="correct">ตอบถูก</option></select></label>
+      </div>
+      <div id="report-summary" class="stat-grid"></div>
+      <p id="report-scope" class="subtle"></p>
+      <div class="button-row"><button id="export-json" class="button secondary">ส่งออก JSON</button><button id="export-csv" class="button secondary">ส่งออก CSV สำหรับตาราง</button></div>
+      <h3>หัวข้อที่ได้ฝึก</h3><div id="skill-list" class="skill-list"></div>
+      <h3>คำตอบล่าสุด</h3>
+      <p class="subtle">ดูโจทย์ คำตอบที่เลือก เฉลย จำนวนครั้ง ตัวช่วย และเวลาตอบได้รายข้อ “ถูกครั้งแรก” นับเฉพาะครั้งแรกที่ไม่มีตัวช่วย ไม่ใช้เป็นการวินิจฉัยหรือจัดอันดับเด็ก</p>
+      <div id="attempt-list" class="attempt-list"></div>
+      <button id="more-attempts" class="button secondary" hidden>ดูอีก 50 คำตอบ</button>
+      <h3>เหตุการณ์การเล่น</h3><div id="event-list" class="event-list"></div>
+    </section>
+    <p class="security-note">PIN บนหน้าเว็บเป็นการกันเปิดเมนูโดยไม่ตั้งใจ ผู้ที่เข้าถึงเครื่องและเครื่องมือพัฒนาสามารถแก้ข้อมูลได้ จึงไม่ใช่ระบบล็อกของ Android สำรองรายงานก่อนล้างข้อมูลแอปหรือถอนการติดตั้ง</p>
+  </section>
+  <noscript><p class="callout">ระบบโปรไฟล์ต้องใช้ JavaScript แต่ยังเปิด <a href="../index.html">บทเรียนและใบงาน</a> ได้</p></noscript>
+</main>
+<footer class="page-footer"><span id="platform-label">เก็บข้อมูลในเครื่อง · LOCAL ONLY</span><a href="../index.html">กลับหน้าห้องเรียน</a></footer>
+<dialog id="pin-dialog" aria-labelledby="pin-title">
+  <form id="pin-form">
+    <h2 id="pin-title">PIN ผู้ปกครอง</h2>
+    <p id="pin-description">กรอกรหัสเพื่อเปิดเมนูผู้ปกครอง</p>
+    <label for="parent-pin">ตัวเลข 6–12 หลัก</label>
+    <input id="parent-pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="off" required>
+    <div id="setup-confirm" hidden><label for="setup-pin-confirm">ยืนยัน PIN</label><input id="setup-pin-confirm" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password"></div>
+    <p id="pin-error" class="form-error" role="alert"></p>
+    <div class="button-row"><button id="pin-submit" class="button primary" type="submit">เปิดเมนูผู้ปกครอง</button><button id="pin-cancel" class="button secondary" type="button">กลับไปเล่น</button></div>
+    <p class="subtle">ไม่ส่ง PIN ออกนอกเครื่อง ระบบเก็บค่าที่ผ่านการแฮชแล้ว หากลืม PIN ให้เก็บข้อมูลแอปไว้และขอความช่วยเหลือจากผู้ดูแล</p>
+  </form>
+</dialog>
+<dialog id="delete-dialog" aria-labelledby="delete-title"><form id="delete-form"><h2 id="delete-title">ลบโปรไฟล์นี้?</h2><p id="delete-description"></p><p class="callout">การลบจะนำข้อมูลเกม ประวัติคำตอบ และเวลาของโปรไฟล์นี้ออกจากเครื่อง ควรส่งออกรายงานก่อน</p><div class="button-row"><button class="button danger" type="submit">ยืนยันลบโปรไฟล์</button><button id="delete-cancel" class="button secondary" type="button">เก็บไว้</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true" class="toast" hidden></div>
+</body>
+</html>

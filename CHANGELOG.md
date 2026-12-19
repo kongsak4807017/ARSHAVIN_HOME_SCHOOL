@@ -1,5 +1,50 @@
 # CHANGELOG
 
+## 2026-12-20 — Android 0.2.0 managed learning gate
+
+### Added
+
+- Opt-in Device Owner management service for observed usable-screen allowances independent of the ARSHAVIN UI, with persisted budget, monitoring-gap status and call/communication pause.
+- Dedicated native-managed learning activity, authoritative answer checks, rotating question tokens, bounded 1→2→4 question additions, atomic round/history persistence and native parent recovery controls.
+- Responsive pixel forest/door game with large questions, persistent action tray, hints, reduced motion, keyboard support and offline MP3 question/choice reading with current-text highlighting.
+- Managed policy/status controls in Family; native receipt import with retained-history deduplication, original learner/round/time provenance and ACK only after durable retention.
+- Deterministic 104-question/52-lesson native bank, 23 additional JVM tests, bridge contract/browser tests, Thai operator/developer guides and native Android CI job.
+
+### Fixed
+
+- Pause and preserve an existing in-app review round while managed device policy owns scheduling; block conflicting manual pinning and profile changes.
+- Keep native parent escape usable after WebView or stopLockTask failure, roll back partial policy changes, and pause local audio before native WebView timers stop.
+- Restore Wordcraft knowledge prompt minimum 26px required by the cinematic regression; validate versioned WORLD cache isolation without hard-coding the obsolete v4 namespace.
+- Root offline cache v62 includes the new public gate assets; regenerated Wordcraft shared-asset whitelist.
+
+### Delivery boundary
+
+- This is a development APK. Ordinary installation does not confer Device Owner authority; no tablet provisioning, reset, installation or real cross-app enforcement result is claimed.
+- Samsung Galaxy Tab A9+ child-only target; Android 16 / One UI 8.0 tentatively reported. Actual One UI/YouTube/system-button/reboot/parent-exit acceptance remains required.
+
+
+## 2026-12-19 — Android family learning and mobile play
+
+### Added
+
+- Native Android development app with bundled learning assets, WebViewAssetLoader, scoped build tools, native parent PIN/recovery, optional screen pinning and parent-authorized file export.
+- Local family profiles, separate saves, parent policies and actual per-answer learning history with protected JSON/CSV exports.
+- Real-answer instrumentation for all 52 lesson quizzes (155 items), four Wordcraft learning modes and WORLD missions/reading; explicit whole-form duration scope.
+- Configurable foreground learning intervals and bounded 1→2→4 review additions, hints, reload recovery and parent exit.
+- One-click local preview/build launchers, reproducible asset inventory, APK signature/content verifier and family-runtime CI.
+
+### Changed
+
+- Mobile dialog actions remain in visible action trays; reading text can be enlarged to 150%; text/dialog areas permit pinch.
+- BGM arrangements vary with exploration/encounter/victory/calm, with stronger rhythmic accompaniment while preserving speech priority and saved volume/mute choices.
+- One canonical root service-worker policy replaces competing home registrations; Wordcraft's explicit hashed whitelist includes reviewed shared family dependencies.
+- Existing anonymous game saves remain separate. Android/PWA storage does not automatically migrate. Source files, public build assets and private exports remain distinct.
+
+### Boundaries
+
+- No device-wide usage monitor or cross-app blocker. Correct answers finish the in-app learning gate; Android screen pinning still has its own parent/system exit.
+- Debug APK, not a signed Play Store release. Physical Android gestures, TalkBack, speaker loudness and OS pinning require target-device testing.
+
 All notable interactive-web changes are recorded here.
 
 ## 2026-12-17 — Wordcraft 1.3.1 audio balance

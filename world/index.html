@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=yes">
 <meta name="theme-color" content="#172b36"><meta name="description" content="เกมผจญภัยเรียนรู้ ป.4 แบบออฟไลน์เมื่อเปิดโหลดแล้ว ไม่ต้องมีบัญชี">
 <title>ARSHAVIN WORLD · บ้านเรียนอาชวิน</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="อาชวิน WORLD">
 <link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="../family/gate.css">
 </head>
 <body>
-<header class="top"><div class="brand"><span class="logo" aria-hidden="true">✦</span><div><b>ARSHAVIN WORLD</b><small>บ้านเรียนอาชวิน · BIOME ADVENTURE</small></div></div><nav class="world-links" aria-label="เปลี่ยนเกม"><a href="../wordcraft/index.html" class="back">✦ Wordcraft 3D</a><a href="../index.html" class="back">← บ้านเรียน</a></nav></header>
+<header class="top"><div class="brand"><span class="logo" aria-hidden="true">✦</span><div><b>ARSHAVIN WORLD</b><small>บ้านเรียนอาชวิน · BIOME ADVENTURE</small></div></div><nav class="world-links" aria-label="เปลี่ยนเกม"><a href="../family/index.html" class="back">🦉 โปรไฟล์ / ผู้ปกครอง</a><a href="../wordcraft/index.html" class="back">✦ Wordcraft 3D</a><a href="../index.html" class="back">← บ้านเรียน</a></nav></header>
 <main>
 <div class="intro" id="world-intro"><div><p class="overline">THE FIVE BIOMES</p><h1>ห้าไบโอมแห่งนักสำรวจ</h1><p>สำรวจทุ่งหญ้า ป่าคริสตัล ป่าดิบชื้น ทะเลทราย และป่าสนหิมะ พร้อมฟื้นฟูสถานีทั้ง 52 แห่ง</p></div><div class="progress"><b id="completion">0 / 52</b><span>สถานีที่ฟื้นฟูแล้ว</span><progress id="progress" value="0" max="52"></progress></div></div>
 <nav class="quickbar" aria-label="ทางลัดเกม"><button id="next-quest" class="primary">▶ เล่นต่อ</button><button id="quick-reading">🤖 ฝึกคำ</button><button id="quick-journal">📖 ภารกิจ</button><button id="quick-settings">⚙ ตัวอักษร</button></nav>
@@ -43,6 +44,13 @@
 <p class="notice">อ่านช้า ๆ ได้ ไม่จับเวลา · ฝึกอ่านกับผู้ใหญ่ได้ · ไม่เสียแต้มเมื่อลองผิด</p>
 </dialog>
 <noscript><p>เกมต้องเปิด JavaScript สามารถใช้ <a href="../index.html">บทเรียนเดิม</a> ได้โดยไม่ต้องเล่นเกม</p></noscript>
+<script src="../family/store.js"></script>
+<script src="../family/native.js"></script>
+<script src="../family/learner-storage.js"></script>
+<script src="../family/journal.js"></script>
+<script src="../wordcraft/combat-content.js"></script>
+<script src="../family/gate-core.js"></script>
+<script src="../family/gate.js"></script>
 <script type="module" src="game.mjs"></script>
 </body>
 </html>

@@ -197,9 +197,12 @@
   // Scores below are written in beats, with a distinct melody, harmony and
   // accompaniment pattern for each piece. Soft chip waves keep the mix light.
   function composition(id, name, description, bpm, beatsPerBar, melody, chords, sound) {
+    // The familiar melodies keep their identity, with a more playful walking
+    // tempo and a small mid-range accompaniment audible on tablet speakers.
+    bpm = Math.round(bpm * 1.12);
     const events = [];
     for (const [at, midi, duration] of melody) events.push({
-      ...tone(at, hz(midi), duration, sound.lead, sound.leadVolume || .048,
+      ...tone(at, hz(midi), duration, sound.lead, sound.leadVolume || .056,
         { attack: sound.attack || .025, cutoff: sound.cutoff || 2400, pan: at % 2 ? .14 : -.14 }), lane: 'melody'
     });
     chords.forEach((chord, bar) => {
@@ -214,6 +217,15 @@
       for (const [beat, index, length] of sound.arp) events.push({
         ...tone(start + beat, hz(chord[index % chord.length] + 12), length,
           sound.arpWave || 'triangle', .019, { attack: .006, cutoff: 2200, pan: index % 2 ? -.22 : .22 }), lane: 'arpeggio'
+      });
+      // Short triangle notes supply audible rhythm above the sub-bass range.
+      // These original accompaniment notes share the chord, not a borrowed tune.
+      for (let beat = 0; beat < beatsPerBar; beat += 1) events.push({
+        ...tone(start + beat, hz(chord[beat % 2 ? 2 : 0]), .32, 'triangle', .028,
+          { attack: .008, cutoff: 1800, pan: beat % 2 ? .12 : -.12 }), lane: 'adventure-pulse', energy: true
+      });
+      for (let beat = .5; beat < beatsPerBar; beat += 1) events.push({
+        ...noise(start + beat, .07, 'highpass', 2200, 1400, .012, { attack: .005 }), lane: 'adventure-tick', energy: true
       });
       for (const beat of sound.ticks || []) events.push({
         ...noise(start + beat, .09, 'highpass', 2800, 1700, .009, { attack: .006 }), lane: 'rhythm'
@@ -271,7 +283,7 @@
     if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); }
     return value;
   }
-  root.WORDCRAFT_SOUND_CATALOG = freeze({ version: 2,
+  root.WORDCRAFT_SOUND_CATALOG = freeze({ version: 3,
     categories: { combat: 'ต่อสู้แบบเบา ๆ', magic: 'พลังเวท', gather: 'เก็บของและงานฝีมือ', movement: 'เดินทาง', interface: 'เมนูและรางวัล', nature: 'เพื่อนในธรรมชาติ' },
     effects, music, attackCues });
 })(typeof window !== 'undefined' ? window : globalThis);

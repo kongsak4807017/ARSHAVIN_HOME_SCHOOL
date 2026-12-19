@@ -1,0 +1,17 @@
+# Integrity manifests must describe the exact bytes served by GitHub and Android.
+# These explicit line endings override Windows core.autocrlf for runtime text.
+/wordcraft/**/*.html text eol=lf
+/wordcraft/**/*.js text eol=lf
+/wordcraft/**/*.mjs text eol=lf
+/wordcraft/**/*.css text eol=lf
+/wordcraft/**/*.json text eol=lf
+/wordcraft/**/*.webmanifest text eol=lf
+/wordcraft/**/*.md text eol=lf
+/wordcraft/**/*.svg text eol=lf
+/family/*.html text eol=lf
+/family/*.js text eol=lf
+/family/*.css text eol=lf
+/family/*.json text eol=lf
+/tools/build-wordcraft-cache.mjs text eol=lf
+/tools/build-wordcraft-offline.py text eol=lf
+/tools/wordcraft-worker-template.js text eol=lf

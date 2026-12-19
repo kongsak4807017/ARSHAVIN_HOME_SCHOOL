@@ -12,7 +12,21 @@
     "print:bundles": "node tools/build-subject-worksheet-bundles.mjs",
     "print:previews": "node tools/render-pdf-previews.mjs",
     "print:contact-sheets": "node tools/build-pdf-contact-sheets.mjs",
-    "print:full": "npm run a4:preflight && npm run print:generate && npm run print:validate && npm run print:bundles && npm run print:previews && npm run print:contact-sheets"
+    "print:full": "npm run a4:preflight && npm run print:generate && npm run print:validate && npm run print:bundles && npm run print:previews && npm run print:contact-sheets",
+    "dev": "node tools/preview-family.mjs",
+    "test:family": "node --test tests/family-store.test.mjs tests/family-gate-core.test.mjs tests/family-preview.test.mjs",
+    "test:family:browser": "node tests/family-browser.mjs && node tests/family-gate-browser.mjs && node tests/family-lessons-browser.mjs && node tests/family-wordcraft-browser.mjs && node tests/family-world-browser.mjs",
+    "test:mobile": "node --test tests/wordcraft-music-energy.test.mjs && node tests/wordcraft-mobile-ui.mjs",
+    "device-gate:check": "node tools/build-device-gate-bank.mjs --check",
+    "test:device-gate": "node --test tests/device-learning-family*.test.mjs && node tests/device-gate-browser.mjs && node tests/device-learning-family-browser.mjs",
+    "android:bootstrap": "node tools/android-build.mjs bootstrap",
+    "android:assets": "node tools/android-sync-assets.mjs",
+    "android:build": "node tools/android-build.mjs build",
+    "android:verify": "node tools/android-build.mjs verify",
+    "android:check-apk": "node tools/android-verify-apk.mjs",
+    "offline:build": "node tools/build-wordcraft-cache.mjs",
+    "offline:check": "node tools/build-wordcraft-cache.mjs --check",
+    "test:offline": "node tests/family-offline-browser.mjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.68",

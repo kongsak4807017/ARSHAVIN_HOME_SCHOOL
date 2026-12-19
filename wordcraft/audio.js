@@ -21,7 +21,7 @@
   // Scores keep their authored balance. Calibrate the quiet chip-synth buses
   // before the compressor; the shared master and speech recordings stay as set.
   const SFX_CALIBRATION = 6;
-  const MUSIC_CALIBRATION = 6;
+  const MUSIC_CALIBRATION = 7.5;
   const MP3_DATA_PREFIX = 'data:audio/mpeg;base64,';
   const MAX_MP3_BYTES = 512 * 1024;
   const RECORDED_SLOW_RATE = 0.9;
@@ -40,6 +40,8 @@
       this.sfxVolume = 0.85;
       this.musicVolume = 0.75;
       this.studyMode = false;
+      this.musicScene = 'explore';
+      this._musicTempoScale = 1;
       this.ctx = null;
       this._master = null;
       this._sfxBus = null;
@@ -448,7 +450,7 @@
 
     _advanceMusicClock(now) {
       if (!this._musicPlaying || !this._musicTrack || this._musicClockTime === null || now < this._musicClockTime) return;
-      this._musicElapsedBeats += (now - this._musicClockTime) * this._musicTrack.bpm / 60;
+      this._musicElapsedBeats += (now - this._musicClockTime) * this._musicTrack.bpm * this._musicTempoScale / 60;
       this._musicClockTime = now;
     }
 
@@ -555,7 +557,7 @@
         this.nextMusic();
         track = this._musicTrack;
       }
-      const speed = track.bpm / 60;
+      const speed = track.bpm * this._musicTempoScale / 60;
       const ahead = this._musicElapsedBeats + 0.14 * speed;
       const lead = Math.max(0, this._musicClockTime - now);
       while (this._musicScheduleLoop < track.loops) {
@@ -567,7 +569,8 @@
         // loud burst of every missed note when the tab becomes responsive.
         if (beat >= this._musicElapsedBeats - 0.08 * speed) {
           const offset = lead + Math.max(0, (beat - this._musicElapsedBeats) / speed);
-          const options = { ...event, bus: 'music' };
+          const energy = this.musicScene === 'calm' ? .35 : this.musicScene === 'encounter' ? 1.3 : this.musicScene === 'victory' ? 1.15 : 1;
+          const options = { ...event, volume: event.volume * (event.energy ? energy : 1), bus: 'music' };
           if (event.kind === 'noise') this._noise(offset, event.duration / speed, options);
           else this._tone(event.frequency, offset, event.duration / speed, options);
         }
@@ -584,7 +587,7 @@
       const pausedReason = this._musicPauseReason();
       let elapsed = this._musicElapsedBeats;
       if (track && this._musicPlaying && !pausedReason && this._musicClockTime !== null && this.ctx) {
-        elapsed += Math.max(0, this.ctx.currentTime - this._musicClockTime) * track.bpm / 60;
+        elapsed += Math.max(0, this.ctx.currentTime - this._musicClockTime) * track.bpm * this._musicTempoScale / 60;
       }
       const total = track ? track.beats * track.loops : 0;
       elapsed = Math.min(elapsed, total);
@@ -594,9 +597,23 @@
         enabled: this.music, volume: this.musicVolume, playing: !!track && this._musicPlaying && !pausedReason, pausedReason,
         loop: track ? Math.min(track.loops, Math.floor(elapsed / track.beats) + 1) : 0,
         loops: track ? track.loops : 0, beat: track ? elapsed % track.beats : 0,
-        bpm: track ? track.bpm : 0, elapsedSeconds: track ? elapsed * 60 / track.bpm : 0,
-        nextInSeconds: track ? Math.max(0, (total - elapsed) * 60 / track.bpm) : 0
+        scene: this.musicScene, tempoScale: this._musicTempoScale,
+        bpm: track ? track.bpm * this._musicTempoScale : 0, elapsedSeconds: track ? elapsed * 60 / track.bpm : 0,
+        nextInSeconds: track ? Math.max(0, (total - elapsed) * 60 / (track.bpm * this._musicTempoScale)) : 0
       };
+    }
+
+    setScene(scene) {
+      if (!['explore', 'encounter', 'victory', 'calm'].includes(scene) || this._disposed) return false;
+      if (scene === this.musicScene) return this.getMusicStatus();
+      // Preserve the musical cursor, stop look-ahead notes once, and never
+      // change the parent's volume/mute settings or bypass the speech gate.
+      this._pauseMusicClock();
+      this.musicScene = scene;
+      this._musicTempoScale = scene === 'encounter' ? 1.2 : scene === 'victory' ? 1.1 : scene === 'calm' ? .92 : 1;
+      this._updateMix();
+      this._startMusicClock();
+      return this.getMusicStatus();
     }
 
     getSoundStatus() {

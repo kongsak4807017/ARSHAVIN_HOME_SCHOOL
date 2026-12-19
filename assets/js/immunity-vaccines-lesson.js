@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const STORAGE_KEY = 'arshavin.humanbody.immunity.v1';
   const state = { pathComplete: false, decisionComplete: false, quizComplete: false };
   const read = () => { try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); Object.assign(state, data); } catch (_) {} };

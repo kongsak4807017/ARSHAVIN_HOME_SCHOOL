@@ -45,7 +45,8 @@ test('School, World and Wordcraft keep separate service-worker caches', async ()
   assert.ok(school.includes("'./world/'"), 'School worker must leave World to its own worker');
   const world = await read('world/sw.js');
   assert.ok(world.includes('biome-renderer.mjs'), 'Biome renderer is available offline');
-  assert.ok(world.includes('arshavin-world-v4-biomes'));
+  assert.match(world, /const CACHE\s*=\s*['"]arshavin-world-v\d+(?:-[a-z0-9-]+)?['"]/, 'World uses its own versioned cache namespace');
+  assert.match(school, /const CACHE\s*=\s*['"]arshavin-grade4-v\d+['"]/, 'School uses a distinct versioned cache namespace');
   const wordcraft = await read('wordcraft/sw.js');
   assert.ok(wordcraft.includes('encodeURIComponent(BASE.pathname)'), 'Wordcraft cache remains scoped to its installation path');
 });

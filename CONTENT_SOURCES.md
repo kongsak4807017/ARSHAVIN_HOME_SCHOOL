@@ -1,5 +1,33 @@
 # CONTENT SOURCES
 
+## 2026-12-20 — Managed Android screen allowance and learning gate
+
+Primary platform sources reviewed for the Device Owner implementation (20 December 2026, Asia/Bangkok):
+
+1. Android Developers — DeviceAdminService: https://developer.android.com/reference/android/app/admin/DeviceAdminService — API 26 system binding for a device/profile owner, implicit broadcast reception, process loss and rebinding limits. Supports the background management component, not a guarantee of exact timing on Samsung hardware.
+2. Android Developers — Lock task mode: https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode — DPC allowlisting, managed locking versus user-exitable screen pinning, keyguard preconditions and activity-owned stop behavior.
+3. Android Developers — Dedicated devices overview: https://developer.android.com/work/dpc/dedicated-devices — fully managed deployment and separate provisioning. No device reset/enrollment is performed by the app or this build run.
+4. AOSP Android 16 — BackgroundActivityStartController: https://android.googlesource.com/platform/frameworks/base/+/android16-release/services/core/java/com/android/server/wm/BackgroundActivityStartController.java — explicit Device Owner background-start exemption. This informs architecture; actual One UI background launch remains a target-device test.
+5. Android Developers — KeyguardManager: https://developer.android.com/reference/android/app/KeyguardManager — secure keyguard still requires system credentials. The learning gate does not replace or bypass the Android passcode.
+6. Android Developers — PowerManager: https://developer.android.com/reference/android/os/PowerManager — interactive screen state used with keyguard state and monotonic elapsed time. Unknown observation gaps are recorded, not treated as measured usage.
+
+The device model and child-only usage come from the parent. Android 16 / One UI 8.0 is tentative until read from the tablet. The 104-question bank is an exact deterministic projection of existing lesson-derived Wordcraft content; its 624 spoken text references reuse 620 existing nonempty MP3 files. The bounded 1→2→4 review additions are a configurable product rule, not evidence of a superior teaching method. New tests distinguish compiled native policy behavior, browser transport mocks, real local MP3 playback and unperformed physical-device acceptance.
+
+
+## 2026-12-19 — Android, local learning evidence and mobile accessibility
+
+Primary platform documentation used for this implementation (accessed 2026-12-19):
+
+1. Android Developers — Lock task mode: https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode — distinguish user-exitable screen pinning from DPC-allowlisted managed locking. No automatic provisioning is included.
+2. Android Developers — Load in-app content / WebViewAssetLoader: https://developer.android.com/develop/ui/views/layout/webapps/load-local-content — bundled HTTPS-origin content, same-origin resources and offline delivery.
+3. Android Developers — Access native APIs with JavaScript bridge: https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge — exact-origin WebMessage listener, main-frame validation, narrow commands and parent authorization.
+4. Android Developers — UsageStatsManager: https://developer.android.com/reference/android/app/usage/UsageStatsManager — device usage access is distinct from an in-app timer; this implementation does not request that permission or claim cross-app enforcement.
+5. Android Developers — Restrictions on starting activities from the background: https://developer.android.com/guide/components/activities/background-starts — an ordinary app cannot assume it can present a blocking activity over other apps.
+6. MDN — touch-action: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action — permit native page pinch in text/dialog regions while game movement regions handle their own gestures.
+7. W3C — WCAG 2.2: https://www.w3.org/TR/WCAG22/ — native controls, keyboard focus, readable feedback, reflow and reduced motion; no full WCAG certification is claimed.
+
+The review bank reuses the existing 104 curriculum-linked questions and the 52 lesson-level source lists. The 1→2→4 bounded review rule, retention limits and parent escape are product decisions, not claims about a proven pedagogical or clinical treatment. Reports describe observed submissions and assistance; they do not diagnose learning disorders or infer sensitive traits.
+
 All sources below were accessed on 2026-07-19 unless another date is stated.
 
 ## HB-01 — Sleep for a Ready Brain

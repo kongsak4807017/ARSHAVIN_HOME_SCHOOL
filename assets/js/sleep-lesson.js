@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const storageKey = 'arshavin.sleep.lesson.v1';
   const wakeInput = document.querySelector('#wake-time');
   const result = document.querySelector('#bedtime-result');

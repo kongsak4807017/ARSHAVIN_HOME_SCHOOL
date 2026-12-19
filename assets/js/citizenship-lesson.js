@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  const localStorage = window.ArshavinLearnerStorage || {getItem:(...args)=>window.localStorage.getItem(...args),setItem:(...args)=>window.localStorage.setItem(...args),removeItem:(...args)=>window.localStorage.removeItem(...args)};
+
   const STORAGE_KEY = 'arshavin.citizenship.rights.v1';
   const ruleFeedback = document.querySelector('#rule-feedback');
   const kindnessFeedback = document.querySelector('#kindness-feedback');

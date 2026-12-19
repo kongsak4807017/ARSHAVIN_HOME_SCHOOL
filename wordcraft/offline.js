@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- const RELEASE='cinematic-audio-v2';
+ const RELEASE='family-android-v1';
  let status={state:'preparing',release:RELEASE,build:''},started=false;
  const messages={preparing:'กำลังเตรียมคำและเสียงสำหรับเล่นออฟไลน์…',ready:'พร้อมเล่นออฟไลน์ · คำ บทเรียน และเสียงพร้อมแล้ว',unavailable:'เล่นออนไลน์ได้ · เชื่อมต่ออินเทอร์เน็ตเพื่อเตรียมเสียงออฟไลน์'};
  function snapshot(){return {...status};}
@@ -10,6 +10,7 @@
   started=true;
   const publish=(state,details={})=>{status={...status,...details,state};onChange(snapshot(),label());};
   publish('preparing');
+  if(root.location?.origin==='https://appassets.androidplatform.net'){publish('ready',{build:'android-bundled'});return;}
   if(!('serviceWorker'in navigator)||!root.MessageChannel){publish('unavailable');return;}
   let registration,request=0;
   function refresh(){

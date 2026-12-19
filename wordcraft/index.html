@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=yes">
   <meta name="theme-color" content="#102e36">
   <meta name="description" content="ARSHAVIN Wordcraft เกมผจญภัยโลกบล็อก 3 มิติ ฟัง อ่าน สะกดคำไทยและอังกฤษ คราฟต์อาวุธ สร้างบ้าน และสะสมดาว สำหรับแท็บเล็ต">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,9 +12,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon192.png">
   <link rel="stylesheet" href="vendor/fonts.css">
-  <link rel="stylesheet" href="ui.css?v=cinematic-audio-v2">
-  <link rel="stylesheet" href="adventure.css?v=cinematic-audio-v2">
-  <link rel="stylesheet" href="combat-fx.css?v=cinematic-audio-v2">
+  <link rel="stylesheet" href="ui.css?v=family-android-v1">
+  <link rel="stylesheet" href="adventure.css?v=family-android-v1">
+  <link rel="stylesheet" href="combat-fx.css?v=family-android-v1">
+  <link rel="stylesheet" href="../family/gate.css">
 </head>
 <body>
   <div id="world" aria-label="โลกบล็อกสามมิติ แตะพื้นเพื่อเดิน แตะมอนสเตอร์เพื่อเข้าหา"></div>
@@ -46,7 +47,7 @@
   </div>
 
   <section id="welcome" class="welcome hidden" aria-label="เริ่มผจญภัย">
-    <nav class="welcome-links" aria-label="บ้านเรียนและเกม"><a href="../index.html">← บ้านเรียน</a><a href="../world/index.html">52 ภารกิจนักสำรวจ →</a></nav>
+    <nav class="welcome-links" aria-label="บ้านเรียนและเกม"><a href="../index.html">← บ้านเรียน</a><a href="../family/index.html">🦉 โปรไฟล์ / ผู้ปกครอง</a><a href="../world/index.html">52 ภารกิจนักสำรวจ →</a></nav>
     <div class="wordmark"><div class="edition">บ้านเรียนอาชวิน · A WORLD OF WORDS</div><h1>ARSHAVIN<br><span>WORDCRAFT</span></h1><p>ผจญภัยนักสะกด</p></div>
     <div class="start-card panel"><div class="start-owl" aria-hidden="true">🦉</div><div><h2>คำของเรา มีพลัง!</h2><p>ฟังคำ สะกดให้ครบ แล้วปล่อยพลัง<br>คำควบกล้ำ • ห นำ • ประโยคใช้ทุกวัน<br>60 ท่าพลัง · 35 มอนสเตอร์ใหม่ · 52 บทเรียน</p></div><button id="start-btn" class="primary big">เริ่มผจญภัย <span>✦</span></button><small>1,000 แบบฝึก · ไทย + English · ไม่จับเวลา</small><small data-offline-status role="status">กำลังเตรียมคำและเสียงสำหรับเล่นออฟไลน์…</small></div>
   </section>
@@ -66,22 +67,29 @@
   <div id="reward-pop" class="reward-pop hidden" aria-live="polite"></div>
   <div id="session-prompt" class="session-prompt hidden panel"><span>🦉 เล่นมา 15 นาทีแล้ว พักสายตาสักนิดไหม?</span><button id="rest-btn">พักก่อน</button><button id="keep-playing-btn">เล่นต่อ</button></div>
   <noscript>เกมนี้ต้องเปิด JavaScript ในเบราว์เซอร์จึงจะเล่นได้</noscript>
+  <script src="../family/store.js" defer></script>
+  <script src="../family/native.js" defer></script>
+  <script src="../family/learner-storage.js" defer></script>
+  <script src="../family/journal.js" defer></script>
   <script src="vendor/three.min.js" defer></script>
-  <script src="content-th-daily.js?v=cinematic-audio-v2" defer></script>
-  <script src="content-en-daily.js?v=cinematic-audio-v2" defer></script>
-  <script src="content.js?v=cinematic-audio-v2" defer></script>
-  <script src="combat-content.js?v=cinematic-audio-v2" defer></script>
-  <script src="speech-manifest.js?v=cinematic-audio-v2" defer></script>
-  <script src="sound-catalog.js?v=cinematic-audio-v2" defer></script>
-  <script src="audio.js?v=cinematic-audio-v2" defer></script>
+  <script src="content-th-daily.js?v=family-android-v1" defer></script>
+  <script src="content-en-daily.js?v=family-android-v1" defer></script>
+  <script src="content.js?v=family-android-v1" defer></script>
+  <script src="combat-content.js?v=family-android-v1" defer></script>
+  <script src="speech-manifest.js?v=family-android-v1" defer></script>
+  <script src="sound-catalog.js?v=family-android-v1" defer></script>
+  <script src="audio.js?v=family-android-v1" defer></script>
   <script src="software-renderer.js" defer></script>
-  <script src="combat-fx.js?v=cinematic-audio-v2" defer></script>
-  <script src="world.js?v=cinematic-audio-v2" defer></script>
-  <script src="combat-rules.js?v=cinematic-audio-v2" defer></script>
-  <script src="rules.js?v=cinematic-audio-v2" defer></script>
-  <script src="persistence.js?v=cinematic-audio-v2" defer></script>
-  <script src="offline.js?v=cinematic-audio-v2" defer></script>
-  <script src="adventure.js?v=cinematic-audio-v2" defer></script>
-  <script src="game.js?v=cinematic-audio-v2" defer></script>
+  <script src="combat-fx.js?v=family-android-v1" defer></script>
+  <script src="world.js?v=family-android-v1" defer></script>
+  <script src="combat-rules.js?v=family-android-v1" defer></script>
+  <script src="rules.js?v=family-android-v1" defer></script>
+  <script src="persistence.js?v=family-android-v1" defer></script>
+  <script src="offline.js?v=family-android-v1" defer></script>
+  <script src="adventure.js?v=family-android-v1" defer></script>
+  <script src="game.js?v=family-android-v1" defer></script>
+  <script src="mobile-ui.js?v=family-android-v1" defer></script>
+  <script src="../family/gate-core.js" defer></script>
+  <script src="../family/gate.js" defer></script>
 </body>
 </html>

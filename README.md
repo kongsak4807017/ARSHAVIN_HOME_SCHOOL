@@ -1,5 +1,25 @@
 # ARSHAVIN HOME SCHOOL — แผนการเรียนรู้ ป.4
 
+## Android และด่านปลดล็อกการใช้เครื่อง — 20 ธันวาคม 2569
+
+โครงการสำหรับพัฒนาต่ออยู่ที่ `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL` รวม native Android, เกมทั้งสอง, บทเรียนเดิม 52 บท, โปรไฟล์ในเครื่อง, ประวัติคำตอบ และ Parental Admin
+
+- **ทดลองเว็บ:** เปิด `START_ARSHAVIN.cmd` แล้วเข้า http://127.0.0.1:8080/family/index.html
+- **สร้าง/ตรวจ Android:** เปิด `BUILD_ANDROID.cmd` หรือ `npm run android:verify` แล้ว `npm run android:check-apk`
+- **ไฟล์ติดตั้งทดสอบ:** `android/app/build/outputs/apk/debug/app-debug.apk` — debug APK, Android 8.0 ขึ้นไป
+- **คู่มือเริ่มใช้และรับช่วง:** [ANDROID_APP_HANDOFF_TH.md](docs/ANDROID_APP_HANDOFF_TH.md)
+- [ระบบโปรไฟล์และผู้ปกครอง](docs/FAMILY_PROFILES_TH.md) · [Android และข้อจำกัดการล็อก](android/README.md) · [Mobile UI และเสียง](docs/WORDCRAFT_MOBILE_UX_TH.md)
+
+รุ่นพัฒนา **0.2.0** เพิ่มโหมด **Device Owner** สำหรับเครื่องเด็กโดยเฉพาะ: บริการ Android นับเวลาหน้าจอที่ใช้งานได้แม้หน้า ARSHAVIN ปิดอยู่ เมื่อครบกำหนดเปิดด่านเกมและคืนสิทธิ์ใช้เครื่องหลัง native ตรวจว่าทำครบถูกต้อง ตอบผิดเพิ่ม 1 → 2 → 4 ภายในเพดาน มีคำใบ้ เสียงอ่าน MP3 ออฟไลน์ และทางออกด้วย PIN ผู้ปกครอง
+
+**การติดตั้ง APK ธรรมดายังไม่เปิดความสามารถนี้** ต้องเตรียมเครื่องเป็น Device Owner และผู้ปกครองเปิดนโยบายเอง โหมดปกติยังนับเฉพาะการเล่นใน ARSHAVIN เกมไม่แทนรหัสความปลอดภัยของ Android ประวัติ PWA ไม่ย้ายเข้า APK อัตโนมัติ
+
+- [คู่มือโหมดด่านทั้งเครื่องและการตรวจรับ](docs/DEVICE_LEARNING_GATE_ANDROID_TH.md) · [หน้าด่านเกมและเสียงอ่าน](docs/DEVICE_GATE_GAME_UI_TH.md)
+- เครื่องเป้าหมาย: **Samsung Galaxy Tab A9+ สำหรับเด็กโดยเฉพาะ** ผู้ปกครองคาดว่า Android 16 / One UI 8.0; ต้องยืนยันรุ่นจากเครื่องก่อนตั้งค่าจริง
+- ยังไม่ติดตั้ง จัดสิทธิ์ Device Owner รีเซ็ต หรือทดสอบการบังคับบนแท็บเล็ตจริง ผล build/browser mock ไม่ใช่หลักฐานการล็อกเครื่องจริง
+
+แก้ไฟล์เกมที่ใช้ใน offline whitelist แล้วรัน `npm run offline:build` และ `npm run offline:check` ก่อนสร้าง APK หรือเปิด PR ข้อมูลส่วนตัว/SDK/cache/APK ไม่ถูกนำเข้า Git
+
 ชุดแผนการเรียนรู้แบบบูรณาการภาษาไทย–อังกฤษ สำหรับบ้านเรียน ชั้นประถมศึกษาปีที่ 4
 
 ## รายวิชา

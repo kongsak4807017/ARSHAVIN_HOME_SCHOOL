@@ -3,6 +3,12 @@ import {initReading,readThai,stopReadingAudio} from "./reading.mjs";
 import {normalizeReading,markReading,readingStats} from "./reading-rules.mjs";
 import {createBiomeRenderer,BIOME_STYLES} from "./biome-renderer.mjs";
 
+// Ownership is frozen by the shared adapter; legacy saves remain unchanged.
+const localStorage=window.ArshavinLearnerStorage||{getItem:key=>window.localStorage.getItem(key),setItem:(key,value)=>window.localStorage.setItem(key,value),removeItem:key=>window.localStorage.removeItem(key)};
+const J=window.ArshavinLearning;
+let nativeActive=true;
+function gameBlocked(){return !nativeActive||document.hidden||window.ArshavinGate?.isBlocking()===true;}
+
 const $=id=>document.getElementById(id);
 const cv=$("world"), ctx=cv.getContext("2d",{alpha:false});
 const W=130,H=38,T=24;
@@ -37,7 +43,7 @@ const reducedSceneryMotion=window.matchMedia("(prefers-reduced-motion: reduce)")
 function defaultWorld(){return {x:4,y:18,facing:[1,0],inventory:{wood:8,stone:5,crystal:0},done:[],depleted:{},built:{},attempts:{},literacy:{},textSize:28}}
 const count=n=>Number.isFinite(n)?Math.max(0,Math.min(9999,Math.floor(n))):0;
 const validKey=k=>{if(!/^\d+,\d+$/.test(k))return false;const [x,y]=k.split(",").map(Number);return inside(x,y)};
-let storage=true;
+let storage=true,journalStorageOK=true;
 function load(){let d=defaultWorld();try{let s=JSON.parse(localStorage.getItem(STORE)||"null");if(!s||typeof s!=="object")return d;
  if(inside(s.x,s.y)){d.x=s.x;d.y=s.y}
  if(Array.isArray(s.facing)&&s.facing.length===2&&Math.abs(s.facing[0])+Math.abs(s.facing[1])===1&&s.facing.every(Number.isInteger))d.facing=s.facing;
@@ -49,12 +55,12 @@ function load(){let d=defaultWorld();try{let s=JSON.parse(localStorage.getItem(S
  d.literacy=normalizeReading(s.literacy,readEntries.map(e=>e.id));if([24,28,32].includes(s.textSize))d.textSize=s.textSize;
  if(d.built[key(d.x,d.y)]||(rawResource(d.x,d.y)&&!d.depleted[key(d.x,d.y)])){d.x=4;d.y=18}
  return d}catch{storage=false;return d}}
-let world=load(),active=null,mission=null,hint=false,selectedZone=zoneAt(world.x),camX=0,camY=0,message="",sortIndex=0,readingUI=null;
+let world=load(),active=null,mission=null,hint=false,hintUsed=false,missionTicket=null,selectedZone=zoneAt(world.x),camX=0,camY=0,message="",sortIndex=0,readingUI=null;
 function readingOpen(){return !!readingUI?.isOpen()}
 function applyTextSize(n){if([24,28,32].includes(n)){world.textSize=n;document.documentElement.style.setProperty("--read-size",n+"px")}}
 applyTextSize(world.textSize);
 const done=id=>world.done.includes(id);
-function save(){try{localStorage.setItem(STORE,JSON.stringify(world));storage=true}catch{storage=false} $("save-status").textContent=storage?"บันทึกในอุปกรณ์แล้ว · ไม่ส่งข้อมูลผู้เรียน":"เบราว์เซอร์ไม่อนุญาตให้บันทึก เล่นได้แต่ความคืบหน้าอาจหาย"}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(world));storage=true}catch{storage=false} $("save-status").textContent=!journalStorageOK?"ประวัติคำตอบบางรายการบันทึกไม่สำเร็จ กรุณาตรวจพื้นที่จัดเก็บ":storage?"บันทึกในอุปกรณ์แล้ว · ไม่ส่งข้อมูลผู้เรียน":"เบราว์เซอร์ไม่อนุญาตให้บันทึก เล่นได้แต่ความคืบหน้าอาจหาย"}
 function resource(x,y){return world.depleted[key(x,y)]?null:rawResource(x,y)}
 function free(x,y){return inside(x,y)&&!world.built[key(x,y)]&&!resource(x,y)}
 function nearStation(){let best=null,dist=3;for(const s of stations){let d=Math.abs(s.x-world.x)+Math.abs(s.y-world.y);if(d<dist){best=s;dist=d}}return best}
@@ -91,19 +97,19 @@ function draw(frameTime=performance.now()){
 }
 function refresh(){const z=zones[zoneAt(world.x)];$("region").textContent=z.name+" · "+z.en;$("inventory").textContent="ไม้ "+world.inventory.wood+" · หิน "+world.inventory.stone+" · คริสตัล "+world.inventory.crystal;$("completion").textContent=world.done.length+" / "+quests.length;$("progress").value=world.done.length;let s=nearStation(),r=resource(...front());let text=message|| (s?"ใกล้ "+s.title+" · "+s.id+(done(s.id)?" ✓ เล่นซ้ำได้":" · กด E เพื่อเริ่มภารกิจ"):r?"ด้านหน้ามี"+(r==="wood"?"ต้นไม้":"ก้อนหิน")+" · กด E เก็บวัตถุดิบ":"เดินสำรวจหรือตามทางไปยังสถานีต่าง ๆ");if($("nearby").textContent!==text)$("nearby").textContent=text;draw()}
 function after(msg=""){message=msg;save();refresh()}
-function walk(dx,dy){if(active||readingOpen()||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return;world.facing=[dx,dy];let x=world.x+dx,y=world.y+dy;if(free(x,y)){world.x=x;world.y=y;let z=zoneAt(x);if(z!==selectedZone){selectedZone=z;renderJournal()}after()}else after("ทางข้างหน้ามีสิ่งกีดขวาง ลองเก็บหรือรื้อถ้าทำได้")}
-function interact(){if(active||readingOpen())return;stopMotion();const s=nearStation();if(s){openQuest(s.id);return}let [x,y]=front(),r=resource(x,y);if(r){world.depleted[key(x,y)]=true;world.inventory[r]=count(world.inventory[r]+2);after("ได้รับ "+(r==="wood"?"ไม้":"หิน")+" 2 ชิ้น")}else after("ยังไม่มีสิ่งให้สำรวจด้านหน้า เดินเข้าใกล้สถานีหรือต้นไม้")}
-function build(type=$("material").value){stopMotion();if(active||readingOpen()||!Object.hasOwn(recipes,type))return;let [x,y]=front(),k=key(x,y),r=recipes[type];if(!free(x,y)||stationTiles.has(k)||k===key(4,18)){after("ช่องนี้สร้างไม่ได้ ลองหาพื้นที่ว่าง");return}if(Object.keys(r).some(i=>world.inventory[i]<r[i])){after("วัตถุดิบไม่พอ ลองเก็บเพิ่มหรือฟื้นฟูสถานี");return}Object.keys(r).forEach(i=>world.inventory[i]-=r[i]);world.built[k]=type;after("สร้างสำเร็จ!")}
-function remove(){if(active||readingOpen())return;stopMotion();let k=key(...front()),type=world.built[k];if(!type){after("ไม่มีสิ่งที่เราสร้างอยู่ด้านหน้า");return}delete world.built[k];Object.keys(recipes[type]).forEach(i=>world.inventory[i]=count(world.inventory[i]+recipes[type][i]));after("รื้อแล้ว ได้วัตถุดิบคืน")}
-function travel(id){if(active||readingOpen())return;stopMotion();let s=stationMap.get(id);if(!s)return;let p=[[s.x,s.y+1],[s.x-1,s.y],[s.x+1,s.y],[s.x,s.y-1]].find(([x,y])=>free(x,y))||[s.x,s.y];world.x=p[0];world.y=p[1];world.facing=[0,-1];selectedZone=s.z;renderJournal();after();openQuest(id)}
-function camp(){if(active||readingOpen())return;stopMotion();world.x=4;world.y=18;world.facing=[1,0];selectedZone=0;renderJournal();after("กลับค่ายเริ่มต้นแล้ว")}
+function walk(dx,dy){if(gameBlocked()||active||readingOpen()||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return;world.facing=[dx,dy];let x=world.x+dx,y=world.y+dy;if(free(x,y)){world.x=x;world.y=y;let z=zoneAt(x);if(z!==selectedZone){selectedZone=z;renderJournal()}after()}else after("ทางข้างหน้ามีสิ่งกีดขวาง ลองเก็บหรือรื้อถ้าทำได้")}
+function interact(){if(gameBlocked()||active||readingOpen())return;stopMotion();const s=nearStation();if(s){openQuest(s.id);return}let [x,y]=front(),r=resource(x,y);if(r){world.depleted[key(x,y)]=true;world.inventory[r]=count(world.inventory[r]+2);after("ได้รับ "+(r==="wood"?"ไม้":"หิน")+" 2 ชิ้น")}else after("ยังไม่มีสิ่งให้สำรวจด้านหน้า เดินเข้าใกล้สถานีหรือต้นไม้")}
+function build(type=$("material").value){stopMotion();if(gameBlocked()||active||readingOpen()||!Object.hasOwn(recipes,type))return;let [x,y]=front(),k=key(x,y),r=recipes[type];if(!free(x,y)||stationTiles.has(k)||k===key(4,18)){after("ช่องนี้สร้างไม่ได้ ลองหาพื้นที่ว่าง");return}if(Object.keys(r).some(i=>world.inventory[i]<r[i])){after("วัตถุดิบไม่พอ ลองเก็บเพิ่มหรือฟื้นฟูสถานี");return}Object.keys(r).forEach(i=>world.inventory[i]-=r[i]);world.built[k]=type;after("สร้างสำเร็จ!")}
+function remove(){if(gameBlocked()||active||readingOpen())return;stopMotion();let k=key(...front()),type=world.built[k];if(!type){after("ไม่มีสิ่งที่เราสร้างอยู่ด้านหน้า");return}delete world.built[k];Object.keys(recipes[type]).forEach(i=>world.inventory[i]=count(world.inventory[i]+recipes[type][i]));after("รื้อแล้ว ได้วัตถุดิบคืน")}
+function travel(id){if(gameBlocked()||active||readingOpen())return;stopMotion();let s=stationMap.get(id);if(!s)return;let p=[[s.x,s.y+1],[s.x-1,s.y],[s.x+1,s.y],[s.x,s.y-1]].find(([x,y])=>free(x,y))||[s.x,s.y];world.x=p[0];world.y=p[1];world.facing=[0,-1];selectedZone=s.z;renderJournal();after();openQuest(id)}
+function camp(){if(gameBlocked()||active||readingOpen())return;stopMotion();world.x=4;world.y=18;world.facing=[1,0];selectedZone=0;renderJournal();after("กลับค่ายเริ่มต้นแล้ว")}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=String(text);if(cls)e.className=cls;return e}
-function btn(text,fn,{pressed,disabled=false,focus}={}){const b=el("button",text);b.type="button";b.disabled=disabled;if(pressed!==undefined)b.setAttribute("aria-pressed",String(pressed));if(focus)b.dataset.focus=focus;b.addEventListener("click",fn);return b}
+function btn(text,fn,{pressed,disabled=false,focus}={}){const b=el("button",text);b.type="button";b.disabled=disabled;if(pressed!==undefined)b.setAttribute("aria-pressed",String(pressed));if(focus)b.dataset.focus=focus;b.addEventListener("click",()=>{if(!gameBlocked())fn()});return b}
 function renderJournal(){let nav=$("biomes"),list=$("journal-list");nav.replaceChildren();zones.forEach((z,i)=>nav.append(btn(z.id+" · "+stations.filter(s=>s.z===i&&done(s.id)).length,()=>{selectedZone=i;renderJournal()},{pressed:i===selectedZone})));list.replaceChildren();for(let s of stations.filter(s=>s.z===selectedZone)){let b=btn("",()=>travel(s.id));b.className="quest-row";b.append(el("span",done(s.id)?"✓":"◇","mark"));let content=el("span",s.title);content.append(el("small",s.id+" · "+s.en));b.append(content);list.append(b)}}
-function openQuest(id){if(active||readingOpen())return;stopMotion();active=stationMap.get(id);if(!active)return;mission=fresh(active);hint=false;sortIndex=0;$("audio-status").textContent="";$("quest-title").textContent=active.title;$("quest-tag").textContent=active.id+" · "+active.en;$("lesson-link").href=active.source;$("quest-feedback").textContent="";$("quest-feedback").className="";renderQuest();$("quest").showModal()}
-function closeQuest(){if($("quest").open)$("quest").close()}
-$("quest").addEventListener("close",()=>{active=null;mission=null;hint=false;message="";stopReadingAudio();refresh();cv.focus({preventScroll:true})});
-function apply(a){if(!active||readingOpen())return;mission=transition(active,mission,a);if(a.type==="reset")sortIndex=0;$("quest-feedback").textContent="";$("quest-feedback").className="";renderQuest()}
+function openQuest(id){if(gameBlocked()||active||readingOpen())return;stopMotion();active=stationMap.get(id);if(!active)return;mission=fresh(active);hint=false;hintUsed=false;missionTicket=J?.begin("world-mission",active.id+":"+active.mode)||null;sortIndex=0;$("audio-status").textContent="";$("quest-title").textContent=active.title;$("quest-tag").textContent=active.id+" · "+active.en;$("lesson-link").href=active.source;$("quest-feedback").textContent="";$("quest-feedback").className="";renderQuest();$("quest").showModal()}
+function closeQuest(){if(gameBlocked())return;if($("quest").open)$("quest").close()}
+$("quest").addEventListener("close",()=>{active=null;mission=null;missionTicket=null;hint=false;hintUsed=false;message="";stopReadingAudio();refresh();cv.focus({preventScroll:true})});
+function apply(a){if(gameBlocked()||!active||readingOpen())return;mission=transition(active,mission,a);if(a.type==="reset")sortIndex=0;$("quest-feedback").textContent="";$("quest-feedback").className="";renderQuest()}
 function appendChoices(root,children){const c=el("div",null,"choices");children.forEach(x=>c.append(x));root.append(c);return c}
 function renderQuest(){if(!active)return;let q=active,s=mission,r=evaluate(q,s),root=$("quest-content"),focus=document.activeElement?.dataset?.focus;root.replaceChildren();
  let readingEntry=readingMap.get(q.id);if(readingEntry)root.append(el("p",readingEntry.brief,"mission brief"));root.append(el("p",q.mission,"mission mission-detail"));let visual=el("div",null,"simulation");root.append(visual);
@@ -121,19 +127,29 @@ function renderQuest(){if(!active)return;let q=active,s=mission,r=evaluate(q,s),
  if(hint)root.append(el("p",q.idea,"hint"));
  if(focus){let b=[...root.querySelectorAll("[data-focus]")].find(e=>e.dataset.focus===focus&&!e.disabled);if(b)b.focus({preventScroll:true})}
 }
-function submit(){if(!active||readingOpen())return;let r=evaluate(active,mission),feedback=$("quest-feedback");world.attempts[active.id]=count((world.attempts[active.id]||0)+1);
- if(r.done){const first=!done(active.id);if(first){world.done.push(active.id);world.inventory.wood=count(world.inventory.wood+3);world.inventory.stone=count(world.inventory.stone+2);world.inventory.crystal=count(world.inventory.crystal+1)}feedback.className="good";feedback.textContent=(first?"สำเร็จ! ฟื้นฟูสถานี ได้ไม้ 3 หิน 2 คริสตัล 1 · ":"สำเร็จอีกครั้ง! · ")+active.idea+(world.done.length===quests.length?" ✦ ฟื้นฟูครบทั้งห้าอาณาจักรแล้ว!":"");renderJournal();after()}
+function missionAnswer(q,s,r){
+ if(q.mode==="order")return {present:s.picks.length>0,given:s.picks.map(i=>q.steps[i]).join(" → "),expected:q.steps.join(" → ")};
+ if(q.mode==="sort")return {present:s.assign.some(i=>i>=0),given:q.items.map((item,i)=>item.label+" → "+(q.bins[s.assign[i]]||"ยังไม่ได้เลือก")).join("; "),expected:q.items.map(item=>item.label+" → "+q.bins[item.bin]).join("; ")};
+ if(q.mode==="plan")return {present:s.picks.length>0,given:s.picks.map(i=>q.actions[i].label).join("; ")+" | ใช้งบ "+r.cost+"; "+q.metrics.map((name,i)=>name+" "+r.values[i]).join("; "),expected:"งบไม่เกิน "+q.budget+"; "+q.metrics.map((name,i)=>name+" อย่างน้อย "+q.target[i]).join("; ")};
+ if(q.mode==="tune")return {present:s.value!==null,given:(q.values[s.value]?.label||"ยังไม่ได้เลือก")+" · "+q.metric+" "+(r.value??"—"),expected:q.values.filter(v=>v.value>=q.range[0]&&v.value<=q.range[1]).map(v=>v.label).join(" / ")+" · "+q.metric+" "+q.range.join("–")};
+ return {present:false,given:"",expected:""};
+}
+function submit(){if(gameBlocked()||!active||readingOpen())return;let r=evaluate(active,mission),feedback=$("quest-feedback");world.attempts[active.id]=count((world.attempts[active.id]||0)+1);
+ const answer=missionAnswer(active,mission,r);
+ if(answer.present)J?.record(missionTicket,{questionId:active.id+":"+active.mode,source:"world-mission",prompt:active.title+" · "+active.mission,given:answer.given,correctAnswer:answer.expected,isCorrect:r.done,skill:active.id,language:"mixed",hints:hintUsed?1:0,assisted:hintUsed});
+
+ if(r.done){hintUsed=true;const first=!done(active.id);if(first){J?.event("world-station-restored",{source:"world-mission",meta:{key:active.id}});world.done.push(active.id);world.inventory.wood=count(world.inventory.wood+3);world.inventory.stone=count(world.inventory.stone+2);world.inventory.crystal=count(world.inventory.crystal+1)}feedback.className="good";feedback.textContent=(first?"สำเร็จ! ฟื้นฟูสถานี ได้ไม้ 3 หิน 2 คริสตัล 1 · ":"สำเร็จอีกครั้ง! · ")+active.idea+(world.done.length===quests.length?" ✦ ฟื้นฟูครบทั้งห้าอาณาจักรแล้ว!":"");renderJournal();after()}
  else{feedback.className="retry";let detail=active.mode==="order"?"ส่วนต้นที่เชื่อมถูก "+r.match+"/"+r.total+" ลองจัดลำดับใหม่":active.mode==="sort"?"ถูก "+r.match+"/"+r.total+" ลองตรวจคลังของแต่ละชิ้น":active.mode==="plan"?(r.remaining<0?"งบเกิน! ลดรายการก่อน":"ยังไม่ครบเป้าหมาย ดูแถบผลลัพธ์แล้วปรับแผน"):"ยังไม่เข้าเขตเป้าหมาย ลองปรับค่าอื่น";feedback.textContent=detail+" · ลองใหม่ได้เสมอ";save()}
 }
-$("read-mission").onclick=()=>{if(active)readThai((readingMap.get(active.id)?.brief||"")+" "+active.mission,$("audio-status"))};
-$("quest-word").onclick=()=>{if(active)readingUI.open(active.id)};
-$("hint").onclick=()=>{hint=!hint;renderQuest()};$("reset-mission").onclick=()=>apply({type:"reset"});$("submit-mission").onclick=submit;$("close-quest").onclick=closeQuest;
+$("read-mission").onclick=()=>{if(!gameBlocked()&&active)readThai((readingMap.get(active.id)?.brief||"")+" "+active.mission,$("audio-status"))};
+$("quest-word").onclick=()=>{if(!gameBlocked()&&active)readingUI.open(active.id)};
+$("hint").onclick=()=>{if(gameBlocked())return;hint=!hint;if(hint)hintUsed=true;renderQuest()};$("reset-mission").onclick=()=>apply({type:"reset"});$("submit-mission").onclick=submit;$("close-quest").onclick=closeQuest;
 $("interact").onclick=interact;$("build").onclick=()=>build();$("remove").onclick=remove;$("camp").onclick=camp;
 // Tablet control: tap/hold arrow, or tap a reachable map tile to walk there.
 // Timers are always cancelled on modal, visibility loss, new input or pointer release.
 let motionTimer=null,holdPointer=null,route=[];
 function stopMotion(){if(motionTimer!==null){clearTimeout(motionTimer);motionTimer=null}holdPointer=null;route=[]}
-function blockedMotion(){return !!active||readingOpen()||document.hidden}
+function blockedMotion(){return gameBlocked()||!!active||readingOpen()}
 document.querySelectorAll("[data-walk]").forEach(b=>{
  const [dx,dy]=b.dataset.walk.split(",").map(Number);
  b.addEventListener("pointerdown",e=>{
@@ -180,7 +196,7 @@ function tapWorld(x,y){
  }
  step();
 }
-window.addEventListener("keydown",e=>{if(active||readingOpen()||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|BUTTON|TEXTAREA|A)$/.test(e.target?.tagName||""))return;let k=e.key.toLowerCase(),dirs={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};if(dirs[k]){e.preventDefault();stopMotion();walk(...dirs[k])}else if(k==="e"){e.preventDefault();if(!e.repeat)interact()}else if(k==="b"){e.preventDefault();if(!e.repeat)build()}});
+window.addEventListener("keydown",e=>{if(gameBlocked()||active||readingOpen()||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|BUTTON|TEXTAREA|A)$/.test(e.target?.tagName||""))return;let k=e.key.toLowerCase(),dirs={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};if(dirs[k]){e.preventDefault();stopMotion();walk(...dirs[k])}else if(k==="e"){e.preventDefault();if(!e.repeat)interact()}else if(k==="b"){e.preventDefault();if(!e.repeat)build()}});
 cv.addEventListener("pointerdown",e=>{
  if(blockedMotion()||e.button!==0)return;
  const r=cv.getBoundingClientRect(),x=camX+Math.floor((e.clientX-r.left)/r.width*cv.width/T),y=camY+Math.floor((e.clientY-r.top)/r.height*cv.height/T);
@@ -188,9 +204,9 @@ cv.addEventListener("pointerdown",e=>{
 });
 function observe(){return JSON.parse(JSON.stringify({position:{x:world.x,y:world.y},inventory:world.inventory,completed:world.done,buildings:world.built,attempts:world.attempts,literacy:world.literacy,textSize:world.textSize,quest:active?{id:active.id,state:mission,result:evaluate(active,mission)}:null}))}
 // Offline harness: exactly the same transitions as UI. No network, accounts, or personal data.
-window.ArshavinGame=Object.freeze({observe,act(a){if(!a||typeof a!=="object")return observe();switch(a.type){case "walk":walk(a.dx,a.dy);break;case "interact":interact();break;case "build":build(a.material);break;case "remove":remove();break;case "travel":travel(a.id);break;case "camp":camp();break;case "quest":apply(a.action);break;case "submit":submit();break;case "close":closeQuest();break}return observe()}});
-readingUI=initReading({entries:readEntries,getMask:id=>world.literacy[id]||0,getStats:()=>readingStats(world.literacy),getSize:()=>world.textSize,setSize:n=>{applyTextSize(n);save()},nextId:()=>readEntries.find(e=>(world.literacy[e.id]||0)!==7)?.id||readEntries[0].id,onCorrect:(id,mode)=>{
- if(!readingMap.has(id))return {earned:false,changed:false};let result=markReading(world.literacy,id,mode);world.literacy=result.progress;if(result.earned)world.inventory.wood=count(world.inventory.wood+2);after(result.earned?"ได้ตรานักอ่านและไม้ 2 ชิ้น!":"");return result;
+window.ArshavinGame=Object.freeze({observe,act(a){if(gameBlocked()||!a||typeof a!=="object")return observe();switch(a.type){case "walk":walk(a.dx,a.dy);break;case "interact":interact();break;case "build":build(a.material);break;case "remove":remove();break;case "travel":travel(a.id);break;case "camp":camp();break;case "quest":apply(a.action);break;case "submit":submit();break;case "close":closeQuest();break}return observe()}});
+readingUI=initReading({entries:readEntries,isBlocked:gameBlocked,getMask:id=>world.literacy[id]||0,getStats:()=>readingStats(world.literacy),getSize:()=>world.textSize,setSize:n=>{applyTextSize(n);save()},nextId:()=>readEntries.find(e=>(world.literacy[e.id]||0)!==7)?.id||readEntries[0].id,onCorrect:(id,mode)=>{
+ if(gameBlocked()||!readingMap.has(id))return {earned:false,changed:false};let result=markReading(world.literacy,id,mode);world.literacy=result.progress;if(result.changed)J?.event("world-reading-completed",{source:"world-reading",meta:{key:id+":"+mode}});if(result.earned)world.inventory.wood=count(world.inventory.wood+2);after(result.earned?"ได้ตรานักอ่านและไม้ 2 ชิ้น!":"");return result;
 }});
 $("next-quest").onclick=()=>{const q=quests.find(q=>!world.done.includes(q.id))||quests[0];if(q)travel(q.id)};
 $("quick-reading").onclick=()=>{stopMotion();$("word-camp").click()};
@@ -202,10 +218,10 @@ renderJournal();refresh();save();
 // Water glints and a few biome particles are drawn at 8 fps. There is no
 // animation while reading, in a hidden tab, or with reduced motion enabled.
 let lastSceneryFrame=0,sceneryAnimation=null;
-function queueScenery(){if(sceneryAnimation===null&&!document.hidden&&!active&&!readingOpen()&&!reducedSceneryMotion.matches)sceneryAnimation=requestAnimationFrame(animateScenery)}
+function queueScenery(){if(sceneryAnimation===null&&!gameBlocked()&&!active&&!readingOpen()&&!reducedSceneryMotion.matches)sceneryAnimation=requestAnimationFrame(animateScenery)}
 function animateScenery(time){
  sceneryAnimation=null;
- if(document.hidden||active||readingOpen()||reducedSceneryMotion.matches)return;
+ if(gameBlocked()||active||readingOpen()||reducedSceneryMotion.matches)return;
  if(time-lastSceneryFrame>=125){lastSceneryFrame=time;draw(time)}
  queueScenery();
 }
@@ -213,6 +229,9 @@ queueScenery();
 document.querySelectorAll("dialog").forEach(dialog=>dialog.addEventListener("close",queueScenery));
 document.addEventListener("visibilitychange",queueScenery);
 reducedSceneryMotion.addEventListener("change",()=>{draw();queueScenery()});
+window.addEventListener("arshavin-gate",()=>{stopMotion();stopReadingAudio();if(!gameBlocked())queueScenery()});
+window.addEventListener("arshavin-native-lifecycle",event=>{nativeActive=event.detail?.active!==false;stopMotion();stopReadingAudio();if(nativeActive)queueScenery()});
+window.addEventListener("arshavin-journal-error",()=>{journalStorageOK=false;$("save-status").textContent="ประวัติคำตอบบางรายการบันทึกไม่สำเร็จ กรุณาตรวจพื้นที่จัดเก็บ"});
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install-world").hidden=false});
 $("install-world").onclick=async()=>{if(!installPrompt)return;const p=installPrompt;installPrompt=null;$("install-world").hidden=true;try{await p.prompt()}catch{}};
@@ -221,7 +240,7 @@ async function prepareOffline(){
  if(!("serviceWorker" in navigator)||!window.isSecureContext){$("offline-status").textContent="เล่นออนไลน์ได้ · เครื่องนี้ยังไม่รองรับการบันทึกเกมออฟไลน์";return}
  try{
   const reg=await navigator.serviceWorker.register("./sw.js",{scope:"./"});
-  const report=async()=>{let cache=await caches.open("arshavin-world-v4-biomes");let files=await Promise.all(["index.html","game.mjs","biome-renderer.mjs","quests.json","reading.json","world.css"].map(p=>cache.match(new URL(p,location.href).href)));if(files.every(Boolean))$("offline-status").textContent="พร้อมเล่นออฟไลน์แล้ว · เปิดเกมนี้ได้แม้ไม่มีอินเทอร์เน็ต"};
+  const report=async()=>{let cache=await caches.open("arshavin-world-v5-family");let files=await Promise.all(["index.html","game.mjs","biome-renderer.mjs","quests.json","reading.json","world.css"].map(p=>cache.match(new URL(p,location.href).href)));if(files.every(Boolean))$("offline-status").textContent="พร้อมเล่นออฟไลน์แล้ว · เปิดเกมนี้ได้แม้ไม่มีอินเทอร์เน็ต"};
   await report();
   const worker=reg.installing||reg.waiting;if(worker)worker.addEventListener("statechange",()=>{if(worker.state==="activated")report().catch(()=>{})});
   navigator.serviceWorker.addEventListener("controllerchange",()=>report().catch(()=>{}));
