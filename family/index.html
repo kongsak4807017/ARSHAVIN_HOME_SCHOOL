@@ -70,7 +70,7 @@
     </section>
     <section id="panel-policy" role="tabpanel" aria-labelledby="tab-policy" hidden>
       <h3>รอบฝึกของ <span id="policy-name"></span></h3>
-      <p class="callout">ค่าเริ่มต้นยังไม่เปิดจับเวลา ผู้ปกครองเป็นผู้เปิดเอง เวลาในรุ่นนี้นับเฉพาะช่วงที่แอปอยู่ด้านหน้า ไม่ใช่เวลาการใช้ทั้งเครื่อง</p>
+      <p class="callout">รอบฝึกภายใน ARSHAVIN นับเฉพาะช่วงที่แอปอยู่ด้านหน้า หากใช้ Android ที่ผู้ปกครองจัดการ ให้ตั้ง “ด่านปลดล็อกการใช้เครื่อง” ด้านล่างแทน โดยโหมดทั้งเครื่องมีลำดับก่อนรอบฝึกภายในแอป</p>
       <form id="policy-form" class="form-card">
         <label class="check-row"><input id="policy-enabled" type="checkbox"> เปิดรอบฝึกเมื่อเล่นครบเวลา</label>
         <div class="fields-grid">
@@ -88,6 +88,28 @@
         <p id="native-status" class="subtle">กำลังตรวจความสามารถของอุปกรณ์…</p>
         <div class="button-row"><button id="native-focus" class="button secondary" disabled>เปิดโหมดจดจ่อบน Android</button><button id="native-release" class="button secondary" disabled>ผู้ปกครองปลดโหมดจดจ่อ</button></div>
         <p class="subtle">ปุ่ม Android ขอ PIN ของส่วนแอปอีกครั้ง การตรึงหน้าจอทั่วไปยังออกได้ตามวิธีของ Android ส่วนการล็อกเครื่องเต็มรูปแบบต้องเป็นเครื่องที่ผู้ปกครองจัดการโดยเฉพาะ</p>
+      </section>
+      <section class="form-card device-learning" aria-labelledby="device-learning-heading">
+        <p class="eyebrow">MANAGED ANDROID · LEARNING KEY</p>
+        <h3 id="device-learning-heading">ด่านปลดล็อกการใช้เครื่อง</h3>
+        <p class="subtle">เมื่อครบเวลาหน้าจอที่เปิดและปลดล็อกแล้ว เกมภารกิจจะเปิดขึ้นแม้กำลังใช้แอปอื่น ตอบครบถูกต้องจึงใช้เครื่องต่อได้ เวลาปิดจอหรือหน้าล็อก Android ไม่นับ และ PIN/ลายนิ้วมือของเครื่องยังใช้ตามเดิม</p>
+        <p id="device-learning-status" class="status" role="status" aria-live="polite">กำลังตรวจโหมดของเครื่อง…</p>
+        <form id="device-learning-form">
+          <p>ผู้เล่นสำหรับโหมดนี้: <strong id="device-learning-profile">ยังไม่ได้เลือกโปรไฟล์</strong></p>
+          <fieldset id="device-learning-fields" disabled>
+            <legend>ตั้งค่าโดยผู้ปกครอง</legend>
+            <label class="check-row"><input id="device-learning-enabled" type="checkbox"> เปิดด่านตามเวลาการใช้เครื่อง</label>
+            <div class="fields-grid">
+              <label for="device-learning-interval">ใช้เครื่องได้รอบละ (นาที)<input id="device-learning-interval" type="number" min="1" max="120" step="1" value="10" required></label>
+              <label for="device-learning-base">ภารกิจเริ่มต้น (ข้อ)<input id="device-learning-base" type="number" min="1" max="5" step="1" value="3" required></label>
+              <label for="device-learning-extra">โจทย์เสริมเพิ่มได้ไม่เกิน (ข้อ)<input id="device-learning-extra" type="number" min="0" max="12" step="1" value="12" required></label>
+            </div>
+            <p class="subtle">เมื่อตอบผิด เพิ่มฝึกแบบ 1 → 2 → 4 ภายในเพดาน ข้อที่ทำถูกแล้วไม่หาย มีคำใบ้และปุ่มให้ผู้ปกครองช่วยออกจากภารกิจ ต้องปิดโหมดทั้งเครื่องก่อนเปลี่ยนผู้เล่นเพื่อให้ประวัติไม่ปะปน</p>
+            <button type="submit" class="button primary">บันทึกกับ Android · ยืนยัน PIN ผู้ปกครอง</button>
+          </fieldset>
+        </form>
+        <div class="button-row"><button id="device-learning-refresh" class="button secondary">ตรวจสถานะและรับประวัติจาก Android</button></div>
+        <p id="device-learning-journal" class="subtle" role="status" aria-live="polite"></p>
       </section>
     </section>
     <section id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>

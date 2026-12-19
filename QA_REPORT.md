@@ -1,5 +1,45 @@
 # QA REPORT
 
+## 2026-12-20 — Managed device learning gate, Android 0.2.0
+
+Work continued on `feat/android-family-learning` after `064a47fc73a42efd067c271d2e96716990174829`. Remote main was rechecked at `d3ca431aeb20f353d62244e469f461450a4db1af` and remote feature at 064a47fc before committing. All source/build work is in `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL`; no device provisioning, reset, install or physical enforcement result is claimed.
+
+### Final artifact and native checks
+
+- `node tools/android-build.mjs verify`: **BUILD SUCCESSFUL in 57s**, 48 tasks (27 executed/21 up-to-date), final log `.android-tools/logs/verify-1797701377777-gradle.bat.log`.
+- JVM XML: **30 tests, 0 failures, 0 errors** (BridgePolicy 4, DeviceLearningCore 23, PinSecrets 3), timestamp2026-12-19T17:30:08Z (20 December in Thailand).
+- `lint-results-debug.txt`: **0 errors/1 warning**, pinned AndroidX activity dependency has a newer version available. Six new feature-guard/context/string-resource warnings were resolved before this build. Gradle also reports deprecated features relevant to a future Gradle10 upgrade; the build remains pinned9.1.0.
+- APK `android/app/build/outputs/apk/debug/app-debug.apk`: **version 0.2.0/code 2**, minAPI 26, **70, 494, 458 bytes**.
+- SHA256 **`21607a4a79d166e02589f97cdad67bbc18ecaa9966877c350cb9deb441e2b9e6`**.
+- `node --test tests/android-assets.test.mjs`: **2/2 pass**, 0 fail/skip. `node tools/android-verify-apk.mjs`: exact complete source/ZIP inventory, all file hashes and **APKSignatureSchemev2 PASS**, one development signer.
+- Public runtime **3, 540 files / 80, 478, 080 bytes**. Evidence: `android/app/build/reports/apk-verification.json`, JVM XML under `test-results/testDebugUnitTest`, lint reports under `build/reports`.
+
+### Web behavior, data and audio evidence
+
+- `node tools/build-device-gate-bank.mjs --check`: exact deterministic 104 questions/52 lessons PASS.
+- `node --test tests/family-store.test.mjs tests/device-learning-family.test.mjs`: **29/29 pass**. Native identity/timestamp/timingScope, original round, dedupe, quota/ACK failure, missing/deleted profiles, eviction and malformed scopes/ledger covered.
+- `node tests/device-learning-family-browser.mjs`: **6 flows/4 viewports PASS, 0 runtime errors**; ordinary/old/nonmanaged/managed capability states, parent config/profile guards/import/report/export.
+- `node tests/family-browser.mjs`: existing parent/profile/report/keyboard/export/delete flows **5 viewports PASS**.
+- `node tests/family-gate-browser.mjs`: timer trigger, 1+2 extra questions, help/reload/correct progress, parent PIN, native lifecycle and managed precedence with retained pending answers **PASS**.
+- `node tests/device-gate-browser.mjs`: **34 geometry checks/8 viewports PASS**, 200%text, keyboard, visible primary/parent controls, reduced motion, pinch permission, wrong-answer/hint/reload/stale-token/lost-response/double-submit/finish/parent paths. Native transport is an explicit mock.
+- Gate speech: **104 questions, 624 spoken references, 620 distinct nonempty MP3 files**; **4 real localMP3 segments decoded/played/ended in Chromium with OS TTS voices empty**. Queue/highlight/stop/error/native-pause checks also passed.0 JS errors and0 third-party requests. Evidence `qa/family-android/device-gate/report.json` and PNGs, inspected visually for mobile/short landscape/200%/tablet/completion.
+- `node tests/wordcraft-mobile-ui.mjs`: **55 checks PASS** after restoring minimum26px knowledge prompt.
+- `node tests/wordcraft-cinematic-browser.mjs --gameplay-only`: fresh report at 2026-12-19T17:18:55.016Z says passed/success, true, 12 checks, 0 errors. All50 SFX/10 BGM and3 rarity encounters exercised. The MCP call timed out; completion was recovered from the newly written report and absence of the test process, rather than claiming a captured command exit. Gallery was not selected in this local run.
+
+### Curriculum, offline and integration checks
+
+- `node --test --test-concurrency=2 tests/*static-checks.mjs`: **53/53 pass**, 0 fail/skip; existing52lesson/PDF/teacher resources and5subject bundles remain valid.
+- `node tools/build-wordcraft-cache.mjs --check`: **family-f947726b6fd65531**, 2708 assets/2669 speech/7 shared, 43, 814, 348 bytes.
+- `node --test tests/biome-assets.test.mjs`: **4/4 pass**, actual file SHA/size, entry links, separate worker caches and release marker.
+- `node tests/family-offline-browser.mjs`: actual offline root **244 resources** (all52 lessons), WORLD **20 resources**, Wordcraft **2708 verified resources** at the above final cache version; family/profile/gate reload and foreign-cache isolation PASS.
+- `git diff --check`: no whitespace errors; Windows line-ending notices are informational.
+- Previous head064a47fc CI was inspected: four workflows passed; WORLD workflow had stale v4 cache assertion and25/24px knowledge prompt failures. Both were corrected here and corresponding local regressions passed. New-head CI status must be read from PR66; prior-head results are not relabelled as new-head results.
+
+### Remaining acceptance boundary
+
+Samsung Galaxy Tab A9+ is confirmed child-only; Android 16/OneUI 8 is a tentative parent report. No real Device Owner setup, cross-app background launch, Home/Overview containment, emergency/power behavior, OEM process restart, TalkBack, actual touchscreen pinch or speaker-level result has been obtained. Ordinary installation does not activate managed control. Native PIN recovery via the child's Android credential is disabled for Device Owner; this development build has no separate parent recovery code. See `docs/DEVICE_LEARNING_GATE_ANDROID_TH.md` for exact physical acceptance steps.
+
+
 ## 2026-12-19 — Android family learning and mobile integration
 
 This increment starts at `d3ca431aeb20f353d62244e469f461450a4db1af` in `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL`, branch `feat/android-family-learning`. Remote main was rechecked at that same SHA before final integration. All evidence below comes from commands executed through DevSpace; no phone, tablet, screen reader or physical printer result is inferred.

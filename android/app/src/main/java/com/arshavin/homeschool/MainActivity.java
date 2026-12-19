@@ -65,6 +65,7 @@ public final class MainActivity extends ComponentActivity {
     private boolean bridgeAvailable;
     private ExportRequest pendingExport;
     private long lastBridgeCall;
+    private DeviceLearningController deviceLearning;
 
     private static final class ExportRequest {
         final String filename, mimeType;
@@ -79,6 +80,7 @@ public final class MainActivity extends ComponentActivity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         pins=new ParentPinStore(this);parent=new ParentAuthorizer(this,pins,worker);
+        deviceLearning=DeviceLearningController.get(this);
         LinearLayout layout=new LinearLayout(this);rootLayout=layout;layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(Color.rgb(20,46,56));
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -147,7 +149,7 @@ public final class MainActivity extends ComponentActivity {
                     parent.authorize("เปิดแหล่งข้อมูลภายนอกในเบราว์เซอร์",()->openExternal(request.getUrl()),()->{});
                 return true;
             }
-            @Override public void onPageFinished(WebView view,String url){updateModeBadge();}
+            @Override public void onPageFinished(WebView view,String url){updateModeBadge();notifyDeviceLearning();}
             @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
                 rootLayout.removeView(view);
                 view.destroy();
@@ -198,10 +200,11 @@ public final class MainActivity extends ComponentActivity {
     private JSONObject capabilities(){
         JSONObject data=new JSONObject();
         try{
-            data.put("native",true).put("bridgeVersion",1).put("focusMode",focusMode())
-                .put("focusSupported",true).put("deviceWideTimer",false).put("usageAccess",false)
+            data.put("native",true).put("bridgeVersion",2).put("deviceLearningController",true).put("focusMode",focusMode())
+                .put("focusSupported",true).put("deviceWideTimer",deviceLearning.managed()&&deviceLearning.serviceAvailable()).put("usageAccess",false)
+                .put("deviceLearningEnabled",deviceLearning.managed()&&deviceLearning.enabled())
                 .put("canExport",true).put("secureParentPinConfigured",pins.configured())
-                .put("canRecoverWithDeviceCredential",getSystemService(KeyguardManager.class).isDeviceSecure())
+                .put("canRecoverWithDeviceCredential",!deviceLearning.managed()&&getSystemService(KeyguardManager.class).isDeviceSecure())
                 .put("managedAllowlisted",getSystemService(DevicePolicyManager.class).isLockTaskPermitted(getPackageName()))
                 .put("bridgeAvailable",bridgeAvailable);
         }catch(JSONException ignored){}
@@ -217,15 +220,38 @@ public final class MainActivity extends ComponentActivity {
             String type=request.optString("type","");
             JSONObject payload=request.optJSONObject("payload");
             if("getCapabilities".equals(type)){respond(reply,id,true,capabilities(),null);return;}
+            if("deviceLearningStatus".equals(type)){respond(reply,id,true,deviceLearning.status(),null);notifyDeviceLearning();return;}
+            if("deviceLearningJournal".equals(type)){
+                requireFamilyPage();respond(reply,id,true,deviceLearning.journal(payload==null?200:payload.optInt("limit",200)),null);return;
+            }
+            if("acknowledgeDeviceLearningJournal".equals(type)){
+                requireFamilyPage();deviceLearning.acknowledge(payload==null?null:payload.optJSONArray("ids"));
+                respond(reply,id,true,new JSONObject().put("acknowledged",true),null);return;
+            }
             long now=android.os.SystemClock.elapsedRealtime();
             if(now-lastBridgeCall<500)throw new IllegalArgumentException("Wait before the next native request");
             lastBridgeCall=now;
             if(parent.busy()||pendingExport!=null)throw new IllegalArgumentException("A native parent action is already open");
             final String requestId=id;
-            if("requestFocus".equals(type)){
+            if("configureDeviceLearning".equals(type)){
+                requireFamilyPage();if(payload==null)throw new IllegalArgumentException("Missing learning policy");
+                final String profile=payload.getString("profileId");
+                final int minutes=payload.getInt("intervalMinutes"),base=payload.getInt("baseQuestions"),extra=payload.getInt("maxExtra");
+                final boolean enabled=payload.getBoolean("enabled");
+                DeviceLearningCore.validatePolicy(profile,minutes,base,extra);
+                parent.authorize("ตั้งด่านปลดล็อกทั้งเครื่อง: "+minutes+" นาที สำหรับโปรไฟล์ "+profile+
+                    "\nโหมดนี้ต้องเป็น Device Owner และใช้ PIN ผู้ปกครองแยกจากรหัสล็อก Android",()->{
+                    try{
+                        deviceLearning.configure(profile,minutes,base,extra,enabled);
+                        notifyDeviceLearning();respond(reply,requestId,true,deviceLearning.status(),null);
+                    }catch(JSONException|RuntimeException failure){respond(reply,requestId,false,null,failure.getMessage());}
+                },()->respond(reply,requestId,false,null,"Parent cancelled"));
+            }else if("requestFocus".equals(type)){
+                if(deviceLearning.enabled())throw new IllegalStateException("ปิดด่านทั้งเครื่องก่อนใช้การปักหมุดแบบเดิม");
                 parent.authorize("ปักหมุดแอป: Android อาจขอให้ยืนยันอีกครั้ง โหมดปักหมุดปกติออกได้ด้วยท่าทางระบบ",
                     ()->startFocus(reply,requestId),()->respond(reply,requestId,false,null,"Parent cancelled"));
             }else if("releaseFocus".equals(type)){
+                if(deviceLearning.enabled())throw new IllegalStateException("ใช้เมนูผู้ปกครองของด่านเพื่อปิดโหมดทั้งเครื่อง");
                 parent.authorize("ออกจากโหมดปักหมุด/โหมดเครื่องที่จัดการ",
                     ()->{stopFocus();respond(reply,requestId,true,capabilities(),null);},
                     ()->respond(reply,requestId,false,null,"Parent cancelled"));
@@ -239,7 +265,21 @@ public final class MainActivity extends ComponentActivity {
                 parent.authorize("ส่งออกประวัติการเรียนรู้ไปยังไฟล์ที่เลือก",()->startExport(export),
                     ()->respond(reply,requestId,false,null,"Parent cancelled"));
             }else throw new IllegalArgumentException("Unsupported native command");
-        }catch(JSONException|IllegalArgumentException failure){respond(reply,id,false,null,failure.getMessage());}
+        }catch(JSONException|RuntimeException failure){respond(reply,id,false,null,failure.getMessage());}
+    }
+    private void requireFamilyPage(){
+        if(web==null||web.getUrl()==null||!"/assets/site/family/index.html".equals(Uri.parse(web.getUrl()).getPath()))
+            throw new IllegalArgumentException("Open the native Family hub for this operation");
+    }
+    private void notifyDeviceLearning(){
+        if(web==null||deviceLearning==null)return;
+        try{
+            JSONObject state=deviceLearning.status();
+            boolean enabled=deviceLearning.managed()&&deviceLearning.enabled();
+            JSONObject detail=new JSONObject().put("enabled",enabled).put("profileId",state.optString("profileId",""));
+            web.evaluateJavascript("window.__ARSHAVIN_DEVICE_LEARNING_ENABLED__="+enabled+
+                ";window.dispatchEvent(new CustomEvent('arshavin-device-learning-state',{detail:"+detail+"}));",null);
+        }catch(JSONException ignored){}
     }
     private void respond(JavaScriptReplyProxy reply,String id,boolean ok,JSONObject data,String error){
         if(reply==null || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))return;
@@ -287,11 +327,12 @@ public final class MainActivity extends ComponentActivity {
             boolean focused=!"none".equals(focusMode());
             new AlertDialog.Builder(this).setTitle("ผู้ปกครอง Android")
                 .setItems(new String[]{focused?"ออกจากโหมดปักหมุด":"ปักหมุดแอป (Android ขออนุญาต)",
-                    "เปลี่ยน PIN ผู้ปกครอง Android","กลับหน้าโปรไฟล์","ปิดแอป"},
+                    "เปลี่ยน PIN ผู้ปกครอง Android","กลับหน้าโปรไฟล์","ด่านปลดล็อกทั้งเครื่อง / สถานะตัวตรวจเวลา","ปิดหน้าแอป (ตัวจับเวลายังทำงาน)"},
                     (dialog,index)->{
-                        if(index==0){if(focused)stopFocus();else startFocus(null,"");}
+                        if(index==0){if(deviceLearning.enabled())toast("ปิดด่านทั้งเครื่องก่อนใช้การปักหมุดแบบเดิม");else if(focused)stopFocus();else startFocus(null,"");}
                         else if(index==1)parent.changePin(()->toast("เปลี่ยน PIN แล้ว"));
                         else if(index==2)loadHome();
+                        else if(index==3)DeviceLearningSettings.show(this,deviceLearning,this::notifyDeviceLearning);
                         else{stopFocus();finish();}
                     }).setNegativeButton("กลับไปเล่น",null).show();
         },()->{});
@@ -360,7 +401,7 @@ public final class MainActivity extends ComponentActivity {
     @Override protected void onResume(){
         super.onResume();resumed=true;
         if(web!=null){web.onResume();web.resumeTimers();notifyLifecycle(hasWindowFocus());}
-        updateModeBadge();
+        updateModeBadge();notifyDeviceLearning();
     }
     @Override protected void onPause(){
         resumed=false;

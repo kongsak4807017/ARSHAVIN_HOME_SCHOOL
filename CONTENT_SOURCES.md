@@ -1,5 +1,19 @@
 # CONTENT SOURCES
 
+## 2026-12-20 — Managed Android screen allowance and learning gate
+
+Primary platform sources reviewed for the Device Owner implementation (20 December 2026, Asia/Bangkok):
+
+1. Android Developers — DeviceAdminService: https://developer.android.com/reference/android/app/admin/DeviceAdminService — API 26 system binding for a device/profile owner, implicit broadcast reception, process loss and rebinding limits. Supports the background management component, not a guarantee of exact timing on Samsung hardware.
+2. Android Developers — Lock task mode: https://developer.android.com/work/dpc/dedicated-devices/lock-task-mode — DPC allowlisting, managed locking versus user-exitable screen pinning, keyguard preconditions and activity-owned stop behavior.
+3. Android Developers — Dedicated devices overview: https://developer.android.com/work/dpc/dedicated-devices — fully managed deployment and separate provisioning. No device reset/enrollment is performed by the app or this build run.
+4. AOSP Android 16 — BackgroundActivityStartController: https://android.googlesource.com/platform/frameworks/base/+/android16-release/services/core/java/com/android/server/wm/BackgroundActivityStartController.java — explicit Device Owner background-start exemption. This informs architecture; actual One UI background launch remains a target-device test.
+5. Android Developers — KeyguardManager: https://developer.android.com/reference/android/app/KeyguardManager — secure keyguard still requires system credentials. The learning gate does not replace or bypass the Android passcode.
+6. Android Developers — PowerManager: https://developer.android.com/reference/android/os/PowerManager — interactive screen state used with keyguard state and monotonic elapsed time. Unknown observation gaps are recorded, not treated as measured usage.
+
+The device model and child-only usage come from the parent. Android 16 / One UI 8.0 is tentative until read from the tablet. The 104-question bank is an exact deterministic projection of existing lesson-derived Wordcraft content; its 624 spoken text references reuse 620 existing nonempty MP3 files. The bounded 1→2→4 review additions are a configurable product rule, not evidence of a superior teaching method. New tests distinguish compiled native policy behavior, browser transport mocks, real local MP3 playback and unperformed physical-device acceptance.
+
+
 ## 2026-12-19 — Android, local learning evidence and mobile accessibility
 
 Primary platform documentation used for this implementation (accessed 2026-12-19):

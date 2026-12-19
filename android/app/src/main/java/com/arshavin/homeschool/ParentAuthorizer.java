@@ -29,6 +29,10 @@ final class ParentAuthorizer {
         this.activity=activity; this.store=store; this.executor=executor;
     }
     boolean busy() { return busy; }
+    private boolean managedDevice() {
+        android.app.admin.DevicePolicyManager policy=activity.getSystemService(android.app.admin.DevicePolicyManager.class);
+        return policy!=null&&policy.isDeviceOwnerApp(activity.getPackageName());
+    }
     void authorize(String purpose, Runnable approved, Runnable cancelled) {
         if (busy || activity.isFinishing()) { cancelled.run(); return; }
         busy=true;
@@ -90,6 +94,10 @@ final class ParentAuthorizer {
         dialog.setOnShowListener(d->{
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+                if(managedDevice()){
+                    feedback.setText(R.string.pin_recovery_managed);
+                    return;
+                }
                 KeyguardManager km=activity.getSystemService(KeyguardManager.class);
                 if(km==null || !km.isDeviceSecure()) {
                     feedback.setText(R.string.pin_no_device_credential);
@@ -109,7 +117,7 @@ final class ParentAuthorizer {
                 feedback.setText("กำลังตรวจสอบ…");
                 executor.execute(()->{
                     boolean valid=false;String error=null;
-                    try {valid=store.verify(value);} catch(Exception e){error="อ่านข้อมูล PIN ไม่สำเร็จ ใช้รหัสล็อก Android เพื่อกู้ PIN";}
+                    try {valid=store.verify(value);} catch(Exception e){error=managedDevice()?"อ่านข้อมูล PIN ไม่สำเร็จ ให้ผู้ดูแลเครื่องตรวจสอบข้อมูลแอป":"อ่านข้อมูล PIN ไม่สำเร็จ ใช้รหัสล็อก Android เพื่อกู้ PIN";}
                     finally {Arrays.fill(value,'\0');}
                     final boolean ok=valid;final String failure=error;
                     activity.runOnUiThread(()->{

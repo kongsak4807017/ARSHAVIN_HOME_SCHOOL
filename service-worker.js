@@ -1,6 +1,6 @@
-const CACHE='arshavin-grade4-v61';
+const CACHE='arshavin-grade4-v62';
 const CORE=[
-'./assets/js/install-home.js','./wordcraft/icon192.png','./wordcraft/icon512.png','./wordcraft/vendor/fonts.css','./wordcraft/vendor/thai-0.ttf','./wordcraft/vendor/thai-1.ttf','./wordcraft/vendor/thai-2.ttf','./wordcraft/vendor/thai-3.ttf','./wordcraft/icon.svg','./family/offline.js','./family/index.html','./family/family.css','./family/family.js','./family/store.js','./family/native.js','./family/learner-storage.js','./family/journal.js','./family/lesson-quizzes.js','./family/gate-core.js','./family/gate.js','./family/gate.css','./wordcraft/combat-content.js',
+'./assets/js/install-home.js','./wordcraft/icon192.png','./wordcraft/icon512.png','./wordcraft/vendor/fonts.css','./wordcraft/vendor/thai-0.ttf','./wordcraft/vendor/thai-1.ttf','./wordcraft/vendor/thai-2.ttf','./wordcraft/vendor/thai-3.ttf','./wordcraft/icon.svg','./family/device-gate.html','./family/device-gate.js','./family/device-gate.css','./family/offline.js','./family/index.html','./family/family.css','./family/family.js','./family/store.js','./family/native.js','./family/learner-storage.js','./family/journal.js','./family/lesson-quizzes.js','./family/gate-core.js','./family/gate.js','./family/gate.css','./wordcraft/combat-content.js',
 
 './assets/fonts/NotoSansThai.ttf','./assets/css/biome-home.css','./assets/js/biome-preview.js',
 './','./index.html','./assets/css/site.css','./assets/css/worksheet-print.css','./assets/js/learning-shell.js','./assets/js/pixel-adventure-home.js','./manifest.webmanifest',

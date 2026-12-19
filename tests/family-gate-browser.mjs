@@ -59,6 +59,16 @@ try{
  assert.equal(await page.evaluate(()=>ArshavinGate.snapshot().round.cursor),1,'completed question retained after reload');
  assert.equal(await page.evaluate(()=>ArshavinGate.snapshot().round.errors),2);
  assert.equal(await page.evaluate(()=>ArshavinGate.snapshot().round.added),3);
+ // Native managed mode supersedes this separate in-app timer without erasing its earned answers.
+ const beforeManaged=await page.evaluate(()=>{const before=ArshavinGate.snapshot();window.dispatchEvent(new CustomEvent('arshavin-device-learning-state',{detail:{enabled:true}}));return before;});
+ await page.waitForTimeout(2200);
+ assert.equal(await page.evaluate(()=>ArshavinGate.isBlocking()),false,'in-app overlay must not compete with native device gate');
+ assert.equal(await gate.evaluate(el=>el.open),false);
+ assert.deepEqual(await page.evaluate(()=>ArshavinGate.snapshot()),beforeManaged,'native mode pauses the in-app budget and preserves pending answers');
+ assert.equal(await page.evaluate(()=>ArshavinGate.startPractice()),false,'no second review while native mode owns scheduling');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('arshavin-device-learning-state',{detail:{enabled:false}})));
+ await page.waitForFunction(()=>document.querySelector('#family-learning-gate')?.open);
+ assert.equal(await page.evaluate(()=>ArshavinGate.snapshot().round.cursor),1,'resuming ordinary mode retains previously earned answers');
  await page.locator('.gate-parent').click();
  await page.locator('.gate-parent-form input').fill('000000');
  await page.locator('.gate-parent-form button[type=submit]').click();
@@ -98,6 +108,6 @@ try{
  },{profileId,newId});
  assert.deepEqual(isolation,{refused:true,old:'original',newValue:null},'old game cannot overwrite another profile after second-tab selection');
  assert.deepEqual(errors,[],'No page JavaScript errors');
- console.log('PASS family timed gate browser: real timed trigger; visible controls at3viewports; errors add1+2; guidance; correct cursor saved across reload; wrong/right parent PIN; native lifecycle pause/resume; same-profile tab timer continuity; second-tab profile isolation. No physical device enforcement claimed.');
+ console.log('PASS family timed gate browser: real timed trigger; visible controls at3viewports; errors add1+2; guidance; correct cursor saved across reload; wrong/right parent PIN; native lifecycle pause/resume; managed-mode precedence and retained pending answers; same-profile tab timer continuity; second-tab profile isolation. No physical device enforcement claimed.');
  await context.close();
 }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

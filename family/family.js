@@ -3,7 +3,7 @@
   'use strict';
   var F=window.ArshavinFamily, $=function(id){return document.getElementById(id);};
   if(!F)return;
-  var toastTimer=0,pinSetup=false,pinAfter=null,pinBusy=false,deleteTarget=null,reportLimit=50,selectedTab='profiles',lastUnlocked=false,nativeCapabilities=null;
+  var toastTimer=0,pinSetup=false,pinAfter=null,pinBusy=false,deleteTarget=null,reportLimit=50,selectedTab='profiles',lastUnlocked=false,nativeCapabilities=null,deviceLearningStatus=null,deviceFormDirty=false;
   var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   function notify(message,error){$('toast').textContent=message;$('toast').hidden=false;$('toast').classList.toggle('error',!!error);clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').hidden=true;},6500);}
   function time(value){try{return new Intl.DateTimeFormat('th-TH',{dateStyle:'short',timeStyle:'short'}).format(new Date(value));}catch(_){return value;}}
@@ -27,7 +27,7 @@
       return '<article class="profile-card '+(active&&active.id===p.id?'selected':'')+'"><span class="avatar" aria-hidden="true">'+esc(p.avatar)+'</span><h4>'+esc(p.nickname)+'</h4><span class="tag">'+(active&&active.id===p.id?'กำลังเล่นโปรไฟล์นี้':'ข้อมูลเกมและรายงานแยกเฉพาะคน')+'</span><button class="button secondary" data-select="'+esc(p.id)+'" '+(active&&active.id===p.id?'disabled':'')+'>เลือกผู้เล่นคนนี้</button><button class="delete-profile" data-delete="'+esc(p.id)+'" aria-label="ลบโปรไฟล์ '+esc(p.nickname)+'">ลบโปรไฟล์</button></article>';
     }).join(''):'<p class="subtle">ยังไม่มีผู้เล่น สร้างชื่อเล่นด้านล่างได้เลย</p>';
     $('create-profile').querySelector('button[type=submit]').disabled=list.length>=6;
-    document.querySelectorAll('[data-select]').forEach(function(button){button.addEventListener('click',function(){runParent(function(){F.selectProfile(button.dataset.select);renderParent();fillHome();notify('เลือกโปรไฟล์แล้ว พร้อมออกผจญภัย');});});});
+    document.querySelectorAll('[data-select]').forEach(function(button){button.addEventListener('click',function(){runParent(async function(){await guardProfileChange();F.selectProfile(button.dataset.select);renderParent();fillHome();notify('เลือกโปรไฟล์แล้ว พร้อมออกผจญภัย');});});});
     document.querySelectorAll('[data-delete]').forEach(function(button){button.addEventListener('click',function(){runParent(function(){deleteTarget=button.dataset.delete;var p=list.find(function(p){return p.id===deleteTarget;});$('delete-description').textContent='ต้องการลบ '+p.nickname+' และข้อมูลเฉพาะโปรไฟล์นี้ใช่ไหม?';$('delete-dialog').showModal();$('delete-cancel').focus();});});});
   }
   function policy(){
@@ -51,7 +51,7 @@
     $('skill-list').innerHTML=s.bySkill.length?s.bySkill.map(function(v){return '<div class="skill-chip"><strong>'+esc(v.skill)+'</strong><br>ถูก '+v.correct+' / '+v.attempts+' ครั้ง · มีตัวช่วย '+v.assisted+'</div>';}).join(''):'<p class="subtle">ยังไม่มีหัวข้อที่บันทึกไว้ ลองเริ่มเกมแล้วตอบคำถาม</p>';
     var names=Object.fromEntries(F.profiles().map(function(p){return[p.id,p.nickname];}));
     $('attempt-list').innerHTML=list.length?list.map(function(a){
-      return '<article class="attempt '+(a.isCorrect?'correct':'incorrect')+'"><header><strong>'+(a.isCorrect?'✓ ตอบถูก':'↻ ตอบผิด · ลองฝึกอีกครั้ง')+'</strong><time datetime="'+esc(a.timestamp)+'">'+esc(time(a.timestamp))+'</time></header><p><strong>'+esc(a.prompt||a.questionId)+'</strong></p><dl><dt>คำตอบที่ให้</dt><dd>'+esc(a.given||'—')+'</dd><dt>คำตอบอ้างอิง</dt><dd>'+esc(a.correctAnswer||'—')+'</dd></dl><p class="metadata">'+esc(names[a.profileId]||'โปรไฟล์')+' · '+esc(a.source)+' · '+esc(a.skill)+' · '+esc(a.language.toUpperCase())+'<br>ครั้งที่ '+a.attemptNumber+' · '+(a.assisted?'มีตัวช่วย':'ไม่มีตัวช่วย')+' · คำใบ้ '+a.hints+' · '+(a.timingScope==='whole-form'?'เวลารวมทั้งแบบฝึก ':'เวลาตอบข้อนี้ ')+(Math.round(a.durationMs/100)/10)+' วินาที<br><span lang="en">Question ID: '+esc(a.questionId)+'</span></p></article>';
+      return '<article class="attempt '+(a.isCorrect?'correct':'incorrect')+'"><header><strong>'+(a.isCorrect?'✓ ตอบถูก':'↻ ตอบผิด · ลองฝึกอีกครั้ง')+'</strong><time datetime="'+esc(a.timestamp)+'">'+esc(time(a.timestamp))+'</time></header><p><strong>'+esc(a.prompt||a.questionId)+'</strong></p><dl><dt>คำตอบที่ให้</dt><dd>'+esc(a.given||'—')+'</dd><dt>คำตอบอ้างอิง</dt><dd>'+esc(a.correctAnswer||'—')+'</dd></dl><p class="metadata">'+esc(names[a.profileId]||'โปรไฟล์')+' · '+esc(a.source)+' · '+esc(a.skill)+' · '+esc(a.language.toUpperCase())+'<br>ครั้งที่ '+a.attemptNumber+' · '+(a.assisted?'มีตัวช่วย':'ไม่มีตัวช่วย')+' · คำใบ้ '+a.hints+' · '+(a.timingScope==='whole-form'?'เวลารวมทั้งแบบฝึก ':a.timingScope==='native-observed-active-attempt'?'เวลาทำข้อนี้ขณะที่แอปสังเกตการใช้งานอยู่ ':'เวลาตอบข้อนี้ ')+(Math.round(a.durationMs/100)/10)+' วินาที<br><span lang="en">Question ID: '+esc(a.questionId)+'</span></p></article>';
     }).join(''):'<p class="callout">ยังไม่มีคำตอบตามตัวกรองนี้ เมื่อเล่นและตอบคำถามแล้ว รายละเอียดจะปรากฏที่นี่</p>';
     $('more-attempts').hidden=all.length<=reportLimit;
     var events=F.events(id).slice(0,30);
@@ -62,9 +62,10 @@
     document.querySelectorAll('[data-tab]').forEach(function(button){var selected=button.dataset.tab===name;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;});
     ['profiles','policy','report'].forEach(function(key){$('panel-'+key).hidden=key!==name;});
     if(name==='report'){reportProfiles();report();}
+    if(name==='policy')refreshNative();
     if(focus)$('tab-'+name).focus();
   }
-  function renderParent(){if(!F.parentStatus().unlocked)return;profiles();policy();reportProfiles();if(selectedTab==='report')report();}
+  function renderParent(){if(!F.parentStatus().unlocked)return;profiles();policy();reportProfiles();renderDeviceLearning();if(selectedTab==='report')report();}
   function showParent(){
     if(!F.parentStatus().unlocked)return;
     $('parent-panel').hidden=false;lastUnlocked=true;renderParent();
@@ -84,9 +85,10 @@
     $('pin-submit').textContent=pinSetup?'ตั้ง PIN และเริ่มต้น':'เปิดเมนูผู้ปกครอง';
     $('pin-submit').disabled=false;if(!$('pin-dialog').open)$('pin-dialog').showModal();$('parent-pin').focus();
   }
+  async function executeParent(action){try{return await action();}catch(error){notify(error.message,true);}}
   function runParent(action){
-    if(F.parentStatus().unlocked){try{return action();}catch(error){notify(error.message,true);return;}}
-    openPin(function(){showParent();return action();});
+    if(F.parentStatus().unlocked)return executeParent(action);
+    openPin(function(){showParent();return executeParent(action);});
   }
   $('parent-open').addEventListener('click',function(){if(F.parentStatus().unlocked)showParent();else openPin();});
   $('setup-start').addEventListener('click',function(){openPin();});
@@ -113,10 +115,10 @@
     button.addEventListener('click',function(){switchTab(button.dataset.tab);});
     button.addEventListener('keydown',function(event){var keys=['profiles','policy','report'],i=keys.indexOf(button.dataset.tab);if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();switchTab(keys[(i+(event.key==='ArrowRight'?1:2))%3],true);}else if(event.key==='Home'||event.key==='End'){event.preventDefault();switchTab(keys[event.key==='Home'?0:2],true);}});
   });
-  $('create-profile').addEventListener('submit',function(event){event.preventDefault();runParent(function(){F.createProfile({nickname:$('nickname').value,avatar:$('avatar').value});$('nickname').value='';renderParent();fillHome();notify('สร้างโปรไฟล์แล้ว ความคืบหน้าของผู้เล่นนี้จะแยกจากคนอื่น');});});
-  $('select-legacy').addEventListener('click',function(){runParent(function(){F.selectProfile(null);renderParent();fillHome();notify('เลือกข้อมูลเกมเดิมแล้ว ไม่มีการย้ายหรือลบข้อมูลเก่า');});});
+  $('create-profile').addEventListener('submit',function(event){event.preventDefault();runParent(async function(){await guardProfileChange();F.createProfile({nickname:$('nickname').value,avatar:$('avatar').value});$('nickname').value='';renderParent();fillHome();notify('สร้างโปรไฟล์แล้ว ความคืบหน้าของผู้เล่นนี้จะแยกจากคนอื่น');});});
+  $('select-legacy').addEventListener('click',function(){runParent(async function(){await guardProfileChange();F.selectProfile(null);renderParent();fillHome();notify('เลือกข้อมูลเกมเดิมแล้ว ไม่มีการย้ายหรือลบข้อมูลเก่า');});});
   $('delete-cancel').addEventListener('click',function(){deleteTarget=null;$('delete-dialog').close();});
-  $('delete-form').addEventListener('submit',function(event){event.preventDefault();var id=deleteTarget;$('delete-dialog').close();deleteTarget=null;if(id)runParent(function(){F.deleteProfile(id);renderParent();fillHome();notify('ลบโปรไฟล์และข้อมูลเฉพาะโปรไฟล์นี้แล้ว');});});
+  $('delete-form').addEventListener('submit',function(event){event.preventDefault();var id=deleteTarget;$('delete-dialog').close();deleteTarget=null;if(id)runParent(async function(){await guardProfileChange(id);F.deleteProfile(id);renderParent();fillHome();notify('ลบโปรไฟล์และข้อมูลเฉพาะโปรไฟล์นี้แล้ว');});});
   $('change-pin').addEventListener('submit',async function(event){
     event.preventDefault();if(!F.parentStatus().unlocked){openPin();return;}
     var button=event.currentTarget.querySelector('button');button.disabled=true;
@@ -150,16 +152,93 @@
     var client=native();
     if(!client || !client.available()){
       $('native-status').textContent='กำลังใช้เว็บ/PWA: ตั้งรอบฝึกภายในเกมได้ แต่หน้านี้ล็อกการใช้แอปอื่นหรือทั้งเครื่องไม่ได้';
-      $('platform-label').textContent='เว็บ/PWA · ข้อมูลเก็บในเครื่อง';return;
+      $('platform-label').textContent='เว็บ/PWA · ข้อมูลเก็บในเครื่อง';renderDeviceLearning();return;
     }
     try{
       nativeCapabilities=await client.request('getCapabilities');
       var mode=nativeCapabilities.focusMode==='managed'?'ล็อกสำหรับเครื่องที่จัดการแล้ว':nativeCapabilities.focusMode==='pinned'?'กำลังตรึงหน้าจอ':'ยังไม่เปิดโหมดจดจ่อ';
-      $('native-status').textContent='Android · '+mode+' · ใช้ PIN ของแอปยืนยันแยกจาก PIN หน้าเว็บ การจับเวลารวมแอปอื่นยังไม่เปิดใช้';
+      $('native-status').textContent='Android · '+mode+' · ใช้ PIN ผู้ปกครองของแอปยืนยันแยกจาก PIN หน้าเว็บ';
       $('native-focus').disabled=!nativeCapabilities.focusSupported;$('native-release').disabled=!nativeCapabilities.focusSupported || nativeCapabilities.focusMode==='none';
       $('platform-label').textContent='Android · ข้อมูลเก็บในเครื่อง';
-    }catch(error){$('native-status').textContent='ตรวจโหมด Android ไม่สำเร็จ: '+error.message;}
+      await readDeviceLearning();await receiveNativeHistory();
+    }catch(error){$('native-status').textContent='ตรวจโหมด Android ไม่สำเร็จ: '+error.message;$('device-learning-status').textContent='ตรวจด่านทั้งเครื่องไม่สำเร็จ: '+error.message;$('device-learning-fields').disabled=true;}
   }
+  function hasDeviceController(capabilities){return capabilities && (capabilities.deviceLearningController===true || Number(capabilities.bridgeVersion)>=2);}
+  function renderDeviceLearning(resetFields){
+    var status=deviceLearningStatus,p=F.activeProfile(),supported=!!(native()&&native().available()&&hasDeviceController(nativeCapabilities));
+    $('device-learning-refresh').disabled=!(native()&&native().available());
+    if(nativeCapabilities){$('native-focus').disabled=!!status?.enabled||!nativeCapabilities.focusSupported;$('native-release').disabled=!!status?.enabled||!nativeCapabilities.focusSupported||nativeCapabilities.focusMode==='none';}
+    $('device-learning-fields').disabled=!supported || !status?.managed || (!p&&!status?.enabled);
+    $('device-learning-profile').textContent=p?p.nickname:'ยังไม่ได้เลือกโปรไฟล์';
+    if(!supported){
+      $('device-learning-status').textContent=native()&&native().available()?'Android รุ่นนี้ยังไม่มีตัวควบคุมด่านทั้งเครื่อง ให้อัปเดต APK ที่รองรับก่อน':'เว็บ/PWA ตั้งรอบฝึกภายใน ARSHAVIN ได้ โหมดด่านทั้งเครื่องต้องใช้แอป Android บนเครื่องที่ผู้ปกครองจัดการ';
+      return;
+    }
+    if(!status){$('device-learning-status').textContent='ยังตรวจสถานะไม่ได้ กดตรวจสถานะก่อนเปลี่ยนการตั้งค่า';return;}
+    if(!status.managed){
+      $('device-learning-status').textContent='ติดตั้งแอปแล้ว แต่เครื่องยังไม่ได้ตั้งให้ ARSHAVIN เป็นผู้จัดการอุปกรณ์ โหมดนี้จึงยังเปิดไม่ได้ การติดตั้ง APK หรือปักหมุดจอเพียงอย่างเดียวไม่ให้สิทธิ์นี้';
+    }else{
+      var owner=F.profiles().find(function(v){return v.id===status.profileId;});
+      var phase=status.phase==='learning'?'กำลังรอทำภารกิจ':status.phase==='complete'?'ทำภารกิจครบแล้ว':status.enabled?'กำลังนับเวลาที่หน้าจอเปิดและปลดล็อก':'ยังปิดโหมดทั้งเครื่อง';
+      var service=status.serviceRunning===true?'ตัวจับเวลาพร้อม':status.serviceRunning===false?'ยังไม่พบตัวจับเวลาที่กำลังทำงาน':'ยังไม่ยืนยันตัวจับเวลา';
+      var remaining=Number.isFinite(status.remainingMs)?' · เหลือประมาณ '+Math.max(0,Math.ceil(status.remainingMs/1000))+' วินาที':'';
+      $('device-learning-status').textContent=phase+(status.enabled?remaining:'')+' · '+service+(status.enabled?' · ผู้เล่น '+(owner?owner.nickname:'ไม่พบโปรไฟล์เดิม'):'')+(status.monitoringGaps?' · มีช่วงติดตามไม่ได้ '+status.monitoringGaps+' ครั้ง ไม่เพิ่มเวลาเดาแทน':'')+(status.error?' · '+status.error:'');
+    }
+    if(resetFields || !deviceFormDirty){
+      $('device-learning-enabled').checked=status.enabled===true;
+      $('device-learning-interval').value=status.intervalMinutes||10;
+      $('device-learning-base').value=status.baseQuestions||3;
+      $('device-learning-extra').value=Number.isInteger(status.maxExtra)?status.maxExtra:12;
+    }
+  }
+  async function readDeviceLearning(){
+    if(!native()||!native().available())return null;
+    if(!nativeCapabilities)nativeCapabilities=await native().request('getCapabilities');
+    if(!hasDeviceController(nativeCapabilities)){deviceLearningStatus=null;renderDeviceLearning();return null;}
+    deviceLearningStatus=await native().request('deviceLearningStatus');
+    renderDeviceLearning();return deviceLearningStatus;
+  }
+  async function guardProfileChange(deleteId){
+    if(!native()||!native().available())return;
+    var status=await readDeviceLearning();
+    if(status?.enabled && (!deleteId || status.profileId===deleteId || F.activeProfile()?.id===deleteId))
+      throw new Error('ปิดด่านปลดล็อกการใช้เครื่องและยืนยัน PIN Android ก่อนเปลี่ยนหรือลบผู้เล่น เพื่อให้คำตอบเป็นของโปรไฟล์ที่ถูกต้อง');
+  }
+  async function receiveNativeHistory(){
+    if(!native()||!native().available()||!hasDeviceController(nativeCapabilities))return;
+    try{
+      var result=await native().syncLearningJournal(F);
+      var warnings=result.blocked.length?' · ยังเก็บใน Android อีก '+result.blocked.length+' รายการที่นำเข้าไม่ได้ (โปรไฟล์ไม่พบ ข้อมูลขัดกัน หรือพื้นที่จัดเก็บไม่พร้อม) ไม่มีการย้ายไปให้ผู้เล่นอื่น':'';
+      if(result.dropped)warnings+=' · ประวัติ Android เกินเพดานแล้ว '+result.dropped+' รายการ';
+      if(result.acknowledgementPending||result.morePending)warnings+=' · ยังมีรายการรอตรวจรับ กดตรวจสถานะอีกครั้งได้';
+      $('device-learning-journal').textContent='รับคำตอบจากด่านทั้งเครื่อง '+result.imported+' รายการ · ตรวจรายการเดิม '+result.duplicates+' รายการ'+warnings;
+      fillHome();if(F.parentStatus().unlocked&&selectedTab==='report')report();
+    }catch(error){$('device-learning-journal').textContent='ยังรับประวัติจาก Android ไม่สำเร็จ: '+error.message+' ข้อมูลต้นทางยังเก็บไว้จนกว่าจะยืนยันว่าบันทึกแล้ว';}
+  }
+  async function saveDeviceLearning(event){
+    event.preventDefault();
+    if(!F.parentStatus().unlocked){openPin(showParent);return;}
+    var p=F.activeProfile(),enabled=$('device-learning-enabled').checked;
+    if(enabled&&!p){notify('เลือกโปรไฟล์ก่อนเปิดโหมดทั้งเครื่อง',true);return;}
+    var button=$('device-learning-form').querySelector('button[type=submit]');button.disabled=true;
+    try{
+      var current=await readDeviceLearning();
+      if(!current?.managed)throw new Error('เครื่องยังไม่ได้ตั้งผู้จัดการอุปกรณ์ จึงเปิดด่านทั้งเครื่องไม่ได้');
+      if(enabled && current.enabled && current.profileId!==p.id)throw new Error('ปิดโหมดทั้งเครื่องของผู้เล่นเดิมก่อนเปลี่ยนผู้เล่น');
+      await native().request('configureDeviceLearning',{
+        profileId:enabled?p.id:(current.profileId||p?.id||''),
+        intervalMinutes:Number($('device-learning-interval').value),
+        baseQuestions:Number($('device-learning-base').value),
+        maxExtra:Number($('device-learning-extra').value),enabled:enabled
+      });
+      deviceFormDirty=false;await readDeviceLearning();renderDeviceLearning(true);
+      notify(enabled?'บันทึกด่านทั้งเครื่องกับ Android แล้ว ตรวจสถานะตัวจับเวลาด้านบนได้':'ปิดด่านทั้งเครื่องแล้ว เปลี่ยนผู้เล่นได้');
+    }catch(error){notify(error.message||'ตั้งค่าด่านทั้งเครื่องไม่สำเร็จ',true);}
+    finally{button.disabled=false;}
+  }
+  $('device-learning-form').addEventListener('submit',saveDeviceLearning);
+  $('device-learning-form').addEventListener('input',function(){deviceFormDirty=true;});
+  $('device-learning-refresh').addEventListener('click',async function(){try{await refreshNative();}catch(error){notify(error.message,true);}});
   async function focusAction(type){
     if(!F.parentStatus().unlocked){openPin(function(){showParent();return focusAction(type);});return;}
     try{await native().request(type);await refreshNative();notify(type==='requestFocus'?'ตรวจและตั้งโหมดจดจ่อกับ Android แล้ว':'ออกจากโหมดจดจ่อแล้ว');}

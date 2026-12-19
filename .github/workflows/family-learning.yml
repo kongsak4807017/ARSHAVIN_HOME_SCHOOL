@@ -25,7 +25,7 @@ permissions:
 jobs:
   family-web:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,8 +36,10 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
-      - name: Verify committed offline whitelist
-        run: node tools/build-wordcraft-cache.mjs --check
+      - name: Verify committed offline whitelist and native question bank
+        run: |
+          node tools/build-wordcraft-cache.mjs --check
+          node tools/build-device-gate-bank.mjs --check
       - name: Game, profile, timer and preview unit tests
         run: node --test --test-concurrency=2 tests/family-*.test.mjs tests/wordcraft-*.test.mjs tests/world.test.mjs
       - name: Original lesson and worksheet source regressions
@@ -53,6 +55,11 @@ jobs:
           node tests/family-world-browser.mjs
           node tests/wordcraft-mobile-ui.mjs
           node tests/family-offline-browser.mjs
+      - name: Managed device gate game and family bridge contracts
+        run: |
+          node tests/device-gate-browser.mjs
+          node --test tests/device-learning-family*.test.mjs
+          node tests/device-learning-family-browser.mjs
       - name: Save browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,5 +74,47 @@ jobs:
             qa/family-offline/*.json
             qa/wordcraft-mobile/*.json
             qa/wordcraft-mobile/*.png
+            qa/device-gate/**
+            qa/device-learning-family/**
+          if-no-files-found: warn
+          retention-days: 7
+
+  android-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cache pinned project-local Android tools
+        uses: actions/cache@v4
+        with:
+          path: .android-tools
+          key: android-native-${{ runner.os }}-jdk21-sdk36-gradle9.1.0-agp9.0.1-v1
+      - name: Check deterministic native question projection
+        run: node tools/build-device-gate-bank.mjs --check
+      - name: Native JVM tests, lint and APK build
+        run: node tools/android-build.mjs verify --accept-sdk-license
+      - name: Verify packaged source bytes and development signature
+        run: |
+          node --test tests/android-assets.test.mjs
+          node tools/android-verify-apk.mjs
+      - name: Save native validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-native-validation
+          path: |
+            android/app/build/reports/apk-verification.json
+            android/app/build/reports/lint-results-debug.*
+            android/app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
           retention-days: 7

@@ -48,29 +48,29 @@ A release needs the owner's private signing key, version strategy and device acc
 
 1. Open the app, select/create a learner profile in the family page.
 2. In the Android toolbar, choose **ผู้ปกครอง** and set a separate 6–12 digit native parent PIN.
-3. If the device has an Android lock credential, Android asks for it before native PIN setup/recovery.
+3. If the device has an Android lock credential, Android asks for it before initial native PIN setup. Device-credential PIN recovery is disabled when this app is Device Owner; keep the separate parent PIN safe.
 4. Use the family parent dashboard for learning intervals, question policies, answer history and exports. Game difficulty remains in each game's settings.
 5. Native pinning/export actions ask for the native parent PIN again. The web PIN alone cannot approve them.
 
 The small native **ผู้ปกครอง** toolbar remains available if a web dialog or game stops responding. A renderer-crash recovery page can reopen profiles without destroying the native parent controls.
-The PIN form scrolls when a landscape screen or keyboard reduces available height. Native dialogs and app backgrounding pause the learning timer.
+The PIN form scrolls when a landscape screen or keyboard reduces available height. Native dialogs and app backgrounding pause the old in-app timer. The optional managed timer observes device screen use independently of MainActivity.
 Native PIN failure delay starts after five failed attempts (30 seconds) and doubles up to 30 minutes.
-Forgotten PIN recovery uses the device's Android lock credential. Without a device credential, no invisible bypass is provided;
-configure one in Android Settings or deliberately clear/reinstall app data as a last resort (that deletes local learning data).
+Ordinary installations can recover a forgotten native PIN with the Android device credential. In Device Owner mode this recovery is disabled because a child may know the everyday screen-unlock PIN. This experimental managed mode has no separate parent recovery code; the adult must retain the parent PIN.
 
 ## Two different focus behaviors
 
 | Behavior | Ordinary installed app | Managed learning tablet |
 | --- | --- | --- |
 | Quiz after configured active time **inside ARSHAVIN** | Supported by family learning gate | Supported |
-| Read/block unrelated apps | Not implemented | Requires separately planned DPC/device management |
+| Device-wide observed screen allowance | Unavailable | Optional Device Owner + system-bound DeviceAdminService; not tied to whether the app UI is open |
 | Android screen pinning | Parent requests it; system may ask confirmation; user can unpin using Android gestures | Reported as `pinned` if that is actual state |
-| Non-exitable managed lock task | Not promised by an APK installation | Works only if an existing DPC has already allowlisted this app |
-| Parent exit | Native parent toolbar/PIN; Android credential recovery | Same, subject to external device management policy |
+| Managed learning gate | Unavailable from ordinary APK installation | Dedicated native-verified round, own DPC allowlisting, correct completion releases its task |
+| Parent exit | Native parent toolbar/PIN; Android credential recovery | Native parent PIN; Android credential recovery disabled |
 | Automatically reset/provision tablet | Never | Never from this app |
 
-No AccessibilityService, overlay permission, Usage Access, background activity launcher, device-admin receiver or auto-provisioning is installed.
-The app does **not** count time spent in other apps or force a quiz over other apps after ten minutes.
+No AccessibilityService, overlay, Usage Access, or automatic provisioning is used. Version 0.2.0 adds a mini DPC receiver and system-bound DeviceAdminService. Device-wide mode is disabled by default and cannot be enabled unless this package is already Device Owner with a healthy service. It does not replace Android secure keyguard authentication.
+
+See [managed learning gate guide](../docs/DEVICE_LEARNING_GATE_ANDROID_TH.md). Samsung Galaxy Tab A9+ is the intended acceptance device; its Android/One UI version is still unknown and no physical-device test is claimed.
 
 ## Offline content and exports
 

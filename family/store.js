@@ -3,7 +3,7 @@
   'use strict';
   var KEY = 'arshavin.family.v1';
   var PREFIX = 'arshavin.profile.';
-  var MAX_ATTEMPTS = 2000, MAX_EVENTS = 300, MAX_SESSIONS = 100;
+  var MAX_ATTEMPTS = 2000, MAX_EVENTS = 300, MAX_SESSIONS = 100, MAX_NATIVE_RECEIPTS = 4000;
   var AVATARS = ['🦉', '🦊', '🐱', '🐼', '🐸', '🐰'];
   var DEFAULT_POLICY = Object.freeze({ enabled:false, intervalMinutes:10, baseQuestions:3, maxExtraQuestions:12, escalation:'bounded-double', maxGateMinutes:10 });
   var PIN_ITERATIONS = 310000;
@@ -11,7 +11,7 @@
   var text = function (value, max) { return String(value == null ? '' : value).normalize('NFC').slice(0, max); };
   var finite = function (n, fallback) { return Number.isFinite(Number(n)) ? Number(n) : fallback; };
   var integer = function (n, min, max, fallback) { return Math.max(min, Math.min(max, Math.round(finite(n, fallback)))); };
-  function empty() { return {version:1, profiles:[], activeId:null, pin:null, authFailures:0, lockedUntil:0, attempts:[], events:[], sessions:[], dropped:{}}; }
+  function empty() { return {version:1, profiles:[], activeId:null, pin:null, authFailures:0, lockedUntil:0, attempts:[], events:[], sessions:[], dropped:{}, nativeReceipts:[]}; }
   function createStore(options) {
     options = options || {};
     var storage = options.storage;
@@ -31,8 +31,10 @@
           var next = JSON.parse(raw);
           if (!next || next.version !== 1 || !Array.isArray(next.profiles) || !Array.isArray(next.attempts) || !Array.isArray(next.events) || !Array.isArray(next.sessions)) throw new Error('Unsupported data');
           if (next.profiles.length > 6 || next.attempts.length > MAX_ATTEMPTS || next.events.length > MAX_EVENTS || next.sessions.length > MAX_SESSIONS) throw new Error('Unexpected size');
+          if(next.nativeReceipts!==undefined && (!Array.isArray(next.nativeReceipts)||next.nativeReceipts.length>MAX_NATIVE_RECEIPTS||next.nativeReceipts.some(function(r){return !r||typeof r.id!=='string'||typeof r.profileId!=='string'||!/^[A-Za-z0-9_.:-]{1,128}$/.test(r.id)||!/^[A-Za-z0-9_.:-]{1,128}$/.test(r.profileId);}))) throw new Error('Unexpected receipt ledger');
           state = next;
           state.dropped = state.dropped || {};
+          state.nativeReceipts = state.nativeReceipts || [];
           state.authFailures = integer(state.authFailures,0,1000,0);
           state.lockedUntil = Math.max(0, finite(state.lockedUntil,0));
           if (!state.profiles.some(function(p){return p.id === state.activeId;})) state.activeId = null;
@@ -184,6 +186,7 @@
         next.attempts=next.attempts.filter(function(a){return a.profileId!==id;});
         next.events=next.events.filter(function(a){return a.profileId!==id;});
         next.sessions=next.sessions.filter(function(a){return a.profileId!==id;});
+        next.nativeReceipts=next.nativeReceipts.filter(function(r){return r.profileId!==id;});
         delete next.dropped[id];commit(next,true,'profile-deleted');return true;
       },
       getPolicy:function(){return policyFor(active());},
@@ -207,6 +210,36 @@
         while(next.attempts.length>MAX_ATTEMPTS){var old=next.attempts.shift();next.dropped[old.profileId]=(next.dropped[old.profileId]||0)+1;}
         var saved=commit(next,false,'attempt');
         return {saved:saved,id:id,reason:saved?'':'storage-unavailable'};
+      },
+      importNativeReceipt:function(input) {
+        load();input=input||{};
+        var validId=function(v){return typeof v==='string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(v);};
+        var nativeTiming=input.timingScope==null?'answer':input.timingScope;
+        if(!['answer','native-observed-active-attempt'].includes(nativeTiming))return {saved:false,reason:'invalid-receipt'};
+        if(!validId(input.id)||!validId(input.profileId)||!validId(input.questionId)||!validId(input.roundId)||!validId(input.sessionId)||typeof input.isCorrect!=='boolean'||typeof input.prompt!=='string'||typeof input.given!=='string'||typeof input.correctAnswer!=='string'||!Number.isFinite(Date.parse(input.createdAt))) return {saved:false,reason:'invalid-receipt'};
+        if(!state.profiles.some(function(p){return p.id===input.profileId;}))return {saved:false,id:input.id,reason:'no-profile'};
+        var previous=state.nativeReceipts.find(function(r){return r.id===input.id;});
+        var retained=state.attempts.find(function(a){return a.id===input.id;});
+        if(previous){
+          if(previous.profileId!==input.profileId)return {saved:false,id:input.id,reason:'receipt-conflict'};
+          if(!retained)return {saved:false,id:input.id,duplicate:true,reason:'retained-history-evicted'};
+          if(retained.profileId!==input.profileId||retained.source!=='device-learning'||retained.questionId!==input.questionId||retained.given!==text(input.given,300)||retained.correctAnswer!==text(input.correctAnswer,300)||retained.isCorrect!==input.isCorrect||retained.roundId!==input.roundId) return {saved:false,id:input.id,reason:'receipt-conflict'};
+          var durable=!issue || commit(copy(state),false);
+          return {saved:durable,id:input.id,duplicate:true,reason:durable?'':'storage-unavailable'};
+        }
+        if(retained)return {saved:false,id:input.id,reason:'receipt-conflict'};
+        var attempt={id:input.id,profileId:input.profileId,questionId:text(input.questionId,160),prompt:text(input.prompt,400),given:text(input.given,300),correctAnswer:text(input.correctAnswer,300),isCorrect:input.isCorrect,skill:text(input.skill||'general',80),language:['th','en','mixed'].includes(input.language)?input.language:'mixed',durationMs:integer(input.durationMs,0,3600000,0),timingScope:nativeTiming,hints:integer(input.hints,0,999,0),assisted:input.assisted===true||Number(input.hints)>0,source:'device-learning',sessionId:text(input.sessionId,100),roundId:input.roundId,attemptNumber:integer(input.attemptNumber,1,10000,1),timestamp:new Date(input.createdAt).toISOString()};
+        var next=copy(state);next.attempts.push(attempt);next.nativeReceipts.push({id:input.id,profileId:input.profileId});
+        next.nativeReceipts=next.nativeReceipts.slice(-MAX_NATIVE_RECEIPTS);
+        while(next.attempts.length>MAX_ATTEMPTS){var old=next.attempts.shift();next.dropped[old.profileId]=(next.dropped[old.profileId]||0)+1;}
+        var saved=commit(next,false,'native-attempt');
+        return {saved:saved,id:input.id,reason:saved?'':'storage-unavailable'};
+      },
+      nativeReceiptStatus:function(id){
+        load();
+        var receipt=state.nativeReceipts.find(function(r){return r.id===id;});
+        var exists=receipt && state.profiles.some(function(p){return p.id===receipt.profileId;}) && state.attempts.some(function(a){return a.id===id && a.profileId===receipt.profileId && a.source==='device-learning';});
+        return {saved:!issue&&!!exists,duplicate:!!receipt,retained:!!exists};
       },
       recordEvent:function(input) {
         load();input=input||{};var profileId=input.profileId||state.activeId;
@@ -255,7 +288,7 @@
       },
       exportCSV:function(profileId) {
         var data=api.exportData(profileId),names={};data.profiles.forEach(function(p){names[p.id]=p.nickname;});
-        var header=['timestamp','profileId','nickname','source','questionId','skill','language','prompt','given','correctAnswer','isCorrect','attemptNumber','assisted','hints','durationMs','timingScope','sessionId'];
+        var header=['timestamp','profileId','nickname','source','questionId','skill','language','prompt','given','correctAnswer','isCorrect','attemptNumber','assisted','hints','durationMs','timingScope','sessionId','roundId'];
         return [header.map(csvCell).join(',')].concat(data.attempts.map(function(a){return header.map(function(key){return csvCell(key==='nickname'?names[a.profileId]:a[key]);}).join(',');})).join('\r\n');
       }
     };

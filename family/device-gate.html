@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>ภารกิจเปิดประตู · ARSHAVIN</title>
+  <link rel="stylesheet" href="device-gate.css">
+  <script defer src="../wordcraft/speech-manifest.js"></script>
+  <script defer src="native.js"></script>
+  <script defer src="device-gate.js"></script>
+</head>
+<body>
+  <main class="quest-app" id="gate-app" data-mode="loading">
+    <header class="quest-header">
+      <div class="quest-brand"><span aria-hidden="true" class="brand-gem">✦</span><div><strong>ARSHAVIN</strong><small lang="en">LEARNING GATE</small></div></div>
+      <div class="header-controls">
+        <button id="gate-size" class="icon-button" type="button" aria-label="ขนาดข้อความ 100 เปอร์เซ็นต์ กดเพื่อเพิ่มขนาด">ก<span aria-hidden="true">+</span></button>
+        <button id="gate-sound" class="icon-button" type="button" aria-label="เปิดเสียงเกม" aria-pressed="false"><span aria-hidden="true">♫</span></button>
+        <button id="gate-parent" class="parent-button" type="button">ผู้ปกครอง</button>
+      </div>
+    </header>
+
+    <section class="quest-content" id="gate-content" tabindex="-1" aria-label="ภารกิจเรียนรู้">
+      <aside class="quest-world" aria-label="ความคืบหน้าภารกิจ">
+        <p class="eyebrow" lang="en">FOREST OF KNOWLEDGE</p>
+        <h1 id="gate-title">ภารกิจเปิดประตู</h1>
+        <div class="pixel-scene" id="gate-scene" aria-hidden="true">
+          <svg viewBox="0 0 256 150" role="presentation" focusable="false" shape-rendering="crispEdges">
+            <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b8e6df"/><stop offset="1" stop-color="#e8f5be"/></linearGradient></defs>
+            <path fill="url(#sky)" d="M0 0h256v150H0z"/>
+            <path fill="#f9dc6f" d="M192 13h20v4h4v20h-4v4h-20v-4h-4V17h4z"/>
+            <path fill="#fff8df" d="M20 24h14v-5h20v5h12v10H20zM111 14h12V9h17v5h12v9h-41z"/>
+            <path fill="#80bc94" d="M0 88l27-30 28 30 31-39 29 39 25-23 34 30 35-41 47 41v55H0z"/>
+            <path fill="#49886a" d="M0 119h256v31H0z"/>
+            <path fill="#2b674f" d="M0 125h256v25H0z"/>
+            <path fill="#31754d" d="M3 91h10V73h-5V57h10V41h15v16h10v16h-5v18h10v9H3zM226 89h9V69h-5V55h9V39h12v16h5v45h-30z"/>
+            <path fill="#825c38" d="M22 100h9v24h-9zM241 100h8v24h-8z"/>
+            <path fill="#9fba65" d="M39 128h173v7H39zM30 136h194v7H30z"/>
+            <g class="scene-door">
+              <path fill="#38594e" d="M156 48h48v7h8v8h7v61h-78V63h7v-8h8z"/>
+              <path fill="#c9df9b" d="M159 55h42v7h8v58h-58V62h8z"/>
+              <path class="door-fill" fill="#886e47" d="M166 64h28v7h6v49h-40V71h6z"/>
+              <path fill="#b79a61" d="M167 75h5v37h-5zM181 75h5v37h-5z"/>
+              <path fill="#ffdd73" d="M189 91h5v5h-5z"/>
+              <path fill="#ffdf79" d="M176 42h8v8h-8z"/>
+            </g>
+            <g class="scene-hero">
+              <path fill="#173f3c" d="M64 76h10V66h10v9h18v-9h10v10h9v43H64z"/>
+              <path fill="#81c7b2" d="M70 82h45v31H70z"/>
+              <path fill="#fff2c9" d="M74 85h16v15H74zM97 85h14v15H97z"/>
+              <path fill="#213d38" d="M81 89h5v7h-5zM101 89h5v7h-5z"/>
+              <path fill="#efb65d" d="M89 100h9v7h-9zM74 117h13v6H74zM99 117h13v6H99z"/>
+              <path fill="#e7d58c" d="M82 110h23v7H82z"/>
+              <path fill="#426ea5" d="M58 103h14v17H58z"/>
+              <path fill="#e7f4ed" d="M61 106h8v10h-8z"/>
+            </g>
+            <path class="scene-spark" fill="#ffef9a" d="M125 68h4v-4h4v4h4v4h-4v4h-4v-4h-4zM130 98h3v-3h3v3h3v3h-3v3h-3v-3h-3z"/>
+          </svg>
+        </div>
+        <div class="progress-box" id="gate-progress-box" hidden>
+          <div class="progress-copy"><strong id="gate-progress-text">ผ่าน 0 ข้อ</strong><span id="gate-count"></span></div>
+          <progress id="gate-progress" max="1" value="0" aria-label="ข้อที่ผ่านแล้ว"></progress>
+          <p id="gate-extra" class="progress-note"></p>
+        </div>
+        <p class="world-note" id="gate-world-note">ตอบทีละข้อ แล้วเปิดประตูไปผจญภัยต่อ</p>
+      </aside>
+
+      <section class="question-panel" id="gate-question-panel" aria-labelledby="gate-prompt" aria-busy="true">
+        <p id="gate-subject" class="subject-tag" hidden></p>
+        <h2 id="gate-prompt" tabindex="-1">กำลังเตรียมภารกิจ…</h2>
+        <p id="gate-instruction" class="instruction">รอสักครู่ กำลังอ่านความคืบหน้าจาก Android</p>
+        <div id="gate-choices" class="answer-grid" role="group" aria-labelledby="gate-prompt"></div>
+        <div id="gate-hint-box" class="hint-box" hidden><strong>ตัวช่วย / <span lang="en">Hint</span></strong><p id="gate-hint-text"></p></div>
+        <p id="gate-reading-status" class="reading-status" role="status" aria-live="polite" hidden></p>
+        <div id="gate-feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div id="gate-recovery" class="recovery" hidden>
+          <button id="gate-retry" type="button" class="secondary-button">ลองเชื่อมต่ออีกครั้ง</button>
+          <p>หากยังใช้งานไม่ได้ ให้กด “ผู้ปกครอง” ที่แถบด้านบนของแอป</p>
+        </div>
+        <noscript><p class="feedback">ต้องเปิด JavaScript เพื่อแสดงกิจกรรม กรุณาใช้เมนูผู้ปกครอง Android ด้านบน</p></noscript>
+      </section>
+    </section>
+
+    <footer class="quest-actions" aria-label="ปุ่มทำกิจกรรม">
+      <button id="gate-read" type="button" class="secondary-button" disabled>ช่วยอ่าน</button>
+      <button id="gate-hint" type="button" class="secondary-button" disabled>คำใบ้</button>
+      <button id="gate-primary" type="button" class="primary-button" disabled>เลือกคำตอบก่อน</button>
+    </footer>
+    <p id="gate-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  </main>
+</body>
+</html>

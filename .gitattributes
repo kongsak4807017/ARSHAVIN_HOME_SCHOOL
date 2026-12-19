@@ -11,6 +11,7 @@
 /family/*.html text eol=lf
 /family/*.js text eol=lf
 /family/*.css text eol=lf
+/family/*.json text eol=lf
 /tools/build-wordcraft-cache.mjs text eol=lf
 /tools/build-wordcraft-offline.py text eol=lf
 /tools/wordcraft-worker-template.js text eol=lf

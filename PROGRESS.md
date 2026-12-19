@@ -1,5 +1,18 @@
 # PROGRESS
 
+## 2026-12-20 — Managed device learning gate, Android 0.2.0
+
+- Implemented the clarified cross-app flow as opt-in Device Owner + system-bound DeviceAdminService, with persisted observed usable-screen budget, monitoring gaps and call/communication pause. UI need not remain open once correctly provisioned/enabled.
+- Added a separate native-controlled game task, native answer/token/completion checks, bounded escalating queue, independent parent PIN escape and failure recovery. No tablet enrollment/reset/install was performed.
+- Added responsive pixel gate with persistent actions, 200% text, offline natural MP3 reading, hints and exact 104-question projection spanning all 52 lessons.
+- Integrated managed policy/status and native answer receipts into Family. Profile changes are guarded while active; durable import/ACK preserves original learner, round, timestamp and observed-active timing without duplicates.
+- Paused existing in-app rounds during managed scheduling; repaired Wordcraft 26px minimum and stale WORLD cache assertion. Added native Android CI alongside web checks.
+- Target confirmed: child-only Samsung Galaxy Tab A9+; Android16/OneUI8 is tentative pending device read. Device Owner behavior, YouTube interruption, system buttons and physical accessibility are not yet verified.
+- Final local Android verification: JVM 30/30, asset tests 2/2, lint 0 errors / 1 existing dependency-availability warning; development signature and all 3,540 source assets verified. APK 0.2.0 is 70,494,458 bytes; exact hash/evidence in QA_REPORT.md.
+- Web verification:29 family unit tests, 34 gate geometry checks / 8 viewports, real 4-segment MP3 playback, managed and existing family flows, 55 mobile checks, 53 static suites, 4 asset tests and real offline reloads passed. Browser-native bridge tests are mocks, not device enforcement evidence.
+- Curriculum remains 52 lessons / 52 large-print packs / 509 authored A4 pages / 52 teacher guides / 5 subject bundles; no worksheet recomposition.
+
+
 ## 2026-12-19 — Android family-learning development increment
 
 - Prepared the complete repository in `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL` on `feat/android-family-learning`, starting from `d3ca431a`; remote main was rechecked unchanged before integration.
@@ -47,7 +60,7 @@ Grade 4 learning website plus Android family-learning development build. New And
 **ACCEPTED WITH CONDITIONS** — all fifty-two lessons, one hundred four printable A4 sheets and fifty-one complete teacher guides are integrated at source level. Exact final-head CI is required before merge. Browser/device, assistive-technology, physical A4 print, GitHub Pages and offline-reload verification remain required.
 
 ## Next action
-Run target-tablet acceptance on the verified Android debug APK: install offline, create a profile, trigger a one-minute review round, exercise wrong/correct answers and parent exit, rotate/pinch, check speakers/TalkBack, native screen pinning and PDF/CSV export. Device-wide enforcement remains a separate native-management increment.
+Perform a read-only Galaxy Tab A9+ preflight (exact model/Android/One UI/WebView, existing management/accounts and backup readiness), then prepare explicitly approved Device Owner setup and the one-minute cross-app acceptance scenario. Any reset is a separate consequential approval. Verify YouTube interruption, Home/Overview, wrong/correct queue, parent escape, screen-off/reboot, offline speech, TalkBack and receipt import on the actual device.
 
 
 ## 2026-11-02 — Direct lessons + large-print worksheet release

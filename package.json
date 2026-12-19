@@ -17,6 +17,8 @@
     "test:family": "node --test tests/family-store.test.mjs tests/family-gate-core.test.mjs tests/family-preview.test.mjs",
     "test:family:browser": "node tests/family-browser.mjs && node tests/family-gate-browser.mjs && node tests/family-lessons-browser.mjs && node tests/family-wordcraft-browser.mjs && node tests/family-world-browser.mjs",
     "test:mobile": "node --test tests/wordcraft-music-energy.test.mjs && node tests/wordcraft-mobile-ui.mjs",
+    "device-gate:check": "node tools/build-device-gate-bank.mjs --check",
+    "test:device-gate": "node --test tests/device-learning-family*.test.mjs && node tests/device-gate-browser.mjs && node tests/device-learning-family-browser.mjs",
     "android:bootstrap": "node tools/android-build.mjs bootstrap",
     "android:assets": "node tools/android-sync-assets.mjs",
     "android:build": "node tools/android-build.mjs build",

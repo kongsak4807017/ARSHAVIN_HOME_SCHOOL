@@ -18,6 +18,7 @@
   let dialog=null, body=null, lastFocus=null, awaitingNext=false, conflicted=false, parentOpen=false;
   let last=performance.now(), nativeActive=true, usageBatch=0, persistTicks=0, helpNotified=false, questionTicket=null;
   let clockOwner=!document.hidden&&document.hasFocus();
+  let managedDeviceMode=root.__ARSHAVIN_DEVICE_LEARNING_ENABLED__===true;
   const docBase = new URL('./', document.currentScript?.src || new URL('../family/gate.js',root.location.href));
   function log(type, detail={}) {
     try { F.recordEvent({type,source,sessionId,meta:detail,...detail,profileId:profile.id}); } catch (_) {}
@@ -34,7 +35,7 @@
     try { F.recordUsage(Math.round(usageBatch),{source,sessionId,profileId:profile.id}); usageBatch=0; } catch (_) {}
   }
   function announceGate() { root.dispatchEvent(new CustomEvent('arshavin-gate',{detail:{blocked:isBlocking()}})); }
-  function isBlocking() { return !!state.round || conflicted; }
+  function isBlocking() { return conflicted || (!managedDeviceMode && !!state.round); }
   function cue(kind,text) {
     root.dispatchEvent(new CustomEvent('arshavin-gate-audio',{detail:{kind,text}}));
     if (kind!=='read' || root.WordcraftGame || !root.speechSynthesis) return;
@@ -76,6 +77,7 @@
     if(typeof correct==='boolean')node.dataset.correct=String(correct);else delete node.dataset.correct;
   }
   function show() {
+    if(managedDeviceMode&&!conflicted)return;
     ensureDialog();if(!dialog.open){lastFocus=document.activeElement;dialog.showModal();}
     parentOpen=false;render();announceGate();
     dialog.querySelector('.gate-options button,.gate-next,.gate-parent')?.focus({preventScroll:true});
@@ -188,6 +190,7 @@
     if(!dialog.open)dialog.showModal();announceGate();
   }
   function begin(preview=false) {
+    if(managedDeviceMode)return false;
     if(!bank.length){log('learning-round-unavailable',{reason:'question-bank-unavailable'});return false;}
     if(!R.begin(state,bank,F.getPolicy(),'r-'+Date.now().toString(36),preview))return false;
     log('learning-round-started',{roundId:state.round.id,preview});save();show();return true;
@@ -198,6 +201,9 @@
     if(document.hidden||!nativeActive||!document.hasFocus()||conflicted)return;
     if(!clockOwner){foreground(true);return;}
     usageBatch+=delta;
+    // The native device budget owns review scheduling while managed mode is on.
+    // Keep ordinary lesson usage evidence, but retain this separate in-app round unchanged.
+    if(managedDeviceMode){if(usageBatch>=30000)flushUsage();return;}
     if(questionTicket&&state.round&&!parentOpen)questionTicket.elapsedMs+=delta;
     const policy=F.getPolicy();
     if(state.round && !state.round.preview && !policy.enabled){
@@ -223,6 +229,16 @@
   root.addEventListener('blur',()=>foreground(false));
   root.addEventListener('arshavin-profile-conflict',()=>{conflicted=true;showConflict();});
   root.addEventListener('arshavin-native-lifecycle',e=>{nativeActive=e.detail?.active!==false;foreground();});
+  root.addEventListener('arshavin-device-learning-state',e=>{
+    const next=e.detail?.enabled===true;
+    if(next===managedDeviceMode)return;
+    managedDeviceMode=next;last=performance.now();
+    if(managedDeviceMode){
+      flushUsage();save();parentOpen=false;cue('stop');
+      if(dialog?.open&&!conflicted)dialog.close();
+    }else if(state.round&&!conflicted)show();
+    announceGate();
+  });
   document.addEventListener('visibilitychange',()=>foreground());
   root.addEventListener('pagehide',()=>{flushUsage();save();cue('stop');});
   root.ArshavinGate=Object.freeze({

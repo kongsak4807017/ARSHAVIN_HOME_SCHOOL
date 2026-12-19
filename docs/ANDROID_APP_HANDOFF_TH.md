@@ -1,68 +1,92 @@
 # ARSHAVIN Android + Family Learning — คู่มือรับช่วง
 
-จัดเตรียมใน `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL` บน branch `feat/android-family-learning` จาก main `d3ca431a` วันที่ 19 ธันวาคม 2569 (เวลาไทย)
+อัปเดต 20 ธันวาคม 2569 (Asia/Bangkok) ใน `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL` บน branch `feat/android-family-learning` จาก main `d3ca431a` และงานเดิม `064a47fc`
+
+## สิ่งที่ส่งมอบ
+
+APK รุ่นพัฒนา **0.2.0 / versionCode 2** รวมเกม Wordcraft และ WORLD บทเรียน 52 บท ใบงานและคู่มือเดิม โปรไฟล์ ประวัติคำตอบ Parental Admin และโหมดด่านปลดล็อกการใช้เครื่องสำหรับ Device Owner
+
+เครื่องเป้าหมายที่ผู้ปกครองยืนยัน: **Samsung Galaxy Tab A9+ สำหรับเด็กโดยเฉพาะ** ผู้ปกครองคาดว่าใช้ Android 16 / One UI 8.0; ยังไม่ได้อ่านเวอร์ชันจากตัวเครื่อง ยังไม่ติดตั้งหรือ provision เครื่องจริง
 
 ## ไฟล์ติดตั้งที่ตรวจแล้ว
 
-APK รุ่นพัฒนา 0.1.0 ขนาด 71,613,068 bytes (ประมาณ 71.6 MB) บรรจุไฟล์ใช้งาน 3,536 ไฟล์ ตรวจตรงกับต้นฉบับทุกไฟล์และตรวจลายเซ็นแล้ว
+- ที่อยู่: `C:\KHOSAN\ARSHAVIN_HOME_SCHOOL\android\app\build\outputs\apk\debug\app-debug.apk`
+- ขนาด **70,494,458 bytes** (ประมาณ 70.5 MB); Android 8/API26 ขึ้นไป
+- SHA-256: `21607a4a79d166e02589f97cdad67bbc18ecaa9966877c350cb9deb441e2b9e6`
+- บรรจุ **3,540 ไฟล์ / 80,478,080 bytes** ของ public runtime; ตรวจชุดไฟล์ ขนาด และ SHA-256 ตรงกับต้นฉบับทั้งหมด
+- ลายเซ็นพัฒนา APK Signature Scheme v2 ผ่าน; ยังไม่ใช่ Play Store release
+- หลักฐาน: `android/app/build/reports/apk-verification.json`, `QA_REPORT.md`
 
-SHA-256: `921739a070fc3dbcb61727f6708cb876d5cfc45d32bbc15b069a204726fbd73e`
+## เริ่มใช้งานและสร้างต่อ
 
-ผลตรวจฉบับเครื่องอ่านได้: `android/app/build/reports/apk-verification.json` การตรวจนี้ยังไม่ใช่ผลทดสอบบนแท็บเล็ตจริง
+- เว็บทดลอง: เปิด `START_ARSHAVIN.cmd` แล้วเข้า http://127.0.0.1:8080/family/index.html
+- Android: เปิด `BUILD_ANDROID.cmd` หรือ `npm run android:verify` ตามด้วย `npm run android:check-apk`
+- เปิดโครงการ `android` ใน Android Studio ได้ เครื่องมือ command-line อยู่เฉพาะโครงการใน `.android-tools`
+- แก้ shared runtime แล้วรัน `npm run offline:build` และ `npm run offline:check` ก่อนสร้าง APK
+- ตรวจธนาคารคำถาม `npm run device-gate:check`; ตรวจ UI/bridge `npm run test:device-gate`
 
-## เริ่มใช้งาน
+## เลือกใช้สองโหมดให้ตรงวัตถุประสงค์
 
-- เว็บทดลองในคอมพิวเตอร์: เปิด `START_ARSHAVIN.cmd` แล้วเข้า http://127.0.0.1:8080/family/index.html
-- Android: เปิด `BUILD_ANDROID.cmd` เพื่อสร้าง ทดสอบ และตรวจลายเซ็น/เนื้อหา APK เครื่องมือดาวน์โหลดไว้เฉพาะโครงการใน `.android-tools` ไม่แก้ SDK ส่วนกลาง
-- ไฟล์ติดตั้งสำหรับทดสอบ: `android/app/build/outputs/apk/debug/app-debug.apk`
-- เปิดโครงการ `android` ใน Android Studio ได้ หรือใช้ `npm run android:verify` และ `npm run android:check-apk`
-- เวอร์ชันนี้เป็น debug APK สำหรับพัฒนาและทดสอบ ยังไม่ใช่ Play Store release และไม่มีการติดตั้งหรือเปลี่ยนการจัดการเครื่องแทนผู้ปกครอง
+| โหมด | การนับเวลาและการปลดด่าน |
+| --- | --- |
+| ติดตั้ง APK ปกติ / เว็บ | นับเฉพาะหน้า ARSHAVIN ด้านหน้า มีรอบฝึกในแอป การปักหมุด Android ใช้การออกตาม parent/system แยกต่างหาก |
+| Device Owner + เปิดโหมดด่านทั้งเครื่อง | DeviceAdminService นับช่วงที่สังเกตว่าจอใช้งานได้และไม่ติด keyguard แม้ UI ARSHAVIN ปิด; ครบเวลาจึงเปิดเกมใน managed lock task; native ตรวจทุกคำตอบและคืนสิทธิ์ใช้เครื่องเมื่อครบ |
 
-## ครั้งแรกสำหรับผู้ปกครอง
+การติดตั้ง APK หรือเปิด Device Administrator ปกติไม่ทำให้เป็น Device Owner อัตโนมัติ เกมนี้เป็นด่านกำกับเวลาใช้เครื่อง รหัส PIN/ลายนิ้วมือของ Android ยังคงเป็นระบบความปลอดภัยของเครื่องตามเดิม
 
-1. เปิดบ้านนักผจญภัย ตั้ง PIN ตัวเลข 6–12 หลัก และสร้างชื่อเล่นพร้อมสัญลักษณ์ ไม่ใช้ชื่อจริง
-2. เลือกโปรไฟล์ แล้วเข้า Wordcraft, WORLD หรือห้องเรียน 52 บท ข้อมูลการเล่นเดิมก่อนมีโปรไฟล์ยังอยู่แยกต่างหาก
-3. เมนูผู้ปกครอง → เวลาและโหมดฝึก → เปิดการจับเวลาเอง ค่าเริ่มต้น 10 นาที โจทย์เริ่มต้น 3 ข้อ โจทย์เพิ่มได้ไม่เกิน 12 ข้อ
-4. ทดลองปุ่ม “ลองรอบฝึกก่อนใช้งาน” ก่อนเปิดใช้จริง ตอบผิดเพิ่มโจทย์แบบ 1 → 2 → 4 ภายในเพดาน ไม่ลบข้อที่ตอบถูกแล้ว มีคำใบ้/คำอธิบายและทางออกด้วย PIN ผู้ปกครอง
-5. เมนูประวัติและรายงานใช้ดูโจทย์ คำตอบที่เลือก คำตอบที่ถูก ผลถูก/ผิด ตัวช่วย ครั้งที่ลอง และเวลา สามารถกรอง/ส่งออก JSON หรือ CSV ได้โดยผู้ปกครอง
+รายละเอียดและรายการตรวจรับอยู่ใน [DEVICE_LEARNING_GATE_ANDROID_TH.md](DEVICE_LEARNING_GATE_ANDROID_TH.md) โค้ดไม่ reset/provision เครื่องให้เอง การตั้ง Device Owner ต้องทำเป็นขั้นตอนแยกหลังตรวจข้อมูลและสำรองข้อมูล; หากจำเป็นต้องล้างเครื่องต้องขออนุมัติเครื่องจริงก่อน
 
-## ขอบเขตการล็อกและเวลา
+## ผู้ปกครองตั้งค่าอย่างไร
 
-**ตัวจับเวลารุ่นนี้นับเฉพาะเวลาที่หน้าของ ARSHAVIN อยู่ด้านหน้าและมี focus** หยุดเมื่อแอป/แท็บไปอยู่เบื้องหลัง หน้าผู้ปกครองไม่ได้เป็นเวลาเล่น ไม่อ่านเวลาจากแอปอื่นและไม่มีสิทธิ์ Usage Access, Accessibility Service หรือ overlay
+1. เปิด Family ตั้ง PIN หน้าเว็บ 6–12 หลัก สร้างชื่อเล่น/สัญลักษณ์ และเลือกโปรไฟล์ ไม่ต้องใช้ชื่อจริง
+2. ตั้ง PIN ผู้ปกครอง native Android ผ่านแถบผู้ปกครองด้านบน เก็บแยกจากรหัส Android ที่เด็กอาจรู้
+3. บนเครื่อง Device Owner ตรวจสถานะ managed และ service heartbeat แล้วเปิด **ด่านปลดล็อกการใช้เครื่อง** ยืนยันด้วย PIN native
+4. ทดลองช่วงเวลา 1 นาที ก่อนใช้ 10 นาทีจริง; ปรับได้ 1–180 นาที เริ่ม 1–5 ข้อ และเพิ่มสูงสุด 0–12 ข้อ ค่าเริ่มต้นปิดโหมด/10 นาที/3 ข้อ/+12 ข้อ
+5. ตอบผิดเพิ่ม 1,2,4 แล้วเท่าที่เหลือของเพดาน ข้อที่ทำสำเร็จยังอยู่ ข้อผิดต้องแก้ให้ถูก มีคำใบ้ เสียงอ่านออฟไลน์และตัวช่วยเมื่อผิดซ้ำ
+6. ตอบครบแล้วปุ่มกลับไปใช้เครื่องให้ native บันทึกรอบ/เวลาใหม่และออกจาก lock task ผู้ปกครองใช้ PIN ยุติรอบ/ปิดโหมดได้แม้ WebView ขัดข้อง
+7. ปิดโหมดก่อนเปลี่ยนผู้เรียนหรือลบโปรไฟล์ที่กำลังใช้ เพื่อรักษาประวัติให้ถูกคน เมนู native ปรับ/ปิดนโยบายได้เมื่อ bridge มีปัญหา
 
-รอบฝึกล็อกการโต้ตอบภายใน ARSHAVIN จนตอบครบถูกต้อง หรือผู้ปกครองยุติรอบ การกลับจาก background และการสลับแท็บไม่เพิ่มเวลาที่ไม่ได้ใช้งานจริง ข้อมูลจับเวลาแยกตามโปรไฟล์
+**เมื่อแอปเป็น Device Owner จะไม่ใช้รหัสล็อก Android กู้ PIN ผู้ปกครอง** เพราะเด็กอาจทราบรหัสนั้น รุ่นพัฒนานี้ยังไม่มี recovery code ผู้ปกครองแยกต่างหาก ต้องเก็บ PIN ก่อนเปิดโหมด
 
-ปุ่ม “โหมดจดจ่อบน Android” เป็นการตรึงแอปโดยผู้ปกครอง: เครื่องทั่วไปใช้ screen pinning ซึ่งผู้ใช้ยังออกได้ตามวิธีของ Android; managed lock-task ใช้ได้เฉพาะเมื่อเครื่องมี DPC และอนุญาตแอปไว้ก่อนแล้ว แอปนี้ไม่ provision Device Owner ไม่ล้างเครื่อง และไม่อ้างว่าบล็อกแอปอื่นทั้งเครื่องได้จากการติดตั้งธรรมดา
+## การนับเวลาและขอบเขตผลทดสอบ
 
-**การตอบครบปลดเฉพาะรอบฝึกในแอป ไม่ได้สั่งปลด Android screen pinning อัตโนมัติ** ส่วน Android มี PIN ของ native อีกชั้นเพื่อปลดโหมดจดจ่อ เปิดลิงก์ภายนอก และส่งออกไฟล์ มีทางกู้ผ่านรหัสปลดล็อกของ Android ตามที่เครื่องรองรับ แถบผู้ปกครอง native อยู่เหนือ WebView แม้หน้าเว็บมีข้อผิดพลาด
+นับเฉพาะเวลา interactive/unlocked ที่บริการสังเกตได้ ใช้นาฬิกา monotonic หยุดเมื่อจอดับ มี keyguard กำลังทำด่าน หรือ Android รายงาน call/communication audio mode ไม่อ่านเนื้อหาหรือชื่อวิดีโอจากแอปอื่น การขาดช่วงตรวจวัดถูกนับเป็น monitoring gap โดยไม่เดาว่าเป็นเวลาเล่น
 
-หากพัฒนาต่อเป็นการใช้ทั้งเครื่องครบ 10 นาทีแล้วบังคับรอบฝึก จะต้องออกแบบสำหรับอุปกรณ์ที่ผู้ปกครองจัดการโดยเฉพาะ การอนุญาตของ Android และการตรวจคำตอบที่ native เชื่อถือได้ แยกจาก web callback ไม่เพิ่มสิทธิ์เหล่านี้โดยอัตโนมัติในรุ่นนี้
+Android จะพยายามผูกบริการของ Device Owner กลับมา แต่กระบวนการ/OEM อาจขัดจังหวะได้ ต้องตรวจจริงบน One UI ว่าด่านขึ้นเหนือ YouTube/เกมอื่นและกัน Home/Overview ได้ตามต้องการ การ build หรือ browser mock ไม่ยืนยันการบังคับบนเครื่องจริง
 
-## การอ่านข้อมูลอย่างถูกต้อง
+## ประวัติสำหรับวิเคราะห์
 
-- ประวัติรายข้อเริ่มเมื่อเลือกโปรไฟล์และตอบผ่านโค้ดรุ่นนี้ ไม่แต่งประวัติย้อนหลังจากคะแนนเดิม
-- แบบทดสอบท้ายบท 52 บทมี 155 ข้อ บันทึกตัวเลือกที่อ่านได้จริง การส่งแบบฟอร์มไม่ครบไม่ถูกนับเป็นคำตอบผิด เวลาต่อแถวของแบบฟอร์มคือ **เวลาทั้งแบบฟอร์ม** (`timingScope=whole-form`) ห้ามตีความเป็นเวลาตอบรายข้อ
-- Wordcraft และ WORLD บันทึกตามการตรวจคำตอบจริงของเกม แยกช่วยอ่าน/มีคำใบ้ออกจากการทำเอง คะแนนเกมไม่ใช่ผลวินิจฉัยทักษะของเด็ก
-- เก็บคำตอบสูงสุด 2,000 รายการ เหตุการณ์ 300 รายการ และช่วงใช้งาน 100 รายการ มีตัวนับรายการที่ถูกตัดออก สถิติจึงเป็นสถิติจากประวัติที่ยังเก็บอยู่ ไม่ใช่ประวัติตลอดชีวิต
-- การล้างข้อมูลแอป ถอนการติดตั้ง หรือรีเซ็ตเบราว์เซอร์อาจลบข้อมูล ควรส่งออกไฟล์ตามรอบที่ผู้ปกครองกำหนด ไม่มี cloud sync อัตโนมัติ
-- GitHub Pages/PWA กับ APK ใช้คนละ origin และพื้นที่ข้อมูล จึงไม่เห็น save/profile ของกันและกันโดยอัตโนมัติ ไม่คัดลอกหรือรวมข้อมูลเก่าเอง
-- ไม่ส่งชื่อเล่น ประวัติคำตอบ PIN หรือสถิติออกไปยังเซิร์ฟเวอร์ การ export เป็นการเลือกบันทึกไฟล์โดยผู้ปกครอง
+- แบบทดสอบท้ายบทเดิม 52 บทมี 155 ข้อ; Wordcraft/WORLD และด่าน native บันทึกตามการส่งคำตอบจริง ไม่แต่งประวัติย้อนหลังจากคะแนนเก่า
+- เก็บโจทย์ คำตอบที่เลือก คำตอบถูก ผลถูก/ผิด ครั้งที่ลอง คำใบ้/ช่วยอ่าน profileId/roundId/sessionId และเวลา; whole-form คือเวลาทั้งแบบฟอร์ม ส่วน native-observed-active-attempt คือเวลาที่สังเกตว่าด่านมี focus และจอใช้งานได้ ไม่ตีความเป็นเวลาคิดที่แม่นยำ
+- ประวัติในโปรไฟล์เก็บคำตอบสูงสุด 2,000 รายการ เหตุการณ์ 300 และช่วงใช้งาน 100; มีตัวนับรายการถูกตัด สถิติอิงข้อมูลที่ยังเก็บอยู่
+- Native เก็บคำตอบรอนำเข้าสูงสุด 2,000 รายการ รับครั้งละ 200 บันทึกลง history อย่างทนต่อ reload ก่อน ACK; ledger กันซ้ำสูงสุด 4,000 IDs
+- ไม่ ACK รายการที่เก็บไม่สำเร็จ ถูกตัดจาก history แล้ว หาโปรไฟล์ไม่พบ หรือข้อมูลขัดกัน; แจ้งผู้ปกครองแทนการย้ายไปเด็กคนอื่น
+- JSON/CSV ส่งออกโดยผู้ปกครอง ข้อมูลอยู่ในเครื่อง ไม่มี cloud sync; การล้างข้อมูล/ถอนติดตั้งอาจลบประวัติ
+- PWA/GitHub Pages กับ APK ใช้คนละ origin จึงไม่รวม save/profile อัตโนมัติ คะแนนและเวลาไม่ใช่ผลวินิจฉัยการเรียนรู้
 
 ## โครงสร้างสำหรับพัฒนาต่อ
 
 | ส่วน | ที่อยู่ | หน้าที่ |
 | --- | --- | --- |
-| โปรไฟล์/รายงาน | `family/index.html`, `store.js`, `family.js` | โปรไฟล์ PIN รายงาน ตั้งค่า export |
-| แยกข้อมูล | `family/learner-storage.js` | namespace save ตามโปรไฟล์ ตรึงเจ้าของข้อมูลต่อหน้า ป้องกันแท็บเก่าเขียนทับเด็กคนอื่น |
-| ประวัติคำตอบ | `family/journal.js`, `lesson-quizzes.js` | บันทึกตามการตอบจริง การจับเวลา และ mapping แบบทดสอบ 52 บท |
-| รอบฝึก | `family/gate-core.js`, `gate.js`, `gate.css` | กติกาบริสุทธิ์ UI จับเวลา foreground และการพักเกม |
-| เกม | `wordcraft/`, `world/` | gameplay/save เดิมกับจุดเชื่อมประวัติและ pause |
-| Android | `android/` | WebViewAssetLoader, native PIN/bridge, toolbar, export, pinning |
-| สร้างแอป | `tools/android-*.mjs` | SDK/Gradle เฉพาะโครงการ รวม assets build/test/lint ตรวจ APK |
-| หลักฐาน | `tests/family-*.mjs`, `tests/android-*.mjs`, `tests/wordcraft-mobile-*.mjs` | หน่วยทดสอบและ browser integration |
+| โปรไฟล์/รายงาน | `family/index.html`, `family.js`, `store.js` | โปรไฟล์ นโยบาย รายงาน import/export และ dedupe |
+| แยก save/บันทึก | `family/learner-storage.js`, `journal.js`, `lesson-quizzes.js` | แยกผู้เรียน ตรึงเจ้าของข้อมูล เก็บคำตอบจริง |
+| รอบฝึกในแอป | `family/gate-core.js`, `gate.js`, `gate.css` | foreground timer; พักเมื่อ managed policy ครองการจับเวลา |
+| ด่านทั้งเครื่อง | `family/device-gate.html`, `device-gate.js`, `device-gate.css` | เกม คำใบ้ อ่าน MP3 และ bridge ที่ไม่ตัดสินการปลดเอง |
+| คลังคำถาม | `family/device-gate-questions.json`, `tools/build-device-gate-bank.mjs` | exact projection 104 ข้อ/52 บท |
+| Native policy | `android/app/src/main/java/com/arshavin/homeschool/DeviceLearning*.java` | budget บริการ นโยบาย การตรวจคำตอบและ journal |
+| Native gate | `android/app/src/main/java/com/arshavin/homeschool/DeviceGateActivity.java` | lock task, bridge เฉพาะหน้า, native parent escape |
+| เกมและเสียง | `wordcraft/`, `world/` | gameplay เดิม mobile UI และไฟล์เสียงที่รวมใน APK |
+| สร้าง/ตรวจ | `tools/android-*.mjs`, `tests/device-*.mjs`, `tests/family-*.mjs` | assets, build/JVM/lint, signature/hash และ browser mocks |
 
-ดู `FAMILY_PROFILES_TH.md`, `ANDROID_NATIVE_SECURITY.md` และ `WORDCRAFT_MOBILE_UX_TH.md` สำหรับ API และข้อจำกัดเฉพาะส่วน ผลตรวจของรอบนี้บันทึกใน `QA_REPORT.md`; ไม่ถือว่า browser emulator คือการทดสอบโทรศัพท์จริง
+## หลักฐานตรวจรุ่นนี้
 
-## ขั้นทดสอบกับเครื่องจริง
+- Android verify: BUILD SUCCESSFUL, JVM **30/30**, lint **0 errors / 1 dependency-availability warning**; APK asset tests **2/2** และลายเซ็น/ไฟล์ตรงต้นฉบับ
+- Family store/native receipt **29/29**; managed-family browser 6 flows/4 viewports; existing Family 5 viewports
+- Gate UI **34 geometry checks/8 viewports**, ตัวอักษร 200%, keyboard/reduced motion; อ่าน MP3 จริงจบ 4 segments ใน Chromium ขณะไม่มี OS TTS voice
+- เสียงครบ 104 คำถาม/624 text references/620 MP3 files; Wordcraft mobile 55 checks
+- บทเรียน/ใบงานเดิม static 53/53; offline root244/WORLD20/Wordcraft2708 assets และ hash ตรง
+- **ยังไม่ทดสอบกับแท็บเล็ตจริง**: Device Owner setup, YouTube interruption, system buttons, reboot, TalkBack, actual pinch/speaker/emergency behavior
 
-ติดตั้ง debug APK บนแท็บเล็ตเป้าหมาย เปิดแบบ offline สร้างโปรไฟล์ ตั้งช่วง 1 นาทีเพื่อลองรอบฝึก ตรวจ PIN/การพัก app/การหมุนจอ/การถ่างนิ้ว/ระดับเสียง/การส่งออกและเปิด PDF จากนั้นจึงคืนช่วงเวลาที่ต้องการ เช่น 10 นาที ทดสอบ screen pinning และทางออกผู้ปกครองก่อนให้เด็กใช้ การทดสอบ TalkBack, gesture, เสียงลำโพงและประสิทธิภาพเครื่องจริงยังต้องทำกับอุปกรณ์จริง
+## ขั้นถัดไปที่ทำได้
+
+ตรวจ Galaxy Tab A9+ แบบอ่านข้อมูลอย่างเดียว: model code, Android/One UI, WebView, สถานะบัญชี/Device Owner และการสำรองข้อมูล จากนั้นจัดเตรียมการติดตั้งที่ตรงเครื่องและทดสอบรอบ 1 นาทีตาม [รายการตรวจรับ](DEVICE_LEARNING_GATE_ANDROID_TH.md#แผนตรวจรับ-galaxy-tab-a9) ก่อนใช้งานเด็กจริง ใช้ชื่อหัวข้อในเอกสารหากตัวอ่าน Markdown สร้าง anchor ต่างกัน
